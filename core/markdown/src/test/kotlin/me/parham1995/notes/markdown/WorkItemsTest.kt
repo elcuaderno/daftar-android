@@ -214,6 +214,16 @@ class WorkItemsTest {
     }
 
     @Test
+    fun theKeyComesStraightAfterTheBracket() {
+        val spaced = task("- [ ] T [ waiting:: Bob]")
+        assertThat(spaced.text).isEqualTo("T [ waiting:: Bob]")
+        assertThat(spaced.waiting).isNull()
+        assertThat(TaskLine.fieldsOf("- [ ] T [ waiting:: Bob]")!!.waiting).isNull()
+        // Space before the `::` is still a field.
+        assertThat(task("- [ ] T [waiting ::Bob]").waiting).isEqualTo("Bob")
+    }
+
+    @Test
     fun theEpicComesFromFieldParentHeadingOrNote() {
         val note =
             """

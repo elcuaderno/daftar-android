@@ -264,8 +264,12 @@ object InlineFields {
             else -> before.trimEnd() + " " + after.trimStart()
         }
 
-    /** `[reason::`, `[waiting::`, `[epic::`, any case, with space allowed either side of the name. */
-    private val OPENING = Regex("""\[\s*(reason|waiting|epic)\s*::""", RegexOption.IGNORE_CASE)
+    /**
+     * `[reason::`, `[waiting::`, `[epic::`, any case: the name straight
+     * after the bracket, with space allowed only before the `::`, as Linux
+     * and the Mac read it (`task-reasons-and-statuses.md`, section 1).
+     */
+    private val OPENING = Regex("""\[(reason|waiting|epic)[ \t]*::""", RegexOption.IGNORE_CASE)
 
     private val BREAKS = Regex("""[\r\n\t]+""")
 
