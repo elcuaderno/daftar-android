@@ -110,4 +110,31 @@ class EditorCommandsTest {
         assertThat(run(linked, EditorCommands::link)).isEqualTo("see |Plan| now")
         assertThat(run("|Plan|", EditorCommands::link)).isEqualTo("[[|Plan|]]")
     }
+
+    @Test
+    fun `the keyboard bar's task box makes a line a task and takes the box off again`() {
+        assertThat(run("Call ||Sara", EditorCommands::task)).isEqualTo("- [ ] Call ||Sara")
+        assertThat(run("- Call ||Sara", EditorCommands::task)).isEqualTo("- [ ] Call ||Sara")
+        assertThat(run("    - [x] Call ||Sara", EditorCommands::task)).isEqualTo("    - Call ||Sara")
+        assertThat(run("one\n||two\nthree", EditorCommands::task)).isEqualTo("one\n- [ ] ||two\nthree")
+    }
+
+    @Test
+    fun `the keyboard bar's list, heading and indent change only the line the caret is on`() {
+        assertThat(run("a\nb||\nc", EditorCommands::list)).isEqualTo("a\n- b||\nc")
+        assertThat(run("1. b||", EditorCommands::list)).isEqualTo("b||")
+        assertThat(run("Title||", EditorCommands::heading)).isEqualTo("# Title||")
+        assertThat(run("## Title||", EditorCommands::heading)).isEqualTo("### Title||")
+        assertThat(run("###### Title||", EditorCommands::heading)).isEqualTo("Title||")
+        assertThat(run("- a||", EditorCommands::indent)).isEqualTo("    - a||")
+        assertThat(run("      - a||") { t, s, e -> EditorCommands.indent(t, s, e, out = true) }).isEqualTo("  - a||")
+        assertThat(run("\t- a||") { t, s, e -> EditorCommands.indent(t, s, e, out = true) }).isEqualTo("- a||")
+    }
+
+    @Test
+    fun `the keyboard bar inserts a tag or a date at the caret`() {
+        assertThat(run("a ||b") { t, s, e -> EditorCommands.insert(t, s, e, "#") }).isEqualTo("a #||b")
+        assertThat(run("a |x|b") { t, s, e -> EditorCommands.insert(t, s, e, "📅 2026-12-01") })
+            .isEqualTo("a 📅 2026-12-01||b")
+    }
 }

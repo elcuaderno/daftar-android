@@ -129,6 +129,112 @@ object EditorCommands {
     ): EditorEdit? =
         onTask(text, at, start, end) { TaskLine.withStatus(it, status, today, statuses, waiting = waiting) }
 
+    private val LIST_MARK = Regex("""^(\s*)([-*+]|\d+[.)])[ \t]+""")
+    private val BOX = Regex("""^\[[^\]\n]][ \t]?""")
+    private val HEADING = Regex("""^(#{1,6})[ \t]+""")
+    private const val INDENT = "    "
+    private const val HEADING_LEVELS = 6
+
+    /**
+     * The keyboard bar's task box (`redesign.md` in notes-linux's
+     * `docs/specs/`, wave 2's Android editor toolbar): the line that holds
+     * [start] becomes a task, `- [ ] `, after its list mark when it has one;
+     * a task's box comes off again, leaving the list item.
+     */
+    fun task(
+        text: String,
+        start: Int,
+        end: Int,
+    ): EditorEdit =
+        onLine(text, start, end) { line ->
+            val mark = LIST_MARK.find(line)
+            if (mark == null) {
+                val indent = line.takeWhile { it == ' ' || it == '\t' }
+                indent + "- [ ] " + line.substring(indent.length)
+            } else {
+                val rest = line.substring(mark.value.length)
+                val box = BOX.find(rest)
+                if (box != null) mark.value + rest.substring(box.value.length) else mark.value + "[ ] " + rest
+            }
+        }
+
+    /** The keyboard bar's list: the line that holds [start] becomes a list item, `- `, or stops being one. */
+    fun list(
+        text: String,
+        start: Int,
+        end: Int,
+    ): EditorEdit =
+        onLine(text, start, end) { line ->
+            val mark = LIST_MARK.find(line)
+            if (mark != null) {
+                mark.groupValues[1] + line.substring(mark.value.length)
+            } else {
+                val indent = line.takeWhile { it == ' ' || it == '\t' }
+                indent + "- " + line.substring(indent.length)
+            }
+        }
+
+    /** The keyboard bar's heading: the line that holds [start] one level deeper, `#` to `######`, then a line again. */
+    fun heading(
+        text: String,
+        start: Int,
+        end: Int,
+    ): EditorEdit =
+        onLine(text, start, end) { line ->
+            val marks = HEADING.find(line)
+            when {
+                marks == null -> "# $line"
+                marks.groupValues[1].length >= HEADING_LEVELS -> line.substring(marks.value.length)
+                else -> "#" + line
+            }
+        }
+
+    /** The keyboard bar's indent: the line that holds [start] four spaces deeper, or, with [out], up to four less. */
+    fun indent(
+        text: String,
+        start: Int,
+        end: Int,
+        out: Boolean = false,
+    ): EditorEdit =
+        onLine(text, start, end) { line ->
+            when {
+                !out -> INDENT + line
+                line.startsWith('\t') -> line.substring(1)
+                else -> line.substring(line.take(INDENT.length).takeWhile { it == ' ' }.length)
+            }
+        }
+
+    /** [inserted] in place of the selection, with the caret [caret] characters into it (its end by default). */
+    fun insert(
+        text: String,
+        start: Int,
+        end: Int,
+        inserted: String,
+        caret: Int = inserted.length,
+    ): EditorEdit = EditorEdit(text.replaceRange(start, end, inserted), start + caret, start + caret)
+
+    /** The line that holds [start] changed by [change]; the selection moves with the text of that line. */
+    private fun onLine(
+        text: String,
+        start: Int,
+        end: Int,
+        change: (String) -> String,
+    ): EditorEdit {
+        val from = text.lastIndexOf('\n', start - 1) + 1
+        val to = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+        val line = text.substring(from, to)
+        val written = change(line)
+        val shift = written.length - line.length
+
+        fun moved(place: Int): Int =
+            when {
+                place < from -> place
+                place > to -> place + shift
+                else -> (place + shift).coerceIn(from, from + written.length)
+            }
+        return EditorEdit(text.replaceRange(from, to, written), moved(start), moved(end))
+    }
+
     /** The status of the task on the line that holds [at], or null when it is no task. */
     fun statusAt(
         text: String,

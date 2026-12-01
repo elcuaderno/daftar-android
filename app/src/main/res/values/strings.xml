@@ -958,4 +958,11 @@
     <string name="empty_narrowed_line">The focus shows %1$s only.</string>
     <string name="empty_settings_search">No setting matches “%1$s”</string>
     <string name="empty_settings_search_line">A key Daftar has no control for may still be set in .daftar.toml.</string>
+    <string name="editor_bar_task">Task box</string>
+    <string name="editor_bar_list">List</string>
+    <string name="editor_bar_heading">Heading</string>
+    <string name="editor_bar_indent">Indent</string>
+    <string name="editor_bar_outdent">Outdent</string>
+    <string name="editor_bar_tag">Tag</string>
+    <string name="editor_bar_date">Due date</string>
 </resources>

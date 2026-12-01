@@ -2,7 +2,9 @@ package me.parham1995.notes.feature.editor
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -71,6 +73,7 @@ internal const val EDITOR_REFUSED_TAG = "editor-refused"
 
 /** The format bar, for a test to find. */
 internal const val FORMAT_BAR_TAG = "format-bar"
+internal const val KEYBOARD_BAR_TAG = "keyboard-bar"
 
 /**
  * A note's text, edited (`look.md` in notes-linux's `docs/specs/`, "Android:
@@ -152,13 +155,8 @@ internal fun EditorPage(
                         )
                     }
                 },
+                // Undo and redo are on the keyboard bar, by the text they change.
                 actions = {
-                    IconButton(onClick = session::undo, enabled = session.canUndo) {
-                        LucideGlyph("undo-2", size = 20.dp, contentDescription = stringResource(R.string.editor_undo))
-                    }
-                    IconButton(onClick = session::redo, enabled = session.canRedo) {
-                        LucideGlyph("redo-2", size = 20.dp, contentDescription = stringResource(R.string.editor_redo))
-                    }
                     TextButton(onClick = onDone, enabled = !session.saving) {
                         Text(stringResource(R.string.editor_done))
                     }
@@ -217,7 +215,11 @@ internal fun EditorPage(
                 }
             }
             // Over the keyboard, as wide as the screen: the system's own bar is over the selection.
-            if (reading.formatBar && session.selectionInLine) FormatBar(session)
+            val formatting = reading.formatBar && session.selectionInLine
+            if (formatting) FormatBar(session)
+            // Always there while editing: what a phone's keyboard has no key for. Its link
+            // steps aside while the format bar, which has one, is up.
+            KeyboardBar(session, today.toString(), withLink = !formatting)
         }
     }
 
@@ -325,6 +327,71 @@ private fun FormatBar(session: EditorSession) {
                         contentDescription = stringResource(button.label),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** A button of the keyboard bar: its icon, what it is called, and what it does to the text and the selection. */
+private class BarButton(
+    val icon: String,
+    @param:StringRes val label: Int,
+    val apply: (text: String, start: Int, end: Int) -> EditorEdit,
+)
+
+/**
+ * The bar above the keyboard, while the editor is open (`redesign.md` in
+ * notes-linux's `docs/specs/`, wave 2's Android editor toolbar): a task
+ * box, a list, a heading, indent and outdent, a link to a note, a tag and a
+ * due date at the caret, and undo and redo. Each button is one undo step
+ * ([EditorSession.run]) and takes no focus, so the keys stay the text's.
+ */
+@Composable
+private fun KeyboardBar(
+    session: EditorSession,
+    today: String,
+    withLink: Boolean,
+) {
+    val buttons =
+        listOfNotNull(
+            BarButton("square-check", R.string.editor_bar_task, EditorCommands::task),
+            BarButton("list", R.string.editor_bar_list, EditorCommands::list),
+            BarButton("heading", R.string.editor_bar_heading, EditorCommands::heading),
+            BarButton("indent-increase", R.string.editor_bar_indent) { t, s, e -> EditorCommands.indent(t, s, e) },
+            BarButton(
+                "indent-decrease",
+                R.string.editor_bar_outdent,
+            ) { t, s, e -> EditorCommands.indent(t, s, e, out = true) },
+            BarButton("link", R.string.format_link, EditorCommands::link).takeIf { withLink },
+            BarButton("hash", R.string.editor_bar_tag) { t, s, e -> EditorCommands.insert(t, s, e, "#") },
+            BarButton("calendar", R.string.editor_bar_date) { t, s, e -> EditorCommands.insert(t, s, e, "📅 $today") },
+        )
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().testTag(KEYBOARD_BAR_TAG),
+    ) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            buttons.forEach { button ->
+                IconButton(
+                    onClick = {
+                        val value = session.value
+                        session.run(button.apply(value.text, value.selection.min, value.selection.max))
+                    },
+                    modifier = Modifier.size(FORMAT_BUTTON),
+                ) {
+                    LucideGlyph(
+                        button.icon,
+                        size = 20.dp,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        contentDescription = stringResource(button.label),
+                    )
+                }
+            }
+            IconButton(onClick = session::undo, enabled = session.canUndo, modifier = Modifier.size(FORMAT_BUTTON)) {
+                LucideGlyph("undo-2", size = 20.dp, contentDescription = stringResource(R.string.editor_undo))
+            }
+            IconButton(onClick = session::redo, enabled = session.canRedo, modifier = Modifier.size(FORMAT_BUTTON)) {
+                LucideGlyph("redo-2", size = 20.dp, contentDescription = stringResource(R.string.editor_redo))
             }
         }
     }

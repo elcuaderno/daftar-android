@@ -956,4 +956,11 @@
     <string name="empty_narrowed_line">تمرکز فقط %1$s را نشان می‌دهد.</string>
     <string name="empty_settings_search">هیچ تنظیمی با «%1$s» جور نیست</string>
     <string name="empty_settings_search_line">کلیدی که دفتر برایش کنترلی ندارد ممکن است در .daftar.toml تنظیم شده باشد.</string>
+    <string name="editor_bar_task">جعبهٔ کار</string>
+    <string name="editor_bar_list">فهرست</string>
+    <string name="editor_bar_heading">سرفصل</string>
+    <string name="editor_bar_indent">تورفتگی</string>
+    <string name="editor_bar_outdent">برگشت تورفتگی</string>
+    <string name="editor_bar_tag">برچسب</string>
+    <string name="editor_bar_date">سررسید</string>
 </resources>
