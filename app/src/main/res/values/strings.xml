@@ -1055,4 +1055,18 @@
     <string name="settings_vault_header_read_only">Read from %1$s/.daftar.toml; this clone does not write it.</string>
     <string name="settings_vault_header_no_file">%1$s has no .daftar.toml yet; the first change makes it.</string>
     <string name="settings_vault_header_kept">Kept in %1$s/.daftar.toml and shared with your other devices at the next sync.</string>
+    <!-- A drawer place's row as a screen reader says it: its name and its count (redesign.md, section 3.8). -->
+    <plurals name="place_spoken_items">
+        <item quantity="one">%1$s, %2$d item</item>
+        <item quantity="other">%1$s, %2$d items</item>
+    </plurals>
+    <plurals name="place_spoken_tasks">
+        <item quantity="one">%1$s, %2$d task</item>
+        <item quantity="other">%1$s, %2$d tasks</item>
+    </plurals>
+    <plurals name="place_spoken_open_tasks">
+        <item quantity="one">%1$s, %2$d open task</item>
+        <item quantity="other">%1$s, %2$d open tasks</item>
+    </plurals>
+    <string name="area_focused">focused</string>
 </resources>

@@ -32,9 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -255,12 +259,13 @@ private fun LazyListScope.placeRows(
     val rows = places.rows(section)
     if (rows.isEmpty()) return
     item(key = "section-${section.name}") { SectionLabel(stringResource(section.title)) }
-    items(rows, key = { "place-$it" }) { id ->
+    items(rows, key = { "place-$it" }, contentType = { "place" }) { id ->
         val area = DrawerPlaces.areaOf(id)
         val counts = places.counts
         val focus = area?.let { if (it == Areas.NONE) Focus.NoArea else Focus.On(it) }
         val selected = focus != null && focus == places.places.focus
-        ItemRow(
+        PlaceRow(
+            id = id,
             title =
                 when {
                     area == Areas.NONE -> stringResource(R.string.area_none)
@@ -270,8 +275,7 @@ private fun LazyListScope.placeRows(
                             ?.name ?: area
                     else -> stringResource(placeTitle(id))
                 },
-            icon = null,
-            defaultIcon =
+            icon =
                 if (area != null) {
                     places.places.areas
                         .area(area)
@@ -279,6 +283,8 @@ private fun LazyListScope.placeRows(
                 } else {
                     placeIcon(id)
                 },
+            count = (if (area != null) counts.areas[area] else countOf(id, counts)) ?: 0,
+            focused = selected,
             onClick = {
                 when {
                     // A second tap on the focused area clears the focus (section 3.2).
@@ -290,14 +296,55 @@ private fun LazyListScope.placeRows(
                     else -> onOpenPlace(id)
                 }
             },
-            trailing =
-                (if (area != null) counts.areas[area] else countOf(id, counts))
-                    ?.takeIf { it > 0 }
-                    ?.let { n -> { Text("$n", style = MaterialTheme.typography.labelMedium) } },
-            modifier =
-                if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier,
         )
     }
+}
+
+/**
+ * One place of the drawer: its icon, its name and its count (0 draws none),
+ * washed when it is the focused area. To a screen reader it is one element
+ * named in words with its count, as `redesign.md` section 3.8 has it --
+ * "Today, 5 tasks", "Inbox, 4 items", "HatchUp, 7 open tasks, focused" --
+ * where it was the name, then a bare number, read as two.
+ */
+@Composable
+internal fun PlaceRow(
+    id: String,
+    title: String,
+    icon: String,
+    count: Int,
+    focused: Boolean,
+    onClick: () -> Unit,
+) {
+    val spoken =
+        when {
+            count == 0 -> title
+            id == Place.INBOX.id -> pluralStringResource(R.plurals.place_spoken_items, count, title, count)
+            DrawerPlaces.areaOf(
+                id,
+            ) != null -> pluralStringResource(R.plurals.place_spoken_open_tasks, count, title, count)
+            else -> pluralStringResource(R.plurals.place_spoken_tasks, count, title, count)
+        }
+    val focusedWord = stringResource(R.string.area_focused)
+    ItemRow(
+        title = title,
+        icon = null,
+        defaultIcon = icon,
+        onClick = onClick,
+        trailing = count.takeIf { it > 0 }?.let { n -> { Text("$n", style = MaterialTheme.typography.labelMedium) } },
+        modifier =
+            Modifier
+                .then(if (focused) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = spoken
+                    if (focused) {
+                        stateDescription = focusedWord
+                        selected = true
+                    }
+                },
+        // The name and the count are said once, in [spoken].
+        spoken = true,
+    )
 }
 
 /** The count a place's row shows (section 3.2); null for a place that counts nothing. */

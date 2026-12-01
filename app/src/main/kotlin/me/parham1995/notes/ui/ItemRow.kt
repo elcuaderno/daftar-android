@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +67,13 @@ fun ItemRow(
     /** A folder's logo (vault, path), drawn in place of its icon. */
     logo: Pair<Long, String>? = null,
     trailing: @Composable (() -> Unit)? = null,
+    /**
+     * The row says itself through [modifier]'s content description, so its
+     * title and its trailing part are not said again after it.
+     */
+    spoken: Boolean = false,
 ) {
+    val quiet = if (spoken) Modifier.clearAndSetSemantics { } else Modifier
     Row(
         modifier
             .fillMaxWidth()
@@ -82,7 +89,7 @@ fun ItemRow(
         } else {
             LogoTile(logo, icon, defaultIcon, iconDescription)
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).then(quiet)) {
             AutoDirection(title) {
                 Text(
                     text = title,
@@ -103,7 +110,7 @@ fun ItemRow(
                 )
             }
         }
-        trailing?.invoke()
+        trailing?.let { Box(quiet) { it() } }
     }
 }
 

@@ -1053,4 +1053,18 @@
     <string name="settings_vault_header_read_only">از %1$s/.daftar.toml خوانده می‌شود؛ این رونوشت در آن نمی‌نویسد.</string>
     <string name="settings_vault_header_no_file">%1$s هنوز .daftar.toml ندارد؛ نخستین تغییر آن را می‌سازد.</string>
     <string name="settings_vault_header_kept">در %1$s/.daftar.toml نگه داشته می‌شود و در همگام‌سازی بعدی به دستگاه‌های دیگرتان می‌رسد.</string>
+    <!-- A drawer place's row as a screen reader says it: its name and its count (redesign.md, section 3.8). -->
+    <plurals name="place_spoken_items">
+        <item quantity="one">%1$s، %2$d مورد</item>
+        <item quantity="other">%1$s، %2$d مورد</item>
+    </plurals>
+    <plurals name="place_spoken_tasks">
+        <item quantity="one">%1$s، %2$d کار</item>
+        <item quantity="other">%1$s، %2$d کار</item>
+    </plurals>
+    <plurals name="place_spoken_open_tasks">
+        <item quantity="one">%1$s، %2$d کار باز</item>
+        <item quantity="other">%1$s، %2$d کار باز</item>
+    </plurals>
+    <string name="area_focused">در تمرکز</string>
 </resources>
