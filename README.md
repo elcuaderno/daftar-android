@@ -33,7 +33,11 @@ All seven milestones are implemented, and the app has been running against a rea
 - **A home page** — where the app opens and where a phone lands with no note open, and the pane beside the list on a tablet until a note is picked: a picture of your own filling the screen, the time and date, a greeting, a search field, the notes read last, bookmarks and a quote. It replaces Obsidian's Beautitab new tab and follows that plugin's settings in the vault; the picture is chosen in Settings → Reading with the system's photo picker, and kept as a small copy in the app
 - **Tabs you can swipe between**, and a note's title that travels from the row you tapped into the bar above the page, and pictures that grow out of their place in the note
 - **Updated since you read** — the notes that changed upstream since you last opened them, at the top of the browser and marked wherever they are listed; the phone's own edits do not count
-- **A files drawer** in the note screen — filter by name, the tabs already open, the last few notes, and the folder this one sits in
+- **Five places in the bar** — Home, Tasks, Notes, Calendar and Search, as Daftar for Linux and the Mac order theirs ([the redesign](https://github.com/parham-alvani/notes-linux/blob/main/docs/specs/redesign.md)); Home carries the files drawer at the start of its bar, Settings' gear at the end, and the Home tab a badge of what is overdue and due today
+- **Upcoming** — the open tasks of the next seven days, a group a day, those due before those only scheduled; from the Upcoming card on Home, an empty Ready list and `daftar://open?path=upcoming`. `daftar://open?path=<place>` opens any place the three apps name (`today`, `ready`, `waiting`, `board`, `epics`, …); a place the phone has not built yet opens Today and says so
+- **A creation menu** — the button at the bottom end of Home and Notes opens to Capture, New task, New note and Today's note; New note asks for a name in the folder being looked at, starts it with that folder's template when the vault names one, and opens it in the editor. A vault that cannot be written offers only Today's note, and only when it is there
+- **Pages that say why they are empty** — an empty Today, Ready, Waiting, Upcoming, Epics, search or new vault says why in a title and a line, with one button for the likely next step (Show upcoming, New task, New epic note, a new note of the name searched for), in the same words Daftar for Linux and the Mac use
+- **A files drawer** on Home and in the note screen — filter by name, the tabs already open, the last few notes, and the folder this one sits in
 - **Home screen widgets** — what is overdue and due today, and the notes you were last reading
 - **Pinned notes on the home screen** — pin a note from its menu and it sits in a widget as a card, its first lines as plain text, a tap away; a list, or two columns when the widget is wide
 - **One note as a widget of its own** — a sticky note: the whole of one note, scrolling, from any vault; placed from the note's menu or picked from the launcher's widget list
@@ -70,6 +74,7 @@ All seven milestones are implemented, and the app has been running against a rea
 - **A read-only vault** — a clone can be made read-only in Settings: it is pulled by fast-forward and never written, and says so by its name. See [A read-only vault](#a-read-only-vault)
 - **Settings from the vault** — the vault's `.daftar.toml` can carry some of the app's settings, so a new phone is set up by its first sync. See [Settings from the vault](#settings-from-the-vault)
 - **Open Knowledge Format** — a note whose front matter has a `type` is a concept: its trust tier, status and staleness are shown with its properties, a deprecated or stale one says so above its text, and Markdown links resolve as OKF says. See [Open Knowledge Format](#open-knowledge-format)
+- **A note's own actions** — Edit beside the title, then Find, the outline and the backlinks; the rest behind More in four groups: Write (add a task, sort tasks, properties), Note (places, history, the graph, read aloud), Share (share, copy the note's link, export as PDF) and Home screen (pin, widget). Sync is the Notes tab's and the pull to refresh's
 - **Sort tasks** — from a note's menu, the done and cancelled tasks of each section move above the open ones, sub-items with their parent, as the vault's `task-sorter` plugin does on the desk
 - **New note from a template** — in the browser, a button makes a note in the folder being looked at from a template in the folder the core Templates plugin names in `.obsidian/templates.json`, filling `{{title}}`, `{{date}}`, `{{time}}` and `{{date:FORMAT}}` with the plugin's own formats, and opens it; a note already there is never written over
 
@@ -366,6 +371,10 @@ just ci      # everything CI runs
 ```
 
 There are no instrumentation tests and CI runs no emulator. The markdown and sync modules are pure JVM by construction, which is the point of keeping them free of Android — their tests run in seconds. Compose is covered too, under Robolectric: not how it looks, but whether a tap reaches a handler and whether two things drawn in the same slot land on top of each other, which is where this app's shipped bugs have actually been.
+
+### The command table
+
+The three Daftar apps name their commands from one table, `commands.json` beside [the redesign spec](https://github.com/parham-alvani/notes-linux/blob/main/docs/specs/redesign.md) in notes-linux. This app keeps a copy at `core/obsidian/src/main/resources/commands.json`: `just commands` copies it from a `notes-linux` checkout beside this one, and `theCopyIsTheSpecs` fails when the two differ (on CI against notes-linux's `main`). Every command the phone has is a `command_*` string in sentence case that a test holds to the table's title. This release ships the table's version 1.
 
 ## Related
 
