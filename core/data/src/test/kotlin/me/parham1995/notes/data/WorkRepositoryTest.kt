@@ -47,7 +47,15 @@ class WorkRepositoryTest {
                     aliases = database.aliasDao(),
                     statusRules = config,
                 )
-            work = WorkRepository(database.taskDao(), database.noteDao(), database.aliasDao(), config, files)
+            work =
+                WorkRepository(
+                    database.taskDao(),
+                    database.noteDao(),
+                    database.aliasDao(),
+                    config,
+                    files,
+                    database.blobDao(),
+                )
             database.vaultDao().insert(VaultEntity(id = vaultId, owner = "someone", repo = "vault", name = "vault"))
         }
 
@@ -105,4 +113,12 @@ class WorkRepositoryTest {
                 }
             assertThat(work.newId(vaultId, "Tasks/Work.md", random)).isEqualTo("wk-2345")
         }
+
+    @Test
+    fun anEpicsLogoIsItsFolderOrAParentFolders() {
+        val logos = mapOf("Companies/Acme" to "Companies/Acme/logo.svg", "" to "logo.png")
+        assertThat(logoOf("Companies/Acme/Epics/Launch.md", logos)).isEqualTo("Companies/Acme/logo.svg")
+        assertThat(logoOf("Other/Launch.md", logos)).isEqualTo("logo.png")
+        assertThat(logoOf("Other/Launch.md", emptyMap())).isNull()
+    }
 }

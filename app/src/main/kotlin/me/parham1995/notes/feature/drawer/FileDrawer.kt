@@ -69,6 +69,8 @@ fun FileDrawerSheet(
     onSearch: (String) -> Unit,
     /** A file that is not a note, by its path: a PDF to read, anything else for another app. */
     onOpenFile: (String) -> Unit = {},
+    /** The Epics board (`work-items.md`, section 5.4). */
+    onOpenEpics: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val noteMissing = stringResource(R.string.note_missing)
@@ -126,6 +128,15 @@ fun FileDrawerSheet(
                     )
                 }
                 return@LazyColumn
+            }
+
+            item(key = "epics") {
+                ItemRow(
+                    title = stringResource(R.string.epics_title),
+                    icon = null,
+                    defaultIcon = "milestone",
+                    onClick = onOpenEpics,
+                )
             }
 
             if (state.tabs.size > 1) {

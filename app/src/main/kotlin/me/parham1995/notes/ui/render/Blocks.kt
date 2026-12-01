@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.Flow
 import me.parham1995.notes.R
 import me.parham1995.notes.data.BaseAnswer
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.markdown.CalloutKind
 import me.parham1995.notes.markdown.FoldHint
@@ -83,12 +84,15 @@ import me.parham1995.notes.markdown.TaskMeta
 import me.parham1995.notes.markdown.TaskState
 import me.parham1995.notes.markdown.TaskSymbols
 import me.parham1995.notes.markdown.UnsupportedKind
+import me.parham1995.notes.markdown.WorkItems
 import me.parham1995.notes.markdown.isFinishedAndEmpty
+import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.LocalWideRoom
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
+import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.AccentColors
@@ -832,6 +836,11 @@ private fun TaskStatusLine(item: MdListItem) {
             marks = LocalFind.current,
         )
     }
+    // What blocks it and whom it waits for, as the index has them; whom it
+    // waits for as written when the index does not have the line.
+    val work = LocalReaderWork.current
+    val marks = work.marks[item.line] ?: item.waiting?.let { TaskMarks(waiting = WorkItems.waitingName(it)) }
+    TaskWorkLine(marks, size = REASON_ICON * LocalReading.current.textScale, onOpenBlocker = work.onOpenBlocker)
 }
 
 /**

@@ -62,6 +62,7 @@ import me.parham1995.notes.feature.sync.SyncScreen
 import me.parham1995.notes.feature.tags.TagsScreen
 import me.parham1995.notes.feature.tags.TagsViewModel
 import me.parham1995.notes.feature.tasks.TasksScreen
+import me.parham1995.notes.feature.work.EpicsScreen
 import me.parham1995.notes.obsidian.Period
 import me.parham1995.notes.ui.FullScreen
 import me.parham1995.notes.ui.LocalFullScreen
@@ -101,6 +102,10 @@ object TasksRoute
 /** The tasks as a board, pushed over the Tasks tab the way Tags is over Browse. */
 @Serializable
 object BoardRoute
+
+/** The epics as a board (`work-items.md`, section 5.4), from the drawer, the tasks and `daftar://open?path=epics`. */
+@Serializable
+object EpicsRoute
 
 @Serializable
 object CalendarRoute
@@ -346,6 +351,7 @@ fun NotesNavHost(
             when (requested) {
                 "tasks" -> TasksRoute
                 "calendar" -> CalendarRoute
+                SCREEN_EPICS -> EpicsRoute
                 "search" -> SearchRoute()
                 else -> null
             }
@@ -565,6 +571,7 @@ fun NotesNavHost(
                                     onToggleList = {
                                         if (listShown) listHidden = true else inList {}
                                     },
+                                    onOpenEpics = { inList { navController.navigate(EpicsRoute) } },
                                 )
                             }
                         }
@@ -668,6 +675,13 @@ private fun NavGraphBuilder.graph(
             onOpenNote = { open.note(it, fresh = true) },
             onOpenBoard = { navController.navigate(BoardRoute) { launchSingleTop = true } },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+            onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
+        )
+    }
+    screen<EpicsRoute> {
+        EpicsScreen(
+            onBack = { navController.popBackStack() },
+            onOpenNote = { open.note(it, fresh = true) },
         )
     }
     screen<BoardRoute> {
@@ -730,6 +744,7 @@ private fun NavGraphBuilder.graph(
             onOpenFolder = { navController.navigate(BrowseRoute(it)) },
             onSearch = { navController.search(it) },
             onOpenTag = { vaultId, tag -> navController.navigate(TagsRoute(tag, vaultId)) },
+            onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
         )
     }
 }

@@ -79,6 +79,14 @@
                 <data android:scheme="obsidian" />
             </intent-filter>
 
+            <!-- daftar://open?path=epics, the three Daftar apps' link to the Epics board. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="daftar" android:host="open" />
+            </intent-filter>
+
             <!-- Long-pressing the launcher icon goes straight to a screen. -->
             <meta-data
                 android:name="android.app.shortcuts"

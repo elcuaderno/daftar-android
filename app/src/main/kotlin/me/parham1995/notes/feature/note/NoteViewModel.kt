@@ -5,18 +5,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
@@ -40,10 +44,12 @@ import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.database.BacklinkRow
 import me.parham1995.notes.data.database.HeadingEntity
 import me.parham1995.notes.data.database.QueryTaskRow
+import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.toQueryTask
 import me.parham1995.notes.feature.browser.AttemptEnd
 import me.parham1995.notes.feature.browser.AttemptWatch
@@ -51,6 +57,7 @@ import me.parham1995.notes.feature.browser.syncFailureMessage
 import me.parham1995.notes.feature.browser.syncWaitMessage
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.describeMove
+import me.parham1995.notes.feature.work.NoteWork
 import me.parham1995.notes.icons.IconSpec
 import me.parham1995.notes.markdown.HeadingFolds
 import me.parham1995.notes.markdown.HeadingPath
@@ -157,6 +164,7 @@ class NoteViewModel
         private val readOnly: ReadOnlyRules,
         private val settingsWriter: SettingsWriter,
         private val noteTemplates: NoteTemplates,
+        private val work: WorkRepository,
     ) : ViewModel() {
         val tabs: StateFlow<TabsState> = openTabs.state
 
@@ -234,6 +242,42 @@ class NoteViewModel
 
         private val _state = MutableStateFlow(NoteUiState())
         val state: StateFlow<NoteUiState> = _state.asStateFlow()
+
+        /**
+         * The open note's work items: what each of its task rows shows beyond
+         * its text, by line, and its panel when it is an epic
+         * (`work-items.md` in notes-linux's `docs/specs/`, sections 4.1 and
+         * 5.5), kept current with the index.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val noteWork: StateFlow<NoteWork> =
+            _state
+                .map { it.note?.let { note -> note.vaultId to note.path } }
+                .distinctUntilChanged()
+                .flatMapLatest { open ->
+                    if (open == null) {
+                        flowOf(NoteWork())
+                    } else {
+                        work.work(flowOf(open.first)).map { NoteWork.of(it, open.second) }
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS), NoteWork())
+
+        /** The epics whose panel is folded to its first line, by note, for this session. */
+        private val _epicFolded = MutableStateFlow<Set<Long>>(emptySet())
+        val epicFolded: StateFlow<Set<Long>> = _epicFolded.asStateFlow()
+
+        fun foldEpic(
+            noteId: Long,
+            folded: Boolean,
+        ) {
+            _epicFolded.update { if (folded) it + noteId else it - noteId }
+        }
+
+        /** Ticks a task of the epic's panel, written wherever it is. */
+        fun completeTask(row: TaskRow) =
+            viewModelScope.launch {
+                _state.update { it.copy(message = writes.completeTask(row).describe()) }
+            }
 
         fun dismissMessage() {
             _state.update { it.copy(message = null) }
@@ -865,12 +909,21 @@ class NoteViewModel
             source: String,
         ): Flow<TasksQueryResult> {
             val query = TasksQuery.parse(source, file = path)
-            return combine(repository.queryableTasks(vaultId), config.taskStatuses(flowOf(vaultId))) { rows, statuses ->
-                val answer = query.run(rows, LocalDate.now()) { it.toQueryTask(statuses) }
+            // A query grouped by epic says the epic in its headings, so its rows do not.
+            val withEpic = source.lines().none { it.trim().equals("group by epic", ignoreCase = true) }
+            return combine(
+                repository.queryableTasks(vaultId),
+                config.taskStatuses(flowOf(vaultId)),
+                work.work(flowOf(vaultId)),
+            ) { rows, statuses, vault ->
+                // What the work items know of each task: its ID, epic, blocks and whom it waits for.
+                fun view(row: QueryTaskRow) = vault.view(row.id, row.toQueryTask(statuses))
+                val answer = query.run(rows, LocalDate.now(), ::view)
                 TasksQueryResult(
                     rows = answer,
                     notUnderstood = query.notUnderstood,
-                    groups = answer.map { query.groupsOf(it.toQueryTask(statuses)) },
+                    groups = answer.map { query.groupsOf(view(it)) },
+                    marks = answer.mapNotNull { row -> vault.marks(row.id, withEpic)?.let { row.id to it } }.toMap(),
                 )
             }.flowOn(Dispatchers.Default)
         }
@@ -981,3 +1034,6 @@ data class TaskDraft(
 /** What a finished sync says it changed, by the worker's own keys. */
 private val CHANGE_KEYS =
     listOf(SyncWorker.KEY_ADDED, SyncWorker.KEY_MODIFIED, SyncWorker.KEY_RENAMED, SyncWorker.KEY_DELETED)
+
+/** How long the note's work items stay read after the reader stops looking. */
+private const val WORK_SUBSCRIPTION_MS = 5_000L

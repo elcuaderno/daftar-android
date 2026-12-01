@@ -29,7 +29,9 @@ import me.parham1995.notes.R
 import me.parham1995.notes.markdown.FootnoteEntry
 import me.parham1995.notes.markdown.MarkdownLinks
 import me.parham1995.notes.markdown.MdBlock
+import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
+import me.parham1995.notes.ui.ReaderWork
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 
@@ -181,7 +183,11 @@ internal fun NoteEmbedView(
                 }
             // Find counts the note on screen, not the ones drawn inside it,
             // so an embed's text is not marked with hits the bar never counted.
-            CompositionLocalProvider(LocalEmbedDepth provides depth + 1, LocalFind provides null) {
+            CompositionLocalProvider(
+                LocalEmbedDepth provides depth + 1,
+                LocalFind provides null,
+                LocalReaderWork provides ReaderWork(),
+            ) {
                 Column(
                     Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

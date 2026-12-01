@@ -49,6 +49,7 @@ class TaskDigestWorker
         private val settings: SettingsStore,
         private val tasks: TaskDao,
         private val statuses: TaskStatusRules,
+        private val work: WorkRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val current = settings.current()
@@ -64,10 +65,14 @@ class TaskDigestWorker
             val filter = current.taskDigestFilter
             if (filter.isNotEmpty()) {
                 val rows = tasks.dueOrLate(today)
-                val byVault = rows.map { it.vaultId }.distinct().associateWith { statuses.forVault(it) }
+                val vaults = rows.map { it.vaultId }.distinct()
+                val byVault = vaults.associateWith { statuses.forVault(it) }
+                // With what the work items know of each task, so a filter may say `is not blocked`.
+                val works = vaults.associateWith { work.work(it) }
                 val kept =
                     TasksQuery.narrowed(filter, rows, day) { row ->
-                        row.toQueryTask(byVault[row.vaultId] ?: TaskStatuses.DEFAULT)
+                        val base = row.toQueryTask(byVault[row.vaultId] ?: TaskStatuses.DEFAULT)
+                        works[row.vaultId]?.view(row.id, base) ?: base
                     }
                 overdue = kept.count { (it.actionableOn ?: today) < today }
                 val ids = kept.map { it.id }.toSet()

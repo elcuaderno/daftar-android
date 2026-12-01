@@ -10,18 +10,23 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import me.parham1995.notes.data.database.AliasDao
+import me.parham1995.notes.data.database.BlobDao
 import me.parham1995.notes.data.database.EpicNoteRow
 import me.parham1995.notes.data.database.NoteDao
 import me.parham1995.notes.data.database.TaskDao
+import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.WorkTaskRow
 import me.parham1995.notes.data.database.byPath
+import me.parham1995.notes.markdown.BlockedMark
 import me.parham1995.notes.markdown.FrontMatter
 import me.parham1995.notes.markdown.LinkResolver
+import me.parham1995.notes.markdown.QueryTask
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.markdown.WorkItems
 import me.parham1995.notes.markdown.WorkNote
 import me.parham1995.notes.markdown.WorkSettings
 import me.parham1995.notes.markdown.WorkTask
+import me.parham1995.notes.obsidian.FolderLogos
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -45,7 +50,110 @@ data class VaultWork(
 
     /** The task the index's row [taskId] is, in [items]. */
     fun indexOf(taskId: Long): Int? = items.indexOf(taskId)
+
+    /**
+     * What a row of the task [taskId] shows beyond its text (`work-items.md`,
+     * section 4.1): whom it waits for, what blocks it, and its epic's name
+     * when [withEpic] (a view that mixes epics); null when it is not one of
+     * this vault's tasks.
+     */
+    fun marks(
+        taskId: Long,
+        withEpic: Boolean = true,
+    ): TaskMarks? {
+        val i = indexOf(taskId) ?: return null
+        val blocked = items.blockedMark(i)
+        return TaskMarks(
+            waiting = items.tasks[i].waiting?.let(WorkItems::waitingName),
+            blocked = blocked,
+            blocker = blocked?.let { row(it.blocker) },
+            epic = items.epic(i)?.name?.takeIf { withEpic },
+            id = items.tasks[i].id,
+        )
+    }
+
+    /** The task form's fields for [taskId] (`work-items.md`, section 4.2); null when it is not one of these tasks. */
+    fun form(taskId: Long): TaskForm? {
+        val i = indexOf(taskId) ?: return null
+        val task = items.tasks[i]
+        val row = row(i) ?: return null
+        return TaskForm(
+            task = row.toTaskRow(),
+            waiting = task.waiting.orEmpty(),
+            epic = task.epic.orEmpty(),
+            id = task.id,
+            blockers =
+                task.dependsOn.map { id ->
+                    val holder = items.withId(id).firstOrNull()
+                    Blocker(id, holder?.let { items.tasks[it].text }, holder?.let { items.isOpen(it) } == true)
+                },
+        )
+    }
+
+    /**
+     * The open tasks [taskId] could wait on, those whose text holds [query]
+     * (in any case), in the vault's order: every open task but itself.
+     */
+    fun candidates(
+        taskId: Long,
+        query: String,
+    ): List<WorkTaskRow> =
+        items.tasks.indices
+            .filter { items.isOpen(it) && items.tasks[it].key != taskId }
+            .filter { query.isBlank() || items.tasks[it].text.contains(query.trim(), ignoreCase = true) }
+            .mapNotNull { row(it) }
+
+    /** [base] with what the work items know of the task [taskId]: its ID, epic, blocks and whom it waits for. */
+    fun view(
+        taskId: Long,
+        base: QueryTask,
+    ): QueryTask = indexOf(taskId)?.let { items.queryTask(it, base) } ?: base
 }
+
+/** The logo of the nearest folder holding [path] that has one, among [logos] by folder; null for none. */
+fun logoOf(
+    path: String,
+    logos: Map<String, String>,
+): String? {
+    var folder = path.substringBeforeLast('/', "")
+    while (true) {
+        logos[folder]?.let { return it }
+        if (folder.isEmpty()) return null
+        folder = folder.substringBeforeLast('/', "")
+    }
+}
+
+/** What a task row shows beyond its text and reason (`work-items.md`, section 4.1). */
+data class TaskMarks(
+    /** Whom it waits for, as shown: a wikilink by its text. */
+    val waiting: String? = null,
+    /** What blocks it: the first open blocker, cut, and how many more. */
+    val blocked: BlockedMark? = null,
+    /** The first open blocker's row, to open it at its line. */
+    val blocker: WorkTaskRow? = null,
+    /** The epic's name, where the view mixes epics. */
+    val epic: String? = null,
+    /** Its ID, which the row does not show but its menu copies. */
+    val id: String? = null,
+) {
+    val isEmpty: Boolean get() = waiting == null && blocked == null && epic == null
+}
+
+/** One ID of a task's `⛔`, with the text of the task that has it, when one does. */
+data class Blocker(
+    val id: String,
+    val text: String?,
+    val open: Boolean,
+)
+
+/** The task form's fields: whom it waits for, its epic, its ID, and what it waits on. */
+data class TaskForm(
+    val task: TaskRow,
+    val waiting: String,
+    val epic: String,
+    val id: String?,
+    val blockers: List<Blocker>,
+)
 
 /**
  * The work items of a vault, worked out once from its index whenever the
@@ -61,7 +169,17 @@ class WorkRepository
         private val aliases: AliasDao,
         private val config: ObsidianConfigStore,
         private val files: VaultFileStore,
+        private val blobs: BlobDao,
     ) {
+        /**
+         * The logos of the folders of whichever vault [vault] names, by
+         * folder ([FolderLogos]): an epic's card leads with its folder's, or
+         * a parent folder's, as the Job Board draws a company's.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun logos(vault: Flow<Long>): Flow<Map<String, String>> =
+            vault.flatMapLatest { id -> blobs.attachmentPaths(id) }.mapLatest { FolderLogos.byFolder(it) }
+
         /** The work of whichever vault [vault] names, kept current. */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun work(vault: Flow<Long>): Flow<VaultWork> =

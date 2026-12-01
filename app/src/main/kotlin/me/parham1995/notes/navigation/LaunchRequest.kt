@@ -9,7 +9,7 @@ import me.parham1995.notes.widget.RecentNotesWidget
  * a launcher shortcut, a widget, an `obsidian://` link.
  */
 data class LaunchRequest(
-    /** A screen by name: `tasks`, `search`, or `today` for today's daily note. */
+    /** A screen by name: `tasks`, `search`, `epics`, or `today` for today's daily note. */
     val screen: String? = null,
     /** A note id, from a widget row. */
     val note: Long? = null,
@@ -39,12 +39,24 @@ fun launchRequest(
     val screen =
         intent.getStringExtra(EXTRA_OPEN)
             ?: SCREEN_TASKS.takeIf { intent.getBooleanExtra(TaskDigestWorker.EXTRA_OPEN_TASKS, false) }
+            ?: daftarScreen(intent)
     val note = intent.getLongExtra(RecentNotesWidget.EXTRA_NOTE, 0L).takeIf { it > 0 }
     val link =
         intent.dataString?.takeIf {
             intent.action == Intent.ACTION_VIEW && it.startsWith(OBSIDIAN_SCHEME, ignoreCase = true)
         }
     return if (screen == null && note == null && link == null) null else LaunchRequest(screen, note, link)
+}
+
+/**
+ * The screen a `daftar://open?path=<screen>` link names, as the three apps
+ * write them: `epics` for the Epics board. Null for any other link.
+ */
+private fun daftarScreen(intent: Intent): String? {
+    val data = intent.data ?: return null
+    if (intent.action != Intent.ACTION_VIEW || !data.scheme.equals(DAFTAR_SCHEME, ignoreCase = true)) return null
+    if (data.host != "open") return null
+    return data.getQueryParameter("path")?.takeIf { it == SCREEN_EPICS }
 }
 
 /**
@@ -57,14 +69,19 @@ fun Intent.consumeLaunchRequest() {
     removeExtra(TaskDigestWorker.EXTRA_OPEN_TASKS)
     removeExtra(RecentNotesWidget.EXTRA_NOTE)
     if (dataString?.startsWith(OBSIDIAN_SCHEME, ignoreCase = true) == true) data = null
+    if (data?.scheme.equals(DAFTAR_SCHEME, ignoreCase = true) && data?.host == "open") data = null
 }
 
 private const val OBSIDIAN_SCHEME = "obsidian:"
+private const val DAFTAR_SCHEME = "daftar"
 
 /** Matches `me.parham1995.notes.OPEN` in `res/xml/shortcuts.xml`. */
 const val EXTRA_OPEN = "me.parham1995.notes.OPEN"
 
 private const val SCREEN_TASKS = "tasks"
+
+/** The Epics board, from `daftar://open?path=epics`. */
+const val SCREEN_EPICS = "epics"
 
 /** Today's daily note, from the launcher shortcut of that name. */
 const val SCREEN_TODAY = "today"

@@ -705,4 +705,44 @@
     <string name="follow_the_vault">Follow the Vault</string>
     <string name="help_from_vault_shared">From the vault: a change here is written to its .daftar.toml and reaches your other devices. Hold the setting to keep it on this phone.</string>
     <string name="kept_on_this_device">Kept on this device. Hold the setting to follow the vault again.</string>
+    <string name="tasks_view_today">Today</string>
+    <string name="tasks_view_ready">Ready</string>
+    <string name="tasks_view_waiting">Waiting</string>
+    <string name="tasks_ready_empty">Nothing is ready to do now.</string>
+    <string name="tasks_waiting_empty">Nothing is waiting on anyone.</string>
+    <string name="tasks_waiting_someone">Someone</string>
+    <string name="task_waiting_for">Waiting for</string>
+    <string name="task_waiting_set">Set</string>
+    <string name="task_epic">Epic</string>
+    <string name="task_blocked_by">Blocked by</string>
+    <string name="task_blocked_by_action">Blocked by…</string>
+    <string name="task_blocked_more">+%1$d</string>
+    <string name="task_blocker_add">Add…</string>
+    <string name="task_blocker_remove">Remove %1$s</string>
+    <string name="task_blocker_unknown">No task has this ID</string>
+    <string name="task_blocker_search">Search open tasks</string>
+    <string name="task_id_none">No ID</string>
+    <string name="task_add_id">Add ID</string>
+    <string name="task_copy_id">Copy ID</string>
+    <string name="task_work_details">Waiting, Epic and ID…</string>
+    <string name="board_column_waiting">Waiting</string>
+    <string name="epics_title">Epics</string>
+    <string name="epics_closed">Closed</string>
+    <string name="epics_empty">No epics here. An epic is a note whose front matter says type: epic.</string>
+    <string name="epics_target">Target %1$s</string>
+    <plurals name="epics_done">
+        <item quantity="one">%1$d/%2$d done</item>
+        <item quantity="other">%1$d/%2$d done</item>
+    </plurals>
+    <plurals name="epics_blocked">
+        <item quantity="one">%1$d blocked</item>
+        <item quantity="other">%1$d blocked</item>
+    </plurals>
+    <plurals name="epics_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <string name="epic_panel_title">Epic</string>
+    <string name="epic_panel_fold">Fold the epic\'s tasks</string>
+    <string name="epic_panel_unfold">Show the epic\'s tasks</string>
 </resources>

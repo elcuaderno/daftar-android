@@ -82,6 +82,8 @@ fun RescheduleSheet(
      * rather than from today.
      */
     filed: LocalDate? = null,
+    /** More of the task's menu, under the rest: its work items ([TaskWorkChoices]). */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val choices = remember(today) { RescheduleChoices.from(today) }
     var picking by remember { mutableStateOf(false) }
@@ -142,6 +144,10 @@ fun RescheduleSheet(
             if (onRemind != null) {
                 if (canMove) HorizontalDivider()
                 Choice(stringResource(R.string.reminder_set_action), date = null) { reminding = true }
+            }
+            extra?.let {
+                HorizontalDivider()
+                it()
             }
         }
     }

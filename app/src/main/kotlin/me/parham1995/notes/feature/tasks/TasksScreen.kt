@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,12 +22,14 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,9 +56,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskBucket
+import me.parham1995.notes.data.TaskBuckets
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.TaskReminders
 import me.parham1995.notes.data.WriteSettings
+import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.database.WorkTaskRow
+import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.ui.AddTaskDialog
@@ -64,6 +72,9 @@ import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
+import me.parham1995.notes.ui.TaskWorkChoices
+import me.parham1995.notes.ui.TaskWorkLine
+import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.text
@@ -87,6 +98,7 @@ fun TasksScreen(
     onOpenBoard: () -> Unit = {},
     /** A note at a heading, for the timeline's tasks: the nearest place to the task's line. */
     onOpenHeading: (Long, String?) -> Unit = { id, _ -> onOpenNote(id) },
+    onOpenEpics: () -> Unit = {},
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -128,6 +140,15 @@ fun TasksScreen(
             if (answer == SnackbarResult.ActionPerformed && undo != null) viewModel.undo(undo)
             viewModel.dismissMessage()
         }
+    }
+
+    state.form?.let { form ->
+        TaskWorkSheet(
+            form = form,
+            handler = viewModel.taskWork,
+            onDismiss = viewModel::closeForm,
+            blocking = state.formBlocking,
+        )
     }
 
     if (adding) {
@@ -195,6 +216,14 @@ fun TasksScreen(
                     if (state.sources.size > 1) {
                         SourceFilter(state, viewModel)
                     }
+                    // The epics the tasks belong to, as columns by their status.
+                    IconButton(onClick = onOpenEpics) {
+                        LucideGlyph(
+                            "milestone",
+                            size = 22.dp,
+                            contentDescription = stringResource(R.string.epics_title),
+                        )
+                    }
                     // The same tasks as columns, closed ones included.
                     IconButton(onClick = onOpenBoard) {
                         LucideGlyph(
@@ -207,73 +236,278 @@ fun TasksScreen(
             )
         },
     ) { padding ->
-        if (!state.loading && state.groups.isEmpty()) {
-            // It used to offer two explanations and not the right one: "either
-            // the vault is quiet or it has not synced yet", said to someone
-            // reading a fully synced document archive that simply has no tasks
-            // in it. Naming the vault is what makes the empty list make sense,
-            // and saying where the tasks actually are is what makes it useful.
-            Column(
-                Modifier.fillMaxSize().padding(padding).padding(32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text =
-                        if (state.vaultLabel.isBlank()) {
-                            stringResource(R.string.tasks_empty)
-                        } else {
-                            stringResource(R.string.tasks_empty_in, state.vaultLabel)
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        val openBlocker: (WorkTaskRow) -> Unit = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) }
+        val menu =
+            TaskMenuWork(
+                marks = state.marks,
+                onAddId = if (state.canWrite) viewModel.taskWork::addId else null,
+                onBlockedBy = if (state.canWrite) ({ row -> viewModel.edit(row, blocking = true) }) else null,
+                onDetails = if (state.canWrite) ({ row -> viewModel.edit(row) }) else null,
+            )
+        // A column, not two things side by side in the scaffold's box.
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            ViewTabs(state.view, onShow = viewModel::show)
+            if (state.view != TaskView.TODAY) {
+                WorkTaskList(
+                    groups = if (state.view == TaskView.READY) state.ready else state.waitingOn,
+                    waiting = state.view == TaskView.WAITING,
+                    canWrite = state.canWrite,
+                    today = LocalDate.now(),
+                    onComplete = { viewModel.complete(it) },
+                    onReschedule = { row, date -> viewModel.reschedule(row, date) },
+                    onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
+                    menu = menu,
+                    onOpenBlocker = openBlocker,
+                    modifier = Modifier.weight(1f),
                 )
-                state.elsewhere.forEach { other ->
-                    TextButton(onClick = { viewModel.switchTo(other.id) }) {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.tasks_open_in_vault,
-                                other.count,
-                                other.count,
-                                other.label,
-                            ),
+            } else {
+                TodayList(state, viewModel, today, menu, openBlocker, onOpenNote, onOpenHeading, ::remind, remindedKeys)
+            }
+        }
+    }
+}
+
+/** The day's list: the open tasks by when they are answerable, under the day's card and timeline. */
+@Composable
+private fun ColumnScope.TodayList(
+    state: TasksUiState,
+    viewModel: TasksViewModel,
+    today: TodayCalendar,
+    menu: TaskMenuWork,
+    openBlocker: (WorkTaskRow) -> Unit,
+    onOpenNote: (Long) -> Unit,
+    onOpenHeading: (Long, String?) -> Unit,
+    remind: (TaskRow, LocalDateTime) -> Unit,
+    remindedKeys: Set<String>,
+) {
+    if (!state.loading && state.groups.isEmpty()) {
+        // It used to offer two explanations and not the right one: "either
+        // the vault is quiet or it has not synced yet", said to someone
+        // reading a fully synced document archive that simply has no tasks
+        // in it. Naming the vault is what makes the empty list make sense,
+        // and saying where the tasks actually are is what makes it useful.
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text =
+                    if (state.vaultLabel.isBlank()) {
+                        stringResource(R.string.tasks_empty)
+                    } else {
+                        stringResource(R.string.tasks_empty_in, state.vaultLabel)
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            state.elsewhere.forEach { other ->
+                TextButton(onClick = { viewModel.switchTo(other.id) }) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.tasks_open_in_vault,
+                            other.count,
+                            other.count,
+                            other.label,
+                        ),
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    TaskList(
+        groups = state.groups,
+        canWrite = state.canWrite,
+        today = LocalDate.now(),
+        onComplete = { viewModel.complete(it) },
+        onReschedule = { row, date -> viewModel.reschedule(row, date) },
+        onRemind = { row, at -> remind(row, at) },
+        reminded = { row -> TaskReminders.keyOf(row.vaultId, row.notePath, row.text) in remindedKeys },
+        onOpen = { onOpenNote(it.noteId) },
+        modifier = Modifier.weight(1f),
+        menu = menu,
+        onOpenBlocker = openBlocker,
+        // The day, above the whole vault's tasks; a list filtered to one
+        // file is about that file, not the day.
+        header =
+            if (state.selectedPath == null) {
+                {
+                    Column {
+                        TodayCard(today, TodayCounts.of(state.groups))
+                        TodayTimeline(
+                            calendar = today,
+                            tasks = state.groups.flatMap { it.rows },
+                            canWrite = state.canWrite,
+                            onComplete = { viewModel.complete(it) },
+                            onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
                         )
                     }
                 }
-            }
-            return@Scaffold
-        }
+            } else {
+                null
+            },
+    )
+}
 
-        TaskList(
-            groups = state.groups,
-            canWrite = state.canWrite,
-            today = LocalDate.now(),
-            onComplete = { viewModel.complete(it) },
-            onReschedule = { row, date -> viewModel.reschedule(row, date) },
-            onRemind = { row, at -> remind(row, at) },
-            reminded = { row -> TaskReminders.keyOf(row.vaultId, row.notePath, row.text) in remindedKeys },
-            onOpen = { onOpenNote(it.noteId) },
-            modifier = Modifier.fillMaxSize().padding(padding),
-            // The day, above the whole vault's tasks; a list filtered to one
-            // file is about that file, not the day.
-            header =
-                if (state.selectedPath == null) {
-                    {
-                        Column {
-                            TodayCard(today, TodayCounts.of(state.groups))
-                            TodayTimeline(
-                                calendar = today,
-                                tasks = state.groups.flatMap { it.rows },
-                                canWrite = state.canWrite,
-                                onComplete = { viewModel.complete(it) },
-                                onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
-                            )
-                        }
-                    }
-                } else {
-                    null
+/** Today, Ready and Waiting: the day's list, what can be done now, and what waits on someone. */
+@Composable
+private fun ViewTabs(
+    view: TaskView,
+    onShow: (TaskView) -> Unit,
+) {
+    PrimaryTabRow(selectedTabIndex = view.ordinal) {
+        TaskView.entries.forEach { tab ->
+            Tab(
+                selected = tab == view,
+                onClick = { onShow(tab) },
+                text = {
+                    Text(
+                        stringResource(
+                            when (tab) {
+                                TaskView.TODAY -> R.string.tasks_view_today
+                                TaskView.READY -> R.string.tasks_view_ready
+                                TaskView.WAITING -> R.string.tasks_view_waiting
+                            },
+                        ),
+                    )
                 },
-        )
+            )
+        }
+    }
+}
+
+/**
+ * What a held task's menu offers of its work items, and what each row shows
+ * beyond its text ([marks], by the task's id). A null action is one the
+ * vault cannot be written for.
+ */
+internal class TaskMenuWork(
+    val marks: Map<Long, TaskMarks> = emptyMap(),
+    val onAddId: ((TaskRow) -> Unit)? = null,
+    val onBlockedBy: ((TaskRow) -> Unit)? = null,
+    val onDetails: ((TaskRow) -> Unit)? = null,
+)
+
+/**
+ * The Ready or the Waiting list (`work-items.md` in notes-linux's
+ * `docs/specs/`, section 6), by note and heading or by whom the tasks wait
+ * for, with the same rows and held-row sheet as the day's list.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun WorkTaskList(
+    groups: List<WorkListGroup>,
+    waiting: Boolean,
+    canWrite: Boolean,
+    today: LocalDate,
+    onComplete: (TaskRow) -> Unit,
+    onReschedule: (TaskRow, LocalDate) -> Unit,
+    onOpen: (TaskRow) -> Unit,
+    modifier: Modifier = Modifier,
+    menu: TaskMenuWork = TaskMenuWork(),
+    onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
+) {
+    if (groups.isEmpty()) {
+        Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(if (waiting) R.string.tasks_waiting_empty else R.string.tasks_ready_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    var moving by remember { mutableStateOf<TaskRow?>(null) }
+    moving?.let { row -> HeldTask(row, today, canWrite, menu, onReschedule) { moving = null } }
+    val someone = stringResource(R.string.tasks_waiting_someone)
+    LazyColumn(modifier) {
+        groups.forEach { group ->
+            stickyHeader(key = "group-${group.key}") {
+                GroupHeader(group.title ?: someone, group.subtitle, group.rows.size)
+            }
+            items(group.rows, key = { "${group.key}-${it.id}" }) { row ->
+                TaskRowView(
+                    row = row,
+                    bucket = TaskBuckets.of(row.actionableOn, today),
+                    onComplete = if (canWrite) ({ onComplete(row) }) else null,
+                    onReschedule = { moving = row },
+                    onClick = { onOpen(row) },
+                    marks = menu.marks[row.id],
+                    onOpenBlocker = onOpenBlocker,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            }
+        }
+    }
+}
+
+/** A held row's sheet: move it, and its work items. */
+@Composable
+private fun HeldTask(
+    row: TaskRow,
+    today: LocalDate,
+    canWrite: Boolean,
+    menu: TaskMenuWork,
+    onReschedule: (TaskRow, LocalDate) -> Unit,
+    onRemind: ((TaskRow, LocalDateTime) -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
+    RescheduleSheet(
+        today = today,
+        onChoose = { date ->
+            onDismiss()
+            onReschedule(row, date)
+        },
+        onDismiss = onDismiss,
+        canMove = canWrite,
+        onRemind =
+            onRemind?.let { remind ->
+                { at: LocalDateTime ->
+                    onDismiss()
+                    remind(row, at)
+                }
+            },
+        filed = row.actionableOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        extra = {
+            TaskWorkChoices(
+                id = menu.marks[row.id]?.id,
+                onAddId = menu.onAddId?.let { add -> { add(row) } },
+                onBlockedBy = menu.onBlockedBy?.let { block -> { block(row) } },
+                onDetails = menu.onDetails?.let { details -> { details(row) } },
+                onDone = onDismiss,
+            )
+        },
+    )
+}
+
+@Composable
+private fun GroupHeader(
+    title: String,
+    subtitle: String?,
+    count: Int,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = listOfNotNull(title, subtitle).joinToString(" › "),
+                style = MaterialTheme.typography.labelLarge.inScript(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -299,28 +533,12 @@ internal fun TaskList(
     reminded: (TaskRow) -> Boolean = { false },
     /** Drawn above the groups, scrolling with them. */
     header: (@Composable () -> Unit)? = null,
+    menu: TaskMenuWork = TaskMenuWork(),
+    onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
 ) {
     var moving by remember { mutableStateOf<TaskRow?>(null) }
 
-    moving?.let { row ->
-        RescheduleSheet(
-            today = today,
-            onChoose = { date ->
-                moving = null
-                onReschedule(row, date)
-            },
-            onDismiss = { moving = null },
-            canMove = canWrite,
-            onRemind =
-                onRemind?.let { remind ->
-                    { at: LocalDateTime ->
-                        moving = null
-                        remind(row, at)
-                    }
-                },
-            filed = row.actionableOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-        )
-    }
+    moving?.let { row -> HeldTask(row, today, canWrite, menu, onReschedule, onRemind) { moving = null } }
 
     LazyColumn(modifier) {
         header?.let { item(key = "header") { it() } }
@@ -342,6 +560,8 @@ internal fun TaskList(
                     onReschedule = reschedule,
                     onClick = { onOpen(row) },
                     reminded = reminded(row),
+                    marks = menu.marks[row.id],
+                    onOpenBlocker = onOpenBlocker,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
             }
@@ -385,6 +605,8 @@ private fun TaskRowView(
     onReschedule: (() -> Unit)?,
     onClick: () -> Unit,
     reminded: Boolean = false,
+    marks: TaskMarks? = null,
+    onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
 ) {
     Row(
         Modifier
@@ -399,7 +621,12 @@ private fun TaskRowView(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LucideGlyph(
-            name = if (row.state == IN_PROGRESS) "square-dot" else "square",
+            name =
+                when {
+                    row.state != IN_PROGRESS -> "square"
+                    LocalTaskStatuses.current.of(row.symbol).type == StatusType.ON_HOLD -> "square-pause"
+                    else -> "square-dot"
+                },
             modifier =
                 Modifier
                     .padding(top = 2.dp)
@@ -442,6 +669,7 @@ private fun TaskRowView(
             val status = LocalTaskStatuses.current.of(row.symbol)
             if (!status.isDefault) TaskStatusBadge(status.name)
             row.reason?.let { TaskReasonLine(it) }
+            TaskWorkLine(marks, onOpenBlocker = onOpenBlocker)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Where it came from, because the same task text turns up under
                 // several projects and the file is what disambiguates it.

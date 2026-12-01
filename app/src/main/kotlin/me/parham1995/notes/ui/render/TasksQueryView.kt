@@ -34,15 +34,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import me.parham1995.notes.R
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.toTaskState
 import me.parham1995.notes.markdown.MdBlock
+import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskState
 import me.parham1995.notes.markdown.isFinished
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
+import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 
@@ -52,6 +55,8 @@ data class TasksQueryResult(
     val notUnderstood: List<String>,
     /** Each row's groups, outermost first, in step with [rows]; empty when ungrouped. */
     val groups: List<List<String>> = emptyList(),
+    /** What each row shows beyond its text (`work-items.md`, section 4.1), by its task's id. */
+    val marks: Map<Long, TaskMarks> = emptyMap(),
 )
 
 /**
@@ -149,7 +154,7 @@ internal fun TasksQueryView(
                     }
                 }
                 previous = groups
-                QueryTaskLine(row, actions)
+                QueryTaskLine(row, actions, answered.marks[row.id])
             }
             val hidden = answered.rows.size - MAX_SHOWN
             if (hidden > 0) {
@@ -191,6 +196,7 @@ private fun GroupHeading(
 private fun QueryTaskLine(
     row: QueryTaskRow,
     actions: RenderActions,
+    marks: TaskMarks? = null,
 ) {
     val state = row.state.toTaskState()
     val status = LocalTaskStatuses.current.of(row.symbol)
@@ -235,7 +241,8 @@ private fun QueryTaskLine(
                     when (state) {
                         TaskState.CHECKED -> "square-check-big"
                         TaskState.CANCELLED -> "square-x"
-                        TaskState.IN_PROGRESS -> "square-dot"
+                        TaskState.IN_PROGRESS ->
+                            if (status.type == StatusType.ON_HOLD) "square-pause" else "square-dot"
                         else -> "square"
                     },
                 size = BOX_ICON * scale,
@@ -252,6 +259,10 @@ private fun QueryTaskLine(
             )
             if (!status.isDefault) TaskStatusBadge(status.name, Modifier.padding(vertical = 2.dp))
             row.reason?.let { TaskReasonLine(it) }
+            TaskWorkLine(
+                marks,
+                onOpenBlocker = { actions.inline.onNoteLink(it.noteId, it.section.takeIf(String::isNotBlank)) },
+            )
             val date = row.due ?: row.scheduled
             Text(
                 text = listOfNotNull(row.noteTitle.ifBlank { row.notePath }, date).joinToString(" · "),

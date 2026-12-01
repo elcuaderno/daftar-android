@@ -536,7 +536,8 @@ class MigrationTest {
                     texts(
                         connection,
                         "SELECT id || ':' || status || ':' || IFNULL(reason, '-') || ':' || IFNULL(priority, '-') || " +
-                            "':' || IFNULL(taskId, '-') || ':[' || dependsOn || ']:' || IFNULL(waiting, '-') || ':' || " +
+                            "':' || IFNULL(taskId, '-') || ':[' || dependsOn || ']:' || " +
+                            "IFNULL(waiting, '-') || ':' || " +
                             "IFNULL(epic, '-') || ':' || IFNULL(parentLine, '-') || ':[' || headingLinks || ']:' || " +
                             "IFNULL(start, '-') FROM tasks ORDER BY id",
                     ),

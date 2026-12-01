@@ -52,6 +52,7 @@ class NotificationRuleWorker
         private val history: NoteHistoryRepository,
         private val tasks: TaskDao,
         private val statuses: TaskStatusRules,
+        private val work: WorkRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val vaultId = inputData.getLong(KEY_VAULT, 0L)
@@ -88,10 +89,14 @@ class NotificationRuleWorker
                 query != null -> {
                     // Open tasks only: the rule rings for what is still to do.
                     val vaultStatuses = statuses.forVault(rule.vaultId)
+                    // With what the work items know of each: `is blocked`, `has epic`, whom it waits for.
+                    val vaultWork = work.work(rule.vaultId)
                     val found =
                         TasksQuery
                             .parse(query.joinToString("\n"))
-                            .run(tasks.openInVault(rule.vaultId), day) { row -> row.toQueryTask(vaultStatuses) }
+                            .run(tasks.openInVault(rule.vaultId), day) { row ->
+                                vaultWork.view(row.id, row.toQueryTask(vaultStatuses))
+                            }
                     it.queryBody(found.map { row -> row.text })
                 }
                 it.quietDays != null -> {

@@ -14,13 +14,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.Rescheduling
+import me.parham1995.notes.data.TaskForm
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.feature.tasks.TaskSource
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.describeMove
 import me.parham1995.notes.feature.tasks.taskSources
+import me.parham1995.notes.feature.work.TaskWorkController
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskState
 import me.parham1995.notes.markdown.TaskStatuses
@@ -45,6 +50,11 @@ data class BoardUiState(
     val undo: Rescheduling.Undo? = null,
     /** The vault's task statuses, from its Tasks plugin settings. */
     val statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    /** What each card shows beyond its text, by its task's id. */
+    val marks: Map<Long, TaskMarks> = emptyMap(),
+    /** The task whose form is open, and whether it opened on Blocked by. */
+    val form: TaskForm? = null,
+    val formBlocking: Boolean = false,
 )
 
 /**
@@ -79,7 +89,41 @@ class BoardViewModel
         private val writes: VaultWriteRepository,
         private val savedState: SavedStateHandle,
         config: ObsidianConfigStore,
+        workRepository: WorkRepository,
     ) : ViewModel() {
+        private val work: StateFlow<VaultWork> =
+            workRepository
+                .work(repository.activeVaultId)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), VaultWork())
+
+        /** What a card's form and menu write. */
+        val taskWork =
+            TaskWorkController(viewModelScope, writes, workRepository, { work.value }) {
+                message.value = Notice(it.describe())
+            }
+
+        private val editing = MutableStateFlow<Pair<Long, Boolean>?>(null)
+
+        fun edit(
+            row: QueryTaskRow,
+            blocking: Boolean = false,
+        ) {
+            editing.value = row.id to blocking
+        }
+
+        fun closeForm() {
+            editing.value = null
+        }
+
+        /** [row] put on hold with [status], waiting for [who] (`work-items.md`, section 4.3). */
+        fun hold(
+            row: QueryTaskRow,
+            status: Char,
+            who: String,
+        ) = viewModelScope.launch {
+            message.value = Notice(writes.setTaskStatus(row.toTaskRow(), status, waiting = who).describe())
+        }
+
         private val statuses: StateFlow<TaskStatuses> =
             config
                 .taskStatuses(repository.activeVaultId)
@@ -195,6 +239,7 @@ class BoardViewModel
                         grouped,
                         today,
                         closedWithin = if (all) null else TaskBoard.CLOSED_WITHIN,
+                        statuses = known,
                     ) { it.facts(known) }
                 BoardUiState(
                     columns = columns,
@@ -209,6 +254,18 @@ class BoardViewModel
             }.let { base ->
                 combine(base, writes.writable, repository.activeVaultId, message) { ui, writable, activeId, said ->
                     ui.copy(canWrite = activeId in writable, message = said?.text, undo = said?.undo)
+                }
+            }.let { base ->
+                combine(base, work, editing) { ui, vault, open ->
+                    ui.copy(
+                        marks =
+                            ui.columns
+                                .flatMap { it.tasks }
+                                .mapNotNull { row -> vault.marks(row.id)?.let { row.id to it } }
+                                .toMap(),
+                        form = open?.let { vault.form(it.first) },
+                        formBlocking = open?.second == true,
+                    )
                 }
             }.stateIn(
                 scope = viewModelScope,

@@ -101,6 +101,7 @@ import me.parham1995.notes.feature.define.DefineActivity
 import me.parham1995.notes.feature.drawer.FileDrawerSheet
 import me.parham1995.notes.feature.drawer.FileDrawerViewModel
 import me.parham1995.notes.feature.editor.EditorScreen
+import me.parham1995.notes.feature.work.EpicPanelView
 import me.parham1995.notes.markdown.Base
 import me.parham1995.notes.markdown.FootnoteEntry
 import me.parham1995.notes.markdown.MdBlock
@@ -115,7 +116,9 @@ import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.Loading
 import me.parham1995.notes.ui.LocalFullScreen
+import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
+import me.parham1995.notes.ui.ReaderWork
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.icon.VaultIcon
@@ -163,6 +166,8 @@ fun NoteScreen(
      */
     listShown: Boolean? = null,
     onToggleList: () -> Unit = {},
+    /** The Epics board, from the drawer. */
+    onOpenEpics: () -> Unit = {},
     viewModel: NoteViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -243,6 +248,17 @@ fun NoteScreen(
     // note is the one on screen: set while another is still showing, it would
     // be looked for there, not found, and dropped.
     var headingIn by remember(noteId, heading) { mutableStateOf(heading?.let { noteId to it }) }
+    val noteWork by viewModel.noteWork.collectAsStateWithLifecycle()
+    val epicFolded by viewModel.epicFolded.collectAsStateWithLifecycle()
+
+    /** A task elsewhere in the vault, at the heading it sits under: the nearest place to its line. */
+    fun openTask(
+        noteId: Long,
+        section: String,
+    ) {
+        headingIn = section.takeIf { it.isNotBlank() }?.let { noteId to it }
+        viewModel.openTab(noteId, inNewTab = false)
+    }
 
     val tabs by viewModel.tabs.collectAsStateWithLifecycle()
     val scheduledDays by viewModel.scheduledDays.collectAsStateWithLifecycle(WriteSettings.DEFAULT_SCHEDULED_DAYS)
@@ -752,6 +768,7 @@ fun NoteScreen(
                 onOpenNote = { id -> closeThen { viewModel.openTab(id, inNewTab = false) } },
                 onOpenNoteInNewTab = { id -> closeThen { viewModel.openTab(id, inNewTab = true) } },
                 onBrowseFolder = { path -> closeThen { onOpenFolder(path) } },
+                onOpenEpics = { closeThen(onOpenEpics) },
                 onOpenFile = { path ->
                     closeThen {
                         val vault = drawerState.activeVaultId.takeIf { it != 0L }
@@ -1058,6 +1075,21 @@ fun NoteScreen(
                     ConceptLine(notice, onOpen = { id -> viewModel.openTab(id, inNewTab = false) })
                     HorizontalDivider()
                 }
+                // An epic's summary and its open tasks, above its note.
+                val epicNote = state.note
+                val panel = noteWork.panel
+                if (epicNote != null && panel != null) {
+                    val id = epicNote.id
+                    EpicPanelView(
+                        panel = panel,
+                        folded = id in epicFolded,
+                        onFold = { viewModel.foldEpic(id, it) },
+                        onOpen = { row -> openTask(row.noteId, row.section) },
+                        onComplete = if (state.writable) ({ row -> viewModel.completeTask(row) }) else null,
+                        onOpenBlocker = { row -> openTask(row.noteId, row.section) },
+                    )
+                    HorizontalDivider()
+                }
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()),
@@ -1166,6 +1198,10 @@ fun NoteScreen(
                                                 ) {
                                                     CompositionLocalProvider(
                                                         LocalNoteDirection provides state.direction.asBlocks(),
+                                                        LocalReaderWork provides
+                                                            ReaderWork(noteWork.marks) { row ->
+                                                                openTask(row.noteId, row.section)
+                                                            },
                                                     ) {
                                                         MarkdownDocument(
                                                             blocks = note.blocks,

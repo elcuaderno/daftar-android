@@ -1,5 +1,6 @@
 package me.parham1995.notes.feature.board
 
+import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,11 +56,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,8 +76,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.QueryTaskRow
+import me.parham1995.notes.data.database.WorkTaskRow
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskStatuses
@@ -81,6 +88,9 @@ import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
+import me.parham1995.notes.ui.TaskWorkLine
+import me.parham1995.notes.ui.TaskWorkSheet
+import me.parham1995.notes.ui.WaitingForDialog
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.text
@@ -124,6 +134,10 @@ fun BoardScreen(
             if (answer == SnackbarResult.ActionPerformed && undo != null) viewModel.undo(undo)
             viewModel.dismissMessage()
         }
+    }
+
+    state.form?.let { form ->
+        TaskWorkSheet(form, viewModel.taskWork, onDismiss = viewModel::closeForm, blocking = state.formBlocking)
     }
 
     Scaffold(
@@ -179,6 +193,15 @@ fun BoardScreen(
                     statuses = state.statuses,
                     onSetStatus = { row, status, reason -> viewModel.setStatus(row, status, reason) },
                     onSetReason = { row, reason -> viewModel.setReason(row, reason) },
+                    onHold = { row, status, who -> viewModel.hold(row, status, who) },
+                    work =
+                        BoardWork(
+                            marks = state.marks,
+                            onAddId = { viewModel.taskWork.addId(it.toTaskRow()) },
+                            onBlockedBy = { viewModel.edit(it, blocking = true) },
+                            onDetails = { viewModel.edit(it) },
+                            onOpenBlocker = { onOpenNote(it.noteId, it.section.takeIf(String::isNotBlank)) },
+                        ),
                 )
             }
         }
@@ -249,6 +272,9 @@ internal fun BoardColumns(
     statuses: TaskStatuses = TaskStatuses.DEFAULT,
     onSetStatus: ((QueryTaskRow, Char, String?) -> Unit)? = null,
     onSetReason: ((QueryTaskRow, String) -> Unit)? = null,
+    /** An on-hold status set, with whom the task waits for, which a move to one asks first. */
+    onHold: ((QueryTaskRow, Char, String) -> Unit)? = null,
+    work: BoardWork = BoardWork(),
 ) {
     val targets = columns.filter { it.drop != null }
     val listState = rememberLazyListState()
@@ -297,6 +323,9 @@ internal fun BoardColumns(
                             statuses = statuses,
                             onSetStatus = onSetStatus?.takeIf { canWrite }?.let { set -> { s, r -> set(row, s, r) } },
                             onSetReason = onSetReason?.takeIf { canWrite }?.let { set -> { r -> set(row, r) } },
+                            onHold = onHold?.takeIf { canWrite }?.let { hold -> { s, who -> hold(row, s, who) } },
+                            work = work,
+                            canWrite = canWrite,
                         )
                     }
                 }
@@ -357,14 +386,20 @@ private fun BoardCard(
     statuses: TaskStatuses = TaskStatuses.DEFAULT,
     onSetStatus: ((Char, String?) -> Unit)? = null,
     onSetReason: ((String) -> Unit)? = null,
+    onHold: ((Char, String) -> Unit)? = null,
+    work: BoardWork = BoardWork(),
+    canWrite: Boolean = false,
 ) {
     val facts = row.facts(statuses)
+    val marks = work.marks[row.id]
     var menu by remember { mutableStateOf(false) }
+    // The on-hold status that asks whom the task waits for first.
+    var holding by remember { mutableStateOf<Char?>(null) }
     // The status a cancel is waiting on the reason for, or the reason alone
     // being edited (a null status); nothing asked when the dialog is shut.
     var asking by remember { mutableStateOf<Pair<Char?, Boolean>?>(null) }
     val pickable = onSetStatus?.let { statuses.all.filter { it.symbol != facts.status.symbol } }.orEmpty()
-    val holdable = moves.isNotEmpty() || pickable.isNotEmpty() || onSetReason != null
+    val holdable = moves.isNotEmpty() || pickable.isNotEmpty() || onSetReason != null || marks?.id != null || canWrite
     Box {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -404,6 +439,7 @@ private fun BoardCard(
                     // A status beyond the four, by its name; the reason, quieter.
                     if (!facts.status.isDefault) TaskStatusBadge(facts.status.name)
                     facts.reason?.let { TaskReasonLine(it) }
+                    TaskWorkLine(marks, onOpenBlocker = work.onOpenBlocker)
                     CardFooter(row, facts, today)
                 }
             }
@@ -414,12 +450,13 @@ private fun BoardCard(
                     text = { Text(stringResource(R.string.board_move_to, title)) },
                     onClick = {
                         menu = false
-                        val cancels =
-                            drop is TaskBoard.Drop.Status && statuses.of(drop.status).type == StatusType.CANCELLED
-                        if (cancels && onSetStatus != null) {
-                            asking = drop.status to true
-                        } else {
-                            onMove(drop)
+                        val type = (drop as? TaskBoard.Drop.Status)?.let { statuses.of(it.status).type }
+                        when {
+                            type == StatusType.CANCELLED && onSetStatus != null ->
+                                asking = drop.status to true
+                            type == StatusType.ON_HOLD && onHold != null ->
+                                holding = drop.status
+                            else -> onMove(drop)
                         }
                     },
                 )
@@ -429,10 +466,10 @@ private fun BoardCard(
                     text = { Text(stringResource(R.string.board_set_status, "${status.name} [${status.symbol}]")) },
                     onClick = {
                         menu = false
-                        if (status.type == StatusType.CANCELLED) {
-                            asking = status.symbol to true
-                        } else {
-                            onSetStatus?.invoke(status.symbol, null)
+                        when {
+                            status.type == StatusType.CANCELLED -> asking = status.symbol to true
+                            status.type == StatusType.ON_HOLD && onHold != null -> holding = status.symbol
+                            else -> onSetStatus?.invoke(status.symbol, null)
                         }
                     },
                 )
@@ -447,7 +484,18 @@ private fun BoardCard(
                     },
                 )
             }
+            BoardWorkChoices(row, marks?.id, work.takeIf { canWrite }) { menu = false }
         }
+    }
+    holding?.let { status ->
+        WaitingForDialog(
+            current = marks?.waiting,
+            onDismiss = { holding = null },
+            onConfirm = { who ->
+                holding = null
+                onHold?.invoke(status, who)
+            },
+        )
     }
     asking?.let { (status, cancelling) ->
         TaskReasonDialog(
@@ -460,6 +508,67 @@ private fun BoardCard(
             },
         )
     }
+}
+
+/**
+ * What the board's cards offer and show of their work items: each card's
+ * marks by its task's id, and the menu's ID, Blocked by… and form.
+ */
+internal class BoardWork(
+    val marks: Map<Long, TaskMarks> = emptyMap(),
+    val onAddId: (QueryTaskRow) -> Unit = {},
+    val onBlockedBy: (QueryTaskRow) -> Unit = {},
+    val onDetails: (QueryTaskRow) -> Unit = {},
+    val onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
+)
+
+/** A held card's work items: Copy ID or Add ID, Blocked by…, and the form; [work] null where nothing can be written. */
+@Composable
+private fun BoardWorkChoices(
+    row: QueryTaskRow,
+    id: String?,
+    work: BoardWork?,
+    onDone: () -> Unit,
+) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    if (id != null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.task_copy_id)) },
+            leadingIcon = { LucideGlyph("copy", size = 16.dp) },
+            onClick = {
+                onDone()
+                scope.launch { clipboard.setClipEntry(ClipData.newPlainText("id", id).toClipEntry()) }
+            },
+        )
+    }
+    if (work == null) return
+    if (id == null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.task_add_id)) },
+            leadingIcon = { LucideGlyph("fingerprint", size = 16.dp) },
+            onClick = {
+                onDone()
+                work.onAddId(row)
+            },
+        )
+    }
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.task_blocked_by_action)) },
+        leadingIcon = { LucideGlyph("lock", size = 16.dp) },
+        onClick = {
+            onDone()
+            work.onBlockedBy(row)
+        },
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.task_work_details)) },
+        leadingIcon = { LucideGlyph("user", size = 16.dp) },
+        onClick = {
+            onDone()
+            work.onDetails(row)
+        },
+    )
 }
 
 /** The checkbox, ticking as it does everywhere else, and only where a write can land. */
@@ -592,6 +701,7 @@ private fun columnColor(column: TaskBoard.Column<*>): Color =
     when (column.id) {
         "todo", "today" -> MaterialTheme.colorScheme.primary
         "doing", "week" -> Accents.blue
+        "waiting" -> Accents.orange
         "done" -> Accents.springGreen
         "overdue" -> Accents.red
         "tomorrow" -> Accents.vividYellow
@@ -611,6 +721,7 @@ private fun TaskBoard.Column<*>.label(): String =
         "doing" -> stringResource(R.string.board_column_doing)
         "done" -> stringResource(R.string.board_column_done)
         "cancelled" -> stringResource(R.string.board_column_cancelled)
+        "waiting" -> stringResource(R.string.board_column_waiting)
         "overdue" -> stringResource(R.string.board_column_overdue)
         "today" -> stringResource(R.string.board_column_today)
         "tomorrow" -> stringResource(R.string.board_column_tomorrow)

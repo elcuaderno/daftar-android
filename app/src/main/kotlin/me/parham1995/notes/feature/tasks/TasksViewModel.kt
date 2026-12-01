@@ -19,18 +19,38 @@ import me.parham1995.notes.data.Rescheduling
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.TaskBuckets
+import me.parham1995.notes.data.TaskForm
+import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.feature.work.TaskWorkController
 import me.parham1995.notes.ui.UiText
 import java.time.LocalDate
 import javax.inject.Inject
 
 data class TaskGroup(
     val bucket: TaskBucket,
+    val rows: List<TaskRow>,
+)
+
+/** The three lists of the tasks screen: by day, ready to do now, and waiting on someone. */
+enum class TaskView { TODAY, READY, WAITING }
+
+/**
+ * A group of the Ready or the Waiting list (`work-items.md` in notes-linux's
+ * `docs/specs/`, section 6): a note and its heading, or whom the tasks wait
+ * for, null for those that name no one ("Someone").
+ */
+data class WorkListGroup(
+    val key: String,
+    val title: String?,
+    val subtitle: String? = null,
     val rows: List<TaskRow>,
 )
 
@@ -77,6 +97,16 @@ data class TasksUiState(
      * not.
      */
     val waiting: Int = 0,
+    val view: TaskView = TaskView.TODAY,
+    /** The Ready list, by note and heading. */
+    val ready: List<WorkListGroup> = emptyList(),
+    /** The Waiting list, by whom the tasks wait for. */
+    val waitingOn: List<WorkListGroup> = emptyList(),
+    /** What each shown task's row says beyond its text, by its id. */
+    val marks: Map<Long, TaskMarks> = emptyMap(),
+    /** The task whose form is open, and whether it opened on Blocked by. */
+    val form: TaskForm? = null,
+    val formBlocking: Boolean = false,
 ) {
     val overdue: Int get() = groups.firstOrNull { it.bucket == TaskBucket.OVERDUE }?.rows?.size ?: 0
 }
@@ -90,7 +120,49 @@ class TasksViewModel
         private val savedState: SavedStateHandle,
         todayCalendar: TodayCalendarSource,
         settings: SettingsStore,
+        workRepository: WorkRepository,
     ) : ViewModel() {
+        /** The active vault's work items: epics, dependencies, and who each task waits for. */
+        private val work: StateFlow<VaultWork> =
+            workRepository
+                .work(repository.activeVaultId)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), VaultWork())
+
+        /** What a task's form and menu write. */
+        val taskWork =
+            TaskWorkController(viewModelScope, writes, workRepository, { work.value }) {
+                message.value = Notice(it.describe())
+            }
+
+        private val view: StateFlow<String> = savedState.getStateFlow(KEY_VIEW, TaskView.TODAY.name)
+
+        fun show(chosen: TaskView) {
+            savedState[KEY_VIEW] = chosen.name
+        }
+
+        /** The task whose form is open, by its id, and whether it opened on Blocked by. */
+        private val editing = MutableStateFlow<Pair<Long, Boolean>?>(null)
+
+        fun edit(
+            row: TaskRow,
+            blocking: Boolean = false,
+        ) {
+            editing.value = row.id to blocking
+        }
+
+        fun closeForm() {
+            editing.value = null
+        }
+
+        /** Sets [row]'s status, asked for whom it waits on when the status is on hold. */
+        fun setStatus(
+            row: TaskRow,
+            status: Char,
+            waiting: String? = null,
+        ) = viewModelScope.launch {
+            message.value = Notice(writes.setTaskStatus(row, status, waiting = waiting).describe())
+        }
+
         /** How many days after today a new task's ⏳ starts at (`tasks.default_scheduled`). */
         val scheduledDays: Flow<Int> = settings.settings.map { it.write.scheduledDays }.distinctUntilChanged()
 
@@ -236,6 +308,37 @@ class TasksViewModel
                         waiting = queued,
                     )
                 }
+            }.let { base ->
+                combine(base, work, view, editing) { ui, vault, chosen, open ->
+                    val today = LocalDate.now()
+                    val ready =
+                        vault.items.ready(today).map { group ->
+                            val rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() }
+                            WorkListGroup(
+                                key = "${group.path}#${group.heading}",
+                                title = rows.firstOrNull()?.noteTitle ?: group.path,
+                                subtitle = group.heading.ifBlank { null },
+                                rows = rows,
+                            )
+                        }
+                    val waitingOn =
+                        vault.items.waiting().map { group ->
+                            WorkListGroup(
+                                key = group.who?.lowercase() ?: "",
+                                title = group.who,
+                                rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() },
+                            )
+                        }
+                    val shown = ui.groups.flatMap { it.rows } + (ready + waitingOn).flatMap { it.rows }
+                    ui.copy(
+                        view = TaskView.entries.firstOrNull { it.name == chosen } ?: TaskView.TODAY,
+                        ready = ready,
+                        waitingOn = waitingOn,
+                        marks = shown.mapNotNull { row -> vault.marks(row.id)?.let { row.id to it } }.toMap(),
+                        form = open?.let { vault.form(it.first) },
+                        formBlocking = open?.second == true,
+                    )
+                }
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
@@ -245,6 +348,7 @@ class TasksViewModel
         private companion object {
             const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
             const val KEY_FILE = "tasks_file"
+            const val KEY_VIEW = "tasks_view"
         }
     }
 
