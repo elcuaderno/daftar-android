@@ -111,7 +111,12 @@ object EditorCommands {
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
     ): EditorEdit? = onTask(text, at, start, end) { TaskLine.toggled(it, today, statuses) }
 
-    /** The task on the line that holds [at] with its status set to [status], as [TaskLine.withStatus] says. */
+    /**
+     * The task on the line that holds [at] with its status set to [status],
+     * as [TaskLine.withStatus] says, waiting for [waiting] when that is
+     * given: what a status on hold was asked for (`work-items.md` in
+     * notes-linux's `docs/specs/`, section 4.3).
+     */
     fun setStatus(
         text: String,
         at: Int,
@@ -120,17 +125,31 @@ object EditorCommands {
         status: Char,
         today: String,
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
-    ): EditorEdit? = onTask(text, at, start, end) { TaskLine.withStatus(it, status, today, statuses) }
+        waiting: String? = null,
+    ): EditorEdit? =
+        onTask(text, at, start, end) { TaskLine.withStatus(it, status, today, statuses, waiting = waiting) }
 
     /** The status of the task on the line that holds [at], or null when it is no task. */
     fun statusAt(
         text: String,
         at: Int,
-    ): Char? {
+    ): Char? = TaskLine.statusOf(taskLineAt(text, at))
+
+    /** Whom the task on the line that holds [at] waits for, as written, or null for no one or no task. */
+    fun waitingAt(
+        text: String,
+        at: Int,
+    ): String? = TaskLine.fieldsOf(taskLineAt(text, at))?.waiting
+
+    /** The line that holds [at], without the `>` marks of a quote or a callout. */
+    private fun taskLineAt(
+        text: String,
+        at: Int,
+    ): String {
         val from = text.lastIndexOf('\n', at - 1) + 1
         val to = text.indexOf('\n', at).let { if (it < 0) text.length else it }
         val line = text.substring(from, to)
-        return TaskLine.statusOf(line.substring(QUOTE_PREFIX.find(line)?.value?.length ?: 0))
+        return line.substring(QUOTE_PREFIX.find(line)?.value?.length ?: 0)
     }
 
     private fun onTask(

@@ -121,6 +121,23 @@ class EditorTasksTest {
     }
 
     @Test
+    fun `a status on hold from the sheet keeps whom the task waits for, asked first`() {
+        val statuses =
+            TaskStatuses.of(
+                emptyList(),
+                listOf(TaskStatus('w', "Waiting", 'x', StatusType.ON_HOLD, TaskCategory.STARTED)),
+            )
+        val line = "- [ ] Release [waiting:: Alireza] ⏳ 2026-12-02"
+        // What the "Waiting for" question is prefilled with.
+        assertThat(EditorCommands.waitingAt("a\n> $line", 4)).isEqualTo("Alireza")
+        assertThat(EditorCommands.waitingAt("- [ ] b", 0)).isNull()
+        val held = EditorCommands.setStatus(line, 0, 0, 0, 'w', TODAY, statuses, waiting = "Alireza")!!
+        assertThat(held.text).isEqualTo("- [w] Release [waiting:: Alireza] ⏳ 2026-12-02")
+        val other = EditorCommands.setStatus(line, 0, 0, 0, 'w', TODAY, statuses, waiting = "Arian")!!
+        assertThat(other.text).isEqualTo("- [w] Release [waiting:: Arian] ⏳ 2026-12-02")
+    }
+
+    @Test
     fun eachStatusHasItsDrawing() {
         fun drawn(
             status: Char,

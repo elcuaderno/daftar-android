@@ -51,10 +51,12 @@ import me.parham1995.notes.R
 import me.parham1995.notes.markdown.EditorCommands
 import me.parham1995.notes.markdown.EditorEdit
 import me.parham1995.notes.markdown.EditorTasks
+import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.WaitingForDialog
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.readingPadding
 import me.parham1995.notes.ui.sheetProperties
@@ -118,6 +120,8 @@ internal fun EditorPage(
     val haptics = LocalHapticFeedback.current
     // The place of the task whose status sheet is open.
     var statusOf by remember { mutableStateOf<Int?>(null) }
+    // The task, by a place in its line, and the status on hold it asks "Waiting for" for.
+    var holding by remember { mutableStateOf<Pair<Int, Char>?>(null) }
     // Back saves, as Done does.
     BackHandler(onBack = onDone)
     val snackbar = remember { SnackbarHostState() }
@@ -216,6 +220,27 @@ internal fun EditorPage(
             if (reading.formatBar && session.selectionInLine) FormatBar(session)
         }
     }
+
+    fun setStatus(
+        at: Int,
+        status: Char,
+        waiting: String? = null,
+    ) {
+        val value = session.value
+        val selection = value.selection
+        session.run(
+            EditorCommands.setStatus(
+                value.text,
+                at,
+                selection.start,
+                selection.end,
+                status,
+                today.toString(),
+                statuses,
+                waiting,
+            ),
+        )
+    }
     statusOf?.let { at ->
         StatusSheet(
             current = EditorCommands.statusAt(session.value.text, at),
@@ -223,19 +248,19 @@ internal fun EditorPage(
             onDismiss = { statusOf = null },
             onPick = { status ->
                 statusOf = null
-                val value = session.value
-                val selection = value.selection
-                session.run(
-                    EditorCommands.setStatus(
-                        value.text,
-                        at,
-                        selection.start,
-                        selection.end,
-                        status,
-                        today.toString(),
-                        statuses,
-                    ),
-                )
+                // A status on hold asks whom the task waits for first,
+                // as the board does (`work-items.md`, section 4.3).
+                if (statuses.of(status).type == StatusType.ON_HOLD) holding = at to status else setStatus(at, status)
+            },
+        )
+    }
+    holding?.let { (at, status) ->
+        WaitingForDialog(
+            current = EditorCommands.waitingAt(session.value.text, at),
+            onDismiss = { holding = null },
+            onConfirm = { who ->
+                holding = null
+                setStatus(at, status, who)
             },
         )
     }
