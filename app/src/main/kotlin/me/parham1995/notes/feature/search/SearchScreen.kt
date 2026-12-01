@@ -1,5 +1,6 @@
 package me.parham1995.notes.feature.search
 
+import android.widget.Toast
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -59,6 +61,7 @@ import me.parham1995.notes.ui.icon.VaultIcon
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.noteTitleKey
 import me.parham1995.notes.ui.sharedBoundsIn
+import me.parham1995.notes.ui.text
 
 @Composable
 fun SearchScreen(
@@ -73,6 +76,16 @@ fun SearchScreen(
     val creation: CreationViewModel = hiltViewModel()
     val creating by creation.state.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf<String?>(null) }
+    // Why a note was not made (one of that name is there already, a write
+    // refused): the screen has no snackbar, so the system says it.
+    val context = LocalContext.current
+    val made = creating.message?.text()
+    LaunchedEffect(made) {
+        made?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            creation.dismissMessage()
+        }
+    }
     naming?.let { name ->
         NewNoteSheet(
             folder = "",

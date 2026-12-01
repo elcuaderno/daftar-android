@@ -53,6 +53,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -60,6 +61,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -149,6 +151,8 @@ class CreationViewModel
                             .mapValues { (_, rows) -> rows.map { it.section }.filter { it.isNotBlank() }.distinct() },
                 )
             }.let { base -> combine(base, message) { ui, said -> ui.copy(message = said) } }
+                // Every open task is grouped by note here: off the main thread.
+                .flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), CreationUiState())
 
         /** The template a new note in [folder] starts with, by its path; null when its folder names none. */
@@ -261,9 +265,24 @@ fun CreateMenu(
                 icon = {
                     when (item) {
                         Creation.Item.CAPTURE -> Icon(Icons.Outlined.Edit, contentDescription = null)
-                        Creation.Item.NEW_TASK -> LucideGlyph("list-plus", size = 24.dp, tint = LocalContentColor.current)
-                        Creation.Item.NEW_NOTE -> LucideGlyph("file-plus", size = 24.dp, tint = LocalContentColor.current)
-                        Creation.Item.TODAYS_NOTE -> LucideGlyph("calendar-check", size = 24.dp, tint = LocalContentColor.current)
+                        Creation.Item.NEW_TASK ->
+                            LucideGlyph(
+                                "list-plus",
+                                size = 24.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        Creation.Item.NEW_NOTE ->
+                            LucideGlyph(
+                                "file-plus",
+                                size = 24.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        Creation.Item.TODAYS_NOTE ->
+                            LucideGlyph(
+                                "calendar-check",
+                                size = 24.dp,
+                                tint = LocalContentColor.current,
+                            )
                     }
                 },
                 text = {

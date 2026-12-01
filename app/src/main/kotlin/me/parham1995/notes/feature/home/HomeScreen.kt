@@ -88,12 +88,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 
-/**
- * The page for no note open: the phone's start screen, and a tablet's pane
- * beside the list until a note is picked. It replaces Obsidian's Beautitab
- * new tab and follows its settings in the vault, as the Mac's home does.
- */
-
 /** Where the Home tab's own buttons go (`redesign.md` in notes-linux's `docs/specs/`, section 4.3). */
 class HomeActions(
     val onOpenSettings: () -> Unit,
@@ -106,8 +100,11 @@ class HomeActions(
 )
 
 /**
- * The Home tab: the drawer button at the start of its bar and Settings'
- * gear at the end, the page, and the creation menu at the bottom end.
+ * The page for no note open: the phone's start screen, and a tablet's pane
+ * beside the list until a note is picked. It replaces Obsidian's Beautitab
+ * new tab and follows its settings in the vault, as the Mac's home does.
+ * The drawer button is at the start of its bar and Settings' gear at the
+ * end, and the creation menu at the bottom end.
  */
 @Composable
 fun HomeScreen(
