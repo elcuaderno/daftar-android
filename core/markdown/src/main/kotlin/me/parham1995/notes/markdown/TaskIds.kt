@@ -29,14 +29,22 @@ object TaskIds {
             .filter { it.isNotEmpty() }
 
     /**
+     * The longest prefix a new ID takes: the ID, `-` and its characters stay
+     * within the 32 a signifier's value is read up to, with room for the
+     * longer draws of a crowded prefix (`work-items.md`, section 3.2).
+     */
+    const val PREFIX_MAX = 24
+
+    /**
      * The prefix a note's `prefix` property gives its tasks' new IDs: lower
-     * case, every character outside `a–z 0–9` removed; null when nothing is
-     * left.
+     * case, every character outside `a–z 0–9` removed, cut to [PREFIX_MAX]
+     * characters; null when nothing is left.
      */
     fun prefix(written: String?): String? =
         written
             ?.lowercase(Locale.ROOT)
             ?.filter { it in 'a'..'z' || it in '0'..'9' }
+            ?.take(PREFIX_MAX)
             ?.ifEmpty { null }
 
     /**

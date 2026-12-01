@@ -120,6 +120,20 @@ class WorkItemsTest {
     }
 
     @Test
+    fun aLongPrefixStillGivesAnId() {
+        // A long prefix is cut to 24 characters, so the ID it gives is still
+        // read as one, and the signifiers written before it stay signifiers.
+        assertThat(TaskIds.prefix("Hatchup Pathinnova Staff Panel Release")).isEqualTo("hatchuppathinnovastaffpa")
+        val id = WorkItems.newId("Hatchup Pathinnova Staff Panel Release", { false }, Random(7)::nextInt)
+        assertThat(id).hasLength(29)
+        val parsed = task(TaskLine.withId("- [ ] Pay ⏫ 🔁 every month ⏳ 2026-12-01", id)!!)
+        assertThat(parsed.id).isEqualTo(id)
+        assertThat(
+            listOf(parsed.text, parsed.priority, parsed.recurring),
+        ).containsExactly("Pay", "⏫", "every month").inOrder()
+    }
+
+    @Test
     fun aNewIdTakesTheNotesPrefix() {
         val random = Random(7)
         val pick: (Int) -> Int = { random.nextInt(it) }
