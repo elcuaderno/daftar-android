@@ -359,8 +359,8 @@ private fun LazyListScope.rows(
     onHold: (TaskRow) -> Unit,
 ) {
     if (items.isEmpty()) return
-    item(key = "$key-title") { PartTitle(stringResource(title), items.size) }
-    items(items, key = { "$key-${it.row.id}" }) { item ->
+    item(key = "$key-title", contentType = "title") { PartTitle(stringResource(title), items.size) }
+    items(items, key = { "$key-${it.row.id}" }, contentType = { "task" }) { item ->
         SwipeableTask(
             enabled = state.canWrite,
             onComplete = { onComplete(item.row) },

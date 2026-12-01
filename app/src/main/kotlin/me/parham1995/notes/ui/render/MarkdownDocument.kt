@@ -155,7 +155,9 @@ fun MarkdownDocument(
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(items = shown, key = { blocks[it].id }) { index ->
+                // Keyed by id and typed by kind, so a paragraph scrolled off
+                // is reused for the paragraph scrolled on, not for a table.
+                items(items = shown, key = { blocks[it].id }, contentType = { blocks[it].javaClass }) { index ->
                     val block = blocks[index]
                     val tint =
                         if (index == spoken) {

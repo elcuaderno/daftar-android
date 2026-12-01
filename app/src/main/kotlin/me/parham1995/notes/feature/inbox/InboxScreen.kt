@@ -180,7 +180,7 @@ internal fun InboxList(
         return
     }
     LazyColumn(modifier.testTag(INBOX_LIST_TAG)) {
-        items(state.items, key = { it.line }) { item ->
+        items(state.items, key = { it.line }, contentType = { "item" }) { item ->
             Column(
                 Modifier
                     .fillMaxWidth()

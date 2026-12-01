@@ -297,10 +297,10 @@ internal fun WorkTaskList(
     val someone = stringResource(R.string.tasks_waiting_someone)
     LazyColumn(modifier) {
         groups.forEach { group ->
-            stickyHeader(key = "group-${group.key}") {
+            stickyHeader(key = "group-${group.key}", contentType = "header") {
                 GroupHeader(group.title ?: someone, group.subtitle, group.rows.size)
             }
-            items(group.rows, key = { "${group.key}-${it.id}" }) { row ->
+            items(group.rows, key = { "${group.key}-${it.id}" }, contentType = { "task" }) { row ->
                 SwipeableTask(
                     enabled = canWrite,
                     onComplete = { onComplete(row) },
