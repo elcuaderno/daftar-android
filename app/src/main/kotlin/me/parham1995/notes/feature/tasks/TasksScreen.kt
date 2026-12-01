@@ -300,7 +300,7 @@ internal fun WorkTaskList(
             stickyHeader(key = "group-${group.key}", contentType = "header") {
                 SectionHeader(
                     listOfNotNull(group.title ?: someone, group.subtitle).joinToString(" › "),
-                    group.rows.size,
+                    count = group.rows.size,
                 )
             }
             items(group.rows, key = { "${group.key}-${it.id}" }, contentType = { "task" }) { row ->

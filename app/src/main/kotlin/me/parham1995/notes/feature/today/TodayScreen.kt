@@ -365,7 +365,7 @@ private fun LazyListScope.rows(
     onHold: (TaskRow) -> Unit,
 ) {
     if (items.isEmpty()) return
-    item(key = "$key-title", contentType = "title") { SectionHeader(stringResource(title), items.size) }
+    item(key = "$key-title", contentType = "title") { SectionHeader(stringResource(title), count = items.size) }
     items(items, key = { "$key-${it.row.id}" }, contentType = { "task" }) { item ->
         SwipeableTask(
             enabled = state.canWrite,
@@ -401,7 +401,7 @@ private fun LazyListScope.folded(
     item(key = "$key-group") {
         var all by rememberSaveable(key) { mutableStateOf(false) }
         Column {
-            SectionHeader(title, rows.size)
+            SectionHeader(title, count = rows.size)
             (if (all) rows else rows.take(SHOWN)).forEach { row ->
                 SwipeableTask(
                     enabled = state.canWrite,

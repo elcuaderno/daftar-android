@@ -35,8 +35,8 @@ import me.parham1995.notes.ui.theme.legibleOn
 @Composable
 internal fun SectionHeader(
     title: String,
-    count: Int? = null,
     modifier: Modifier = Modifier,
+    count: Int? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = modifier.fillMaxWidth()) {
         Row(

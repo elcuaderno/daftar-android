@@ -188,7 +188,7 @@ internal fun InboxList(
         groups.forEach { (heading, items) ->
             heading?.let { title ->
                 stickyHeader(key = "heading-${items.first().line}", contentType = "header") {
-                    SectionHeader(title, items.size)
+                    SectionHeader(title, count = items.size)
                 }
             }
             items(items, key = { it.line }, contentType = { "item" }) { item ->
