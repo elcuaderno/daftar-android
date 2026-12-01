@@ -67,6 +67,12 @@ data class WorkTask(
     }
 }
 
+/** One day of the Upcoming page: the day, and its tasks as indexes into [WorkItems.tasks], in order. */
+data class UpcomingDay(
+    val day: LocalDate,
+    val tasks: List<Int>,
+)
+
 /** A note that may be an epic: its `type`, `status`, `target` and `id` properties as written. */
 data class WorkNote(
     val path: String,
@@ -369,6 +375,46 @@ class WorkItems(
     }
 
     /**
+     * What comes in the next seven days (`redesign.md` in notes-linux's
+     * `docs/specs/`, section 5): the open tasks whose day -- the `📅`, else
+     * the `⏳` -- is from tomorrow to the seventh day after [today], both
+     * included. One group a day that has a task, in date order; in a day,
+     * the tasks due that day before those only scheduled for it, then
+     * priority, then the note's path, then the line. A repeating task is
+     * only the occurrence written in its note.
+     */
+    fun upcoming(today: LocalDate): List<UpcomingDay> {
+        val last = today.plusDays(AHEAD_DAYS)
+        val byDay =
+            tasks.indices
+                .filter(::isOpen)
+                .mapNotNull { i -> dayOf(tasks[i])?.takeIf { it.isAfter(today) && !it.isAfter(last) }?.let { it to i } }
+                .groupBy({ it.first }, { it.second })
+        return byDay.keys.sorted().map { day ->
+            UpcomingDay(
+                day,
+                byDay.getValue(day).sortedWith(
+                    compareBy<Int>({ tasks[it].due == null }, { TaskBoard.rank(tasks[it].priority) })
+                        .thenBy { tasks[it].path }
+                        .thenBy { tasks[it].line },
+                ),
+            )
+        }
+    }
+
+    /**
+     * The earliest day after [today] that an open task not on hold starts or
+     * is scheduled on (`🛫` or `⏳`): what an empty Ready list says comes next.
+     */
+    fun nextStart(today: LocalDate): LocalDate? =
+        tasks.indices
+            .filter { isOpen(it) && status(it).type != StatusType.ON_HOLD }
+            .flatMap { listOfNotNull(tasks[it].start, tasks[it].scheduled) }
+            .mapNotNull { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
+            .filter { it.isAfter(today) }
+            .minOrNull()
+
+    /**
      * The tasks waiting on someone: open, and on hold or with a `waiting`
      * field (`work-items.md`, section 6). By who, in any case, a wikilink by
      * its text, with those that name no one last; in a group the oldest `⏳`
@@ -428,6 +474,13 @@ class WorkItems(
         const val BLOCKER_CHARS = 40
 
         private const val NO_DAY = "9999"
+
+        /** How far [upcoming] looks: the seven days after today. */
+        const val AHEAD_DAYS = 7L
+
+        /** A task's day, as the due lists read it: its `📅`, else its `⏳`; null when neither is a date. */
+        fun dayOf(task: WorkTask): LocalDate? =
+            (task.due ?: task.scheduled)?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
 
         private val FIRST_LINK = Regex("""\[\[([^\[\]]+)]]""")
         private val ONE_LINK = Regex("""^\[\[([^\[\]]+)]]$""")
