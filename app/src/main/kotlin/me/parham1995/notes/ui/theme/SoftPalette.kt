@@ -42,8 +42,9 @@ internal object SoftPalette {
         return srgb(minOf(l, LIGHTEST), a * scale, b * scale)
     }
 
+    /** [rgb] (`0xRRGGBB`) as OKLab's lightness, a and b. */
     @Suppress("MagicNumber") // the OKLab matrices
-    private fun oklab(rgb: Int): Triple<Double, Double, Double> {
+    fun oklab(rgb: Int): Triple<Double, Double, Double> {
         fun linear(shift: Int): Double {
             val c = ((rgb shr shift) and 0xFF) / 255.0
             return if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
@@ -61,8 +62,27 @@ internal object SoftPalette {
         )
     }
 
+    /** Whether OKLab's [l], [a] and [b] is a colour sRGB can show, with no channel held. */
     @Suppress("MagicNumber") // the OKLab matrices
-    private fun srgb(
+    fun inGamut(
+        l: Double,
+        a: Double,
+        b: Double,
+    ): Boolean {
+        val l3 = (l + 0.3963377774 * a + 0.2158037573 * b).pow(3)
+        val m3 = (l - 0.1055613458 * a - 0.0638541728 * b).pow(3)
+        val s3 = (l - 0.0894841775 * a - 1.2914855480 * b).pow(3)
+        val edge = -GAMUT_SLACK..1 + GAMUT_SLACK
+        return 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3 in edge &&
+            -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3 in edge &&
+            -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3 in edge
+    }
+
+    private const val GAMUT_SLACK = 0.002
+
+    /** OKLab's [l], [a] and [b] as `0xRRGGBB`, each channel held to the gamut. */
+    @Suppress("MagicNumber") // the OKLab matrices
+    fun srgb(
         l: Double,
         a: Double,
         b: Double,

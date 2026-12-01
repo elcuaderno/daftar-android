@@ -21,8 +21,12 @@ import androidx.compose.ui.unit.em
 import me.parham1995.notes.markdown.HighlightColor
 import me.parham1995.notes.markdown.MarkdownLinks
 import me.parham1995.notes.markdown.MdInline
+import me.parham1995.notes.ui.theme.AccentColors
+import me.parham1995.notes.ui.theme.ReaderTints
 import me.parham1995.notes.ui.theme.accents
+import me.parham1995.notes.ui.theme.legibleOn
 import me.parham1995.notes.ui.theme.markup
+import me.parham1995.notes.ui.theme.washOver
 
 /** How a tapped link should be handled, decided by the screen rather than here. */
 data class InlineActions(
@@ -102,10 +106,11 @@ internal fun annotate(
 }
 
 /**
- * [marked] is true inside a highlight: there bold, italic, strike, code and
- * links keep their weight, slant and lines but take the highlight's text
- * colour, because their own colours were picked for the page, not for the
- * highlight's fill, and did not read on it.
+ * [marked] is the highlight's fill as it is seen, inside a highlight: there
+ * bold, strike and links keep their own colours toned to read on that fill
+ * (`legibleOn`), because their colours were picked for the page, and on
+ * paper orange bold on a red highlight read at 2.9:1. A link keeps its hue,
+ * the fill gets no text colour of its own (`look.md`, Highlight).
  */
 private fun appendInlines(
     builder: AnnotatedString.Builder,
@@ -114,13 +119,24 @@ private fun appendInlines(
     actions: InlineActions,
     brokenLinks: Set<String>,
     formulas: MutableList<String>,
-    marked: Boolean = false,
+    marked: Color? = null,
 ) {
-    fun own(color: Color): Color = if (marked) Color.Unspecified else color
+    fun own(color: Color): Color = marked?.let { color.legibleOn(it) } ?: color
 
     nodes.forEach { node ->
         when (node) {
-            is MdInline.Text -> builder.append(node.text)
+            is MdInline.Text -> {
+                // The page's text inherits its colour, except on a highlight
+                // it does not read on (naz, soft's yellow): there it is toned.
+                val ink = marked?.let { colors.onBackground.legibleOn(it) }?.takeIf { it != colors.onBackground }
+                if (ink ==
+                    null
+                ) {
+                    builder.append(node.text)
+                } else {
+                    builder.withStyle(SpanStyle(color = ink)) { append(node.text) }
+                }
+            }
 
             // @markup.raw
             is MdInline.Code ->
@@ -128,7 +144,9 @@ private fun appendInlines(
                     SpanStyle(
                         fontFamily = FontFamily.Monospace,
                         background = colors.surfaceVariant,
-                        color = own(colors.markup.Raw),
+                        // On its own panel, inside a highlight too; toned to read
+                        // there (paper's amber was 4.3:1 on the panel).
+                        color = colors.markup.Raw.legibleOn(colors.surfaceVariant),
                         fontStyle = FontStyle.Italic,
                     ),
                 ) { append(node.code) }
@@ -154,11 +172,14 @@ private fun appendInlines(
                     appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
                 }
 
-            is MdInline.Highlight ->
-                builder.withStyle(highlightStyle(node.color, colors)) {
+            is MdInline.Highlight -> {
+                val fill = highlightFill(node.color, colors.accents)
+                builder.withStyle(SpanStyle(background = fill.copy(alpha = ReaderTints.HIGHLIGHT))) {
                     // A highlight is a tint: what is inside keeps its own colours (look.md in notes-linux's docs/specs).
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
+                    val seen = fill.washOver(colors.background, ReaderTints.HIGHLIGHT)
+                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, seen)
                 }
+            }
 
             is MdInline.Link -> {
                 val link =
@@ -189,15 +210,10 @@ private fun appendInlines(
                         // Shown, not hidden: many broken links are deliberate
                         // placeholders in index notes, and seeing them is the
                         // point.
-                        SpanStyle(color = colors.outline, textDecoration = TextDecoration.LineThrough)
+                        SpanStyle(color = colors.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
                     } else {
-                        // @markup.link.label; underlined on a highlight, where
-                        // it takes the highlight's colour.
-                        if (marked) {
-                            SpanStyle(textDecoration = TextDecoration.Underline)
-                        } else {
-                            SpanStyle(color = colors.markup.Link)
-                        }
+                        // @markup.link.label, toned on a highlight.
+                        SpanStyle(color = own(colors.markup.Link))
                     }
                 val link =
                     LinkAnnotation.Clickable(tag = node.target, styles = TextLinkStyles(style)) {
@@ -218,7 +234,10 @@ private fun appendInlines(
                         tag = TAG_PREFIX + node.name,
                         styles =
                             TextLinkStyles(
-                                SpanStyle(color = colors.onSecondaryContainer, background = colors.secondaryContainer),
+                                SpanStyle(
+                                    color = colors.onSecondaryContainer.legibleOn(colors.secondaryContainer),
+                                    background = colors.secondaryContainer,
+                                ),
                             ),
                     ) { actions.onTag(node.name) }
                 builder.withLink(link) { builder.append('#').append(node.name) }
@@ -276,29 +295,21 @@ private const val TAG_PREFIX = "tag:"
 private const val FOOTNOTE_PREFIX = "footnote:"
 
 /**
- * The plain highlight keeps the theme's container colours. A coloured one is
- * naz's colour laid thinly under text left as it was, the way Obsidian washes
- * its highlights -- a translucent fill reads on the dark page and the light one
- * alike, where a solid one would need a text colour picked for each.
+ * The colour under a highlight, from the scheme's own accents, so paper and
+ * naz, soft get theirs. It is laid thinly under the text, the way Obsidian
+ * washes its highlights -- a translucent fill reads on the dark page and the
+ * light one alike, where a solid one would need a text colour picked for each.
  */
-private fun highlightStyle(
+internal fun highlightFill(
     color: HighlightColor?,
-    colors: ColorScheme,
-): SpanStyle {
-    // The scheme's own accents, so paper and naz, soft get theirs; a plain
-    // highlight is a tint too, and its text keeps its colours.
-    val accents = colors.accents
-    val fill =
-        when (color) {
-            null -> accents.vividYellow
-            HighlightColor.RED -> accents.red
-            HighlightColor.ORANGE -> accents.orange
-            HighlightColor.YELLOW -> accents.vividYellow
-            HighlightColor.GREEN -> accents.springGreen
-            HighlightColor.BLUE -> accents.blue
-            HighlightColor.PURPLE -> accents.purple
-        }
-    return SpanStyle(background = fill.copy(alpha = HIGHLIGHT_WASH))
-}
-
-private const val HIGHLIGHT_WASH = 0.35f
+    accents: AccentColors,
+): Color =
+    when (color) {
+        null -> accents.vividYellow
+        HighlightColor.RED -> accents.red
+        HighlightColor.ORANGE -> accents.orange
+        HighlightColor.YELLOW -> accents.vividYellow
+        HighlightColor.GREEN -> accents.springGreen
+        HighlightColor.BLUE -> accents.blue
+        HighlightColor.PURPLE -> accents.purple
+    }

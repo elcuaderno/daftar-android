@@ -102,7 +102,7 @@ object CodeHighlighter {
     fun isKnown(language: String?): Boolean = language?.lowercase() in languages || CodeGrammars.handles(language)
 
     /** naz's groups again, for the scanners this app carries itself. */
-    private fun TokenKind.colour(): Color =
+    internal fun TokenKind.colour(): Color =
         when (this) {
             TokenKind.COMMENT -> Naz.Grey
             TokenKind.STRING -> Naz.Chartreuse

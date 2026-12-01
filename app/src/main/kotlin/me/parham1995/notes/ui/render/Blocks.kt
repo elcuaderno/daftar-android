@@ -100,9 +100,12 @@ import me.parham1995.notes.ui.theme.Accents
 import me.parham1995.notes.ui.theme.Markup
 import me.parham1995.notes.ui.theme.NazScheme
 import me.parham1995.notes.ui.theme.NazSoftScheme
+import me.parham1995.notes.ui.theme.ReaderTints
 import me.parham1995.notes.ui.theme.SoftBlack
 import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.accent
+import me.parham1995.notes.ui.theme.legibleOn
+import me.parham1995.notes.ui.theme.washOver
 
 /** Everything a rendered block might need to hand back to the screen. */
 data class RenderActions(
@@ -336,7 +339,7 @@ private fun FoldHintLine(hint: FoldHint.Parts) {
                         },
                     ),
             style = MaterialTheme.typography.bodySmall.inScript(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = FOLD_HINT_ALPHA),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = FOLD_HINT_LINES,
             overflow = TextOverflow.Ellipsis,
         )
@@ -345,7 +348,6 @@ private fun FoldHintLine(hint: FoldHint.Parts) {
 
 /** The hint under a shut heading, for tests to find. */
 const val FOLD_HINT_TAG = "fold-hint"
-private const val FOLD_HINT_ALPHA = 0.8f
 
 /** The longest hint is some ninety characters: two lines on a narrow phone, a third at a large text size. */
 private const val FOLD_HINT_LINES = 3
@@ -480,7 +482,7 @@ internal fun CodeBlockHeader(
             style = MaterialTheme.typography.labelSmall.inScript(),
             // Dimmer when the label is only a label: nothing is being
             // highlighted for it.
-            color = if (known) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
+            color = if (known) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // The icon's own size on the page; Compose extends the touch target
         // of a small clickable to 48dp by itself.
@@ -503,6 +505,10 @@ private fun CalloutView(
 ) {
     var expanded by remember(block.id) { mutableStateOf(!block.collapsed) }
     val accent = block.kind.accent(Accents)
+    // The panel is the kind's colour washed over the page, and the title is
+    // that colour toned until it reads on the wash as body text does.
+    val panel = accent.washOver(MaterialTheme.colorScheme.background, ReaderTints.CALLOUT)
+    val title = remember(accent, panel) { accent.legibleOn(panel) }
     val scale = LocalReading.current.textScale
     val expandedLabel = stringResource(R.string.state_expanded)
     val collapsedLabel = stringResource(R.string.state_collapsed)
@@ -528,8 +534,8 @@ private fun CalloutView(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(accent.copy(alpha = CONTAINER_ALPHA))
-            .border(1.dp, accent.copy(alpha = HAIRLINE_ALPHA), RoundedCornerShape(12.dp))
+            .background(panel)
+            .border(1.dp, accent.copy(alpha = ReaderTints.CALLOUT_HAIRLINE), RoundedCornerShape(12.dp))
             .height(IntrinsicSize.Min),
     ) {
         Column(
@@ -573,7 +579,7 @@ private fun CalloutView(
                         text = block.label(),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall.inScript(),
-                        color = accent,
+                        color = title,
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
@@ -582,7 +588,7 @@ private fun CalloutView(
                         modifier = Modifier.weight(1f),
                         style =
                             MaterialTheme.typography.titleSmall
-                                .copy(color = accent, fontWeight = FontWeight.SemiBold)
+                                .copy(color = title, fontWeight = FontWeight.SemiBold)
                                 .inScript(),
                         actions = actions.inline,
                         brokenLinks = brokenLinks,
@@ -858,8 +864,9 @@ private fun TaskChips(item: MdListItem) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         item.taskMeta.forEach { meta ->
             val (icon, tint, label) = meta.chip(Accents)
+            val fill = tint.washOver(MaterialTheme.colorScheme.background, ReaderTints.CHIP)
             Surface(
-                color = tint.copy(alpha = CHIP_ALPHA),
+                color = fill,
                 shape = RoundedCornerShape(8.dp),
             ) {
                 Row(
@@ -871,7 +878,8 @@ private fun TaskChips(item: MdListItem) {
                     Text(
                         text = meta.value,
                         style = MaterialTheme.typography.labelSmall.inScript(),
-                        color = tint,
+                        // Small text on a wash of its own colour: toned to read there.
+                        color = remember(tint, fill) { tint.legibleOn(fill) },
                     )
                 }
             }
@@ -880,7 +888,7 @@ private fun TaskChips(item: MdListItem) {
 }
 
 /** Icon, colour and a spoken label for one of the Tasks plugin's date fields. */
-private fun TaskMeta.chip(accents: AccentColors): Triple<String, Color, String> =
+internal fun TaskMeta.chip(accents: AccentColors): Triple<String, Color, String> =
     when (emoji) {
         "\u2705" -> Triple("check", accents.springGreen, "done")
         "\u274C" -> Triple("x", accents.red, "cancelled")
@@ -922,7 +930,8 @@ private fun TableView(
         modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+            .clip(RoundedCornerShape(TABLE_CORNER))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(TABLE_CORNER)),
     ) {
         if (block.header.isNotEmpty()) {
             TableRowView(block.header, block.alignments, widths, actions, brokenLinks, header = true)
@@ -950,7 +959,7 @@ private fun TableRowView(
     val background =
         when {
             header -> MaterialTheme.colorScheme.surfaceVariant
-            striped -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = STRIPE_ALPHA)
+            striped -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = ReaderTints.STRIPE)
             else -> Color.Transparent
         }
     Row(Modifier.background(background)) {
@@ -1119,12 +1128,8 @@ private fun MdBlock.Callout.label(): String = type.replaceFirstChar { it.upperca
 /** The rule down a quote's side, so a test can find it and measure it. */
 internal const val QUOTE_BAR_TAG = "quote-bar"
 
-private const val CONTAINER_ALPHA = 0.10f
-
-/** The hairline round a callout, in its kind's colour. */
-private const val HAIRLINE_ALPHA = 0.26f
-private const val CHIP_ALPHA = 0.16f
-private const val STRIPE_ALPHA = 0.35f
+/** A table's box, as round as a code block's and a callout's (`look.md`). */
+private val TABLE_CORNER = 12.dp
 private val CALLOUT_ICON = 16.dp
 
 /** The room inside a callout's panel at each side. */

@@ -160,6 +160,65 @@ class RendererScreenshotTest {
         capture("note_light")
     }
 
+    /**
+     * One callout of every colour, with a title and a body: the text that
+     * sits on a wash of its own colour (`look.md`, Callout).
+     */
+    private val callouts =
+        """
+        > [!note] Note
+        > The body of a note, in the text's own colour.
+
+        > [!warning] Warning
+        > Mind the step.
+
+        > [!danger] Danger
+        > Do not feed the heron.
+
+        > [!success] Success
+        > The pond is clean.
+
+        > [!tip] Tip
+        > Water in the morning.
+
+        > [!todo] To do
+        > Buy seeds.
+
+        > [!question] Question
+        > Which fern?
+
+        > [!abstract] Summary
+        > Three plants, one pond.
+
+        > [!example] Example
+        > A fern in the shade.
+
+        > [!quote] Quote
+        > Slow is smooth.
+
+        > [!read] Read
+        > The garden book.
+        """.trimIndent()
+
+    @Test
+    fun `every callout, dark`() {
+        page { Note(callouts) }
+        capture("callouts_dark")
+    }
+
+    @Test
+    fun `every callout, light`() {
+        page(theme = ThemeChoice.LIGHT) { Note(callouts) }
+        capture("callouts_light")
+    }
+
+    /** The note at a large reading size: lines keep their room and nothing is cut. */
+    @Test
+    fun `a note at a large text size`() {
+        page(reading = ReadingSettings(textScale = 1.5f)) { Note(note) }
+        capture("note_large")
+    }
+
     @Test
     fun `a table, a code block and a quote`() {
         page { Note(blocks) }
