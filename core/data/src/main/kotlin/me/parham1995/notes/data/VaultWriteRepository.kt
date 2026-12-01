@@ -23,6 +23,7 @@ import me.parham1995.notes.markdown.PropertyFailure
 import me.parham1995.notes.markdown.SelfBlock
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskFields
+import me.parham1995.notes.markdown.TaskIds
 import me.parham1995.notes.markdown.TaskLine
 import me.parham1995.notes.markdown.TaskNotFound
 import me.parham1995.notes.markdown.TaskStatuses
@@ -532,14 +533,16 @@ class VaultWriteRepository
 
         /**
          * Makes [task] wait on [blocker] (`work-items.md`, section 3.3). The
-         * blocker gets [newId] when it has no ID ([blockerId] is the one the
-         * index read), in the same write when both are in one note, else in a
-         * write before [task]'s; a task cannot wait on itself.
+         * blocker gets [newId] when it has no ID, in the same write when both
+         * are in one note, else in a write before [task]'s; a task cannot
+         * wait on itself. The ID [task] waits on is the one the blocker's
+         * line says on disk, not the one the index read: an ID written at
+         * the desk since is the blocker's, and nothing waits on an ID no task
+         * has.
          */
         suspend fun blockTask(
             task: TaskRow,
             blocker: TaskRow,
-            blockerId: String?,
             newId: String,
         ): WriteResult {
             if (task.vaultId !=
@@ -563,11 +566,18 @@ class VaultWriteRepository
                     summary = summary,
                 )
             }
-            val id = blockerId ?: newId
-            if (blockerId == null) {
-                val given = addTaskId(blocker, id)
-                if (given is WriteResult.Refused) return given
-            }
+            val written = writtenId(vault, blocker, holder)
+            val id =
+                when {
+                    written == null -> {
+                        val given = addTaskId(blocker, newId)
+                        if (given is WriteResult.Refused) return given
+                        // The write is the file's now, kept here even when queued.
+                        writtenId(vault, blocker)?.takeIf(TaskIds::isId) ?: newId
+                    }
+                    TaskIds.isId(written) -> written
+                    else -> return WriteResult.Refused(IdTaken(written).message.orEmpty())
+                }
             return apply(
                 vault = vault,
                 path = task.notePath,
@@ -627,6 +637,20 @@ class VaultWriteRepository
         ): Int? {
             val text = files.readText(vault.id, task.notePath) ?: return null
             return TaskLine.locate(text.lines(), task.line, task.text, statusRules.forVault(vault.id))
+        }
+
+        /**
+         * What follows the `🆔` of [task]'s line on disk, an ID or not; null
+         * when it has none or is not there. [at] is its line when known.
+         */
+        private suspend fun writtenId(
+            vault: VaultEntity,
+            task: TaskRow,
+            at: Int? = null,
+        ): String? {
+            val lines = files.readText(vault.id, task.notePath)?.lines() ?: return null
+            val line = at ?: TaskLine.locate(lines, task.line, task.text, statusRules.forVault(vault.id)) ?: return null
+            return lines.getOrNull(line)?.let(TaskLine::idField)
         }
 
         /** A value as an edit's text holds it: cleaned as a field is, and with none of the queue's separators. */

@@ -154,15 +154,6 @@ class TasksViewModel
             editing.value = null
         }
 
-        /** Sets [row]'s status, asked for whom it waits on when the status is on hold. */
-        fun setStatus(
-            row: TaskRow,
-            status: Char,
-            waiting: String? = null,
-        ) = viewModelScope.launch {
-            message.value = Notice(writes.setTaskStatus(row, status, waiting = waiting).describe())
-        }
-
         /** How many days after today a new task's ⏳ starts at (`tasks.default_scheduled`). */
         val scheduledDays: Flow<Int> = settings.settings.map { it.write.scheduledDays }.distinctUntilChanged()
 

@@ -55,10 +55,9 @@ class TaskWorkController(
         blocker: WorkTaskRow,
     ) {
         scope.launch {
-            // The ID the index read stays the blocker's; one is drawn only when it has none.
-            val has = blocker.taskId
-            val id = has ?: work.newId(blocker.vaultId, blocker.notePath)
-            said(writes.blockTask(form.task, blocker.toTaskRow(), has, id))
+            // Drawn for a blocker with no ID; one it has on disk stays its own.
+            val id = blocker.taskId ?: work.newId(blocker.vaultId, blocker.notePath)
+            said(writes.blockTask(form.task, blocker.toTaskRow(), id))
         }
     }
 

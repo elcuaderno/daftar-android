@@ -82,7 +82,7 @@ class WorkRepositoryTest {
                 "Epics/Launch.md" to "---\ntype: epic\nstatus: doing\ntarget: 2026-12-20\naliases: [Go Live]\n---\n",
                 "Tasks/Work.md" to
                     "---\nprefix: WK\n---\n## [[Launch]]\n\n- [ ] write the post 🆔 wk-a1\n    - [ ] pick a title\n" +
-                    "- [w] get the logo [waiting:: Amir]\n\n## Other\n\n- [ ] publish [epic:: Go Live] ⛔ wk-a1\n",
+                    "- [w] get the logo [waiting:: [[People/Amir|Amir]]]\n\n## Other\n\n- [ ] publish [epic:: Go Live] ⛔ wk-a1\n",
             )
             val vault = work.work(vaultId)
             val items = vault.items
@@ -100,6 +100,10 @@ class WorkRepositoryTest {
             assertThat(items.progress("Epics/Launch.md").waiting).isEqualTo(1)
             assertThat(items.board().closed.map { it.status }).containsExactly("shipped")
             assertThat(items.waiting().single().who).isEqualTo("Amir")
+            // A row shows whom by the link's text; asking again starts from the link as written.
+            val logo = vault.marks(items.tasks[named("get the logo")].key)!!
+            assertThat(logo.waiting).isEqualTo("Amir")
+            assertThat(logo.waitingValue).isEqualTo("[[People/Amir|Amir]]")
             assertThat(vault.row(named("publish"))?.notePath).isEqualTo("Tasks/Work.md")
             assertThat(vault.noteIds.keys).containsExactly("Epics/Launch.md")
 

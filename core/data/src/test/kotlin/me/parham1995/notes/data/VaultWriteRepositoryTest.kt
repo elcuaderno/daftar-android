@@ -862,11 +862,11 @@ class VaultWriteRepositoryTest {
                     .first()
                     .sortedBy { it.line }
 
-            assertThat(writes.blockTask(b, a, blockerId = null, newId = "hu-k3f9")).isEqualTo(WriteResult.Pushed)
+            assertThat(writes.blockTask(b, a, newId = "hu-k3f9")).isEqualTo(WriteResult.Pushed)
             assertThat(transport.content)
                 .isEqualTo("## Home\n\n- [ ] A 🆔 hu-k3f9 ⏳ 2026-12-02\n- [ ] B ⛔ hu-k3f9 📅 2026-12-05\n")
             assertThat(transport.messages).hasSize(1)
-            assertThat(writes.blockTask(a, a, null, "x")).isInstanceOf(WriteResult.Refused::class.java)
+            assertThat(writes.blockTask(a, a, "x")).isInstanceOf(WriteResult.Refused::class.java)
 
             val blocked =
                 database
@@ -884,6 +884,42 @@ class VaultWriteRepositoryTest {
                     .first()
                     .single { it.text == "A" }
             assertThat(writes.addTaskId(holder, "zz")).isEqualTo(WriteResult.Unchanged)
+        }
+
+    @Test
+    fun `a dependency across notes waits on the ID the blocker has on disk, and gives one only when it has none`() =
+        runTest {
+            val a = "Tasks/A.md"
+            val b = "Tasks/B.md"
+            files.write(vaultId, a, "- [ ] A ⏳ 2026-12-02\n".toByteArray())
+            files.write(vaultId, b, "- [ ] B 📅 2026-12-05\n".toByteArray())
+            indexer.indexAll(vaultId, listOf(PathAndSha(a, "sha-a"), PathAndSha(b, "sha-b")))
+            val rows = database.taskDao().open(vaultId).first()
+            val blocker = rows.single { it.text == "A" }
+            val blocked = rows.single { it.text == "B" }
+            transport.offline = true
+
+            // An ID written at the desk since the index read the note is the blocker's.
+            files.write(vaultId, a, "- [ ] A 🆔 desk1 ⏳ 2026-12-02\n".toByteArray())
+            assertThat(writes.blockTask(blocked, blocker, newId = "hu-k3f9"))
+                .isInstanceOf(WriteResult.Queued::class.java)
+            assertThat(files.readText(vaultId, a)).isEqualTo("- [ ] A 🆔 desk1 ⏳ 2026-12-02\n")
+            assertThat(files.readText(vaultId, b)).isEqualTo("- [ ] B ⛔ desk1 📅 2026-12-05\n")
+
+            // With none, it gets the new one first, and the task waits on that.
+            files.write(vaultId, a, "- [ ] A ⏳ 2026-12-02\n".toByteArray())
+            files.write(vaultId, b, "- [ ] B 📅 2026-12-05\n".toByteArray())
+            assertThat(writes.blockTask(blocked, blocker, newId = "hu-k3f9"))
+                .isInstanceOf(WriteResult.Queued::class.java)
+            assertThat(files.readText(vaultId, a)).isEqualTo("- [ ] A 🆔 hu-k3f9 ⏳ 2026-12-02\n")
+            assertThat(files.readText(vaultId, b)).isEqualTo("- [ ] B ⛔ hu-k3f9 📅 2026-12-05\n")
+
+            // A 🆔 that is no ID is refused, and nothing is made to wait on it.
+            files.write(vaultId, a, "- [ ] A 🆔 a.b ⏳ 2026-12-02\n".toByteArray())
+            files.write(vaultId, b, "- [ ] B 📅 2026-12-05\n".toByteArray())
+            assertThat(writes.blockTask(blocked, blocker, newId = "hu-k3f9"))
+                .isInstanceOf(WriteResult.Refused::class.java)
+            assertThat(files.readText(vaultId, b)).isEqualTo("- [ ] B 📅 2026-12-05\n")
         }
 
     @Test

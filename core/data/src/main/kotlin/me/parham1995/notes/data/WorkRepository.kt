@@ -65,6 +65,7 @@ data class VaultWork(
         val blocked = items.blockedMark(i)
         return TaskMarks(
             waiting = items.tasks[i].waiting?.let(WorkItems::waitingName),
+            waitingValue = items.tasks[i].waiting,
             blocked = blocked,
             blocker = blocked?.let { row(it.blocker) },
             epic = items.epic(i)?.name?.takeIf { withEpic },
@@ -127,6 +128,8 @@ fun logoOf(
 data class TaskMarks(
     /** Whom it waits for, as shown: a wikilink by its text. */
     val waiting: String? = null,
+    /** Whom it waits for, as written: what asking "Waiting for" again is prefilled with. */
+    val waitingValue: String? = null,
     /** What blocks it: the first open blocker, cut, and how many more. */
     val blocked: BlockedMark? = null,
     /** The first open blocker's row, to open it at its line. */

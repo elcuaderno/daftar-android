@@ -50,14 +50,8 @@ object TaskLine {
         return InlineFields.split(TaskMetadata.split(parts.rest).text)
     }
 
-    /** The task's `🆔`, or null when it has none or what follows `🆔` is no ID ([TaskIds.isId]). */
-    fun idOf(raw: String): String? = idField(raw)?.takeIf(TaskIds::isId)
-
     /** What follows the task's `🆔`, an ID or not; null when it has no `🆔`. */
     fun idField(raw: String): String? = parts(raw)?.value(ID)
-
-    /** The IDs of the task's `⛔`, in order: commas between them, spaces ignored, empty entries skipped. */
-    fun dependsOnOf(raw: String): List<String> = TaskIds.list(parts(raw)?.value(BLOCKED))
 
     /** Whether completing it would drop a repeat rule the app cannot re-create. */
     fun isRecurring(raw: String): Boolean =

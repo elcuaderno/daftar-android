@@ -114,7 +114,8 @@ data class EpicCard(
 
 /**
  * `Epic · active · 2/5 done · 1 blocked · 1 waiting · target 2026-12-20`, as
- * parts, so the app can say each in the phone's language.
+ * parts, so the app can say each in the phone's language, a part that is 0
+ * or absent left out.
  */
 data class EpicSummary(
     val status: String,
@@ -123,18 +124,7 @@ data class EpicSummary(
     val blocked: Int,
     val waiting: Int,
     val target: LocalDate?,
-) {
-    /** The spec's English line, a part that is 0 or absent left out. */
-    fun said(): String =
-        listOfNotNull(
-            "Epic",
-            status,
-            "$done/$total done".takeIf { total > 0 },
-            "$blocked blocked".takeIf { blocked > 0 },
-            "$waiting waiting".takeIf { waiting > 0 },
-            target?.let { "target $it" },
-        ).joinToString(" · ")
-}
+)
 
 data class EpicColumn(
     val status: String,
@@ -212,7 +202,7 @@ class WorkItems(
 
     private val parent: List<Int?> = this.tasks.map { task -> task.parentLine?.let { at[task.path to it] } }
 
-    /** Whether each task's own `[epic:: …]`, when it has one, names an epic note. */
+    /** The epic each task's own `[epic:: …]` names, when it has one and that is an epic note. */
     private val fieldEpic: List<String?> = this.tasks.map { task -> task.epic?.let { epicNamed(it, task.path) } }
 
     private val epicOf: List<String?> =
@@ -250,9 +240,6 @@ class WorkItems(
     /** The tasks whose `🆔` is [id]. */
     fun withId(id: String): List<Int> = byId[id].orEmpty()
 
-    /** Whether some task of the vault has the ID [id]. */
-    fun hasId(id: String): Boolean = id in byId
-
     /** The open tasks [i] waits on, in the vault's order; none when it is closed. */
     fun blockers(i: Int): List<Int> {
         if (!isOpen(i)) return emptyList()
@@ -270,12 +257,6 @@ class WorkItems(
     /** Open, and an open task waits on it. */
     fun isBlocking(i: Int): Boolean = isOpen(i) && tasks[i].id?.let { it in awaited } == true
 
-    /** The open tasks that wait on [i]. */
-    fun blockedBy(i: Int): List<Int> {
-        val id = tasks[i].id?.takeIf { isOpen(i) } ?: return emptyList()
-        return tasks.indices.filter { isOpen(it) && id in tasks[it].dependsOn }
-    }
-
     /** What [i]'s row says of what holds it, or null when nothing does (`work-items.md`, section 4.1). */
     fun blockedMark(i: Int): BlockedMark? {
         val blockers = blockers(i)
@@ -285,9 +266,6 @@ class WorkItems(
 
     /** The epic [i] belongs to. */
     fun epic(i: Int): Epic? = epicOf[i]?.let { epics[it] }
-
-    /** Whether [i]'s own `[epic:: …]` field, when it has one, names an epic note. */
-    fun epicFieldResolves(i: Int): Boolean = tasks[i].epic == null || fieldEpic[i] != null
 
     /** The task [i] is a sub-task of. */
     fun parent(i: Int): Int? = parent[i]

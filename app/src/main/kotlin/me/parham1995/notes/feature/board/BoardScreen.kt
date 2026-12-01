@@ -489,7 +489,7 @@ private fun BoardCard(
     }
     holding?.let { status ->
         WaitingForDialog(
-            current = marks?.waiting,
+            current = marks?.waitingValue,
             onDismiss = { holding = null },
             onConfirm = { who ->
                 holding = null

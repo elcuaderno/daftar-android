@@ -131,7 +131,6 @@ class WorkItemsTest {
         assertThat(items.isBlocked(b)).isTrue()
         assertThat(items.blockers(b)).containsExactly(a)
         assertThat(items.isBlocking(a)).isTrue()
-        assertThat(items.blockedBy(a)).containsExactly(b)
         assertThat(items.isBlocked(d)).isFalse()
         assertThat(items.isBlocking(c)).isFalse()
         assertThat(items.blockedMark(b)).isEqualTo(BlockedMark(a, "A", 0))
@@ -226,7 +225,6 @@ class WorkItemsTest {
         assertThat(named.epic(named.named("h"))?.name).isEqualTo("E1")
         assertThat(named.epic(named.named("i"))?.name).isEqualTo("E3")
         assertThat(named.epic(named.named("j"))).isNull()
-        assertThat(named.epicFieldResolves(named.named("j"))).isFalse()
     }
 
     @Test
@@ -416,8 +414,7 @@ class WorkItemsTest {
         repeat(3000) {
             val line = (1..random.nextInt(1, 9)).joinToString(" ") { pieces[random.nextInt(pieces.size)] }
             TaskLine.fieldsOf(line)
-            TaskLine.dependsOnOf(line)
-            TaskLine.idOf(line)
+            TaskLine.idField(line)
             val note = "## [[E]]\n\nbefore\n$line\nafter\n"
             val parsed = tasksOf("T.md", note)
             items(parsed, listOf(WorkNote("E.md", "E", type = "epic"))).let { items ->
@@ -438,7 +435,17 @@ class WorkItemsTest {
                     VaultEdits.block(3, text, 3, text, "q1"),
                 )
             edits.forEach { edit ->
-                val after = runCatching { edit(note) }.getOrNull() ?: return@forEach
+                // A refusal is an answer; any other failure is not.
+                val after =
+                    try {
+                        edit(note)
+                    } catch (refused: TaskNotFound) {
+                        null
+                    } catch (refused: IdTaken) {
+                        null
+                    } catch (refused: SelfBlock) {
+                        null
+                    } ?: return@forEach
                 val before = note.lines()
                 val lines = after.lines()
                 assertThat(lines.size).isEqualTo(before.size)
