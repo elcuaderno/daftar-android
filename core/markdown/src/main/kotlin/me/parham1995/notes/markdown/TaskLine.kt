@@ -285,13 +285,13 @@ object TaskLine {
         require(TaskIds.isId(id)) { "not an ID: $id" }
         val parts = parts(raw) ?: return null
         if (parts.has(ID)) return null
-        return parts.head + parts.inserted("$ID $id", parts.firstDate()) + parts.tail
+        return parts.reordered(parts.meta + TaskMeta(ID, id))
     }
 
     /**
-     * The line with [id] added to its `⛔` list, or a `⛔` of it put before
-     * the `🆔` (else the dates) when it has none; null when the list holds
-     * it already, or it is not a task (`work-items.md`, section 3.3).
+     * The line with [id] added to the end of its `⛔` list, or a new `⛔`
+     * when it has none; null when the list holds it already, or it is not a
+     * task (`work-items.md`, section 3.3).
      */
     fun withDependency(
         raw: String,
@@ -299,22 +299,24 @@ object TaskLine {
     ): String? {
         require(TaskIds.isId(id)) { "not an ID: $id" }
         val parts = parts(raw) ?: return null
-        val written = parts.find(BLOCKED)
-        if (written == null) {
-            val before = parts.start(ID) ?: parts.firstDate()
-            return parts.head + parts.inserted("$BLOCKED $id", before) + parts.tail
-        }
-        val (_, range) = written
-        val value = parts.rest.substring(range.first, range.last + 1)
-        if (id in TaskIds.list(value)) return null
-        val listed = if (value.isBlank()) id else value.trimEnd().trimEnd(',') + "," + id
-        val rest =
-            if (range.isEmpty()) {
-                parts.rest.substring(0, range.first) + " " + listed + parts.rest.substring(range.first)
+        val written = parts.meta.firstOrNull { it.emoji == BLOCKED }
+        if (written != null && id in TaskIds.list(written.value)) return null
+        val meta =
+            if (written == null) {
+                parts.meta + TaskMeta(BLOCKED, id)
             } else {
-                parts.rest.replaceRange(range.first, range.last + 1, listed)
+                val value = written.value.trim().trimEnd(',')
+                parts.meta.map {
+                    if (it ===
+                        written
+                    ) {
+                        it.copy(value = if (value.isEmpty()) id else "$value,$id")
+                    } else {
+                        it
+                    }
+                }
             }
-        return parts.head + rest + parts.tail
+        return parts.reordered(meta)
     }
 
     /**
@@ -327,17 +329,17 @@ object TaskLine {
         id: String,
     ): String? {
         val parts = parts(raw) ?: return null
-        val (_, range) = parts.find(BLOCKED) ?: return null
-        val listed = TaskIds.list(parts.rest.substring(range.first, range.last + 1))
+        val written = parts.meta.firstOrNull { it.emoji == BLOCKED } ?: return null
+        val listed = TaskIds.list(written.value)
         if (id !in listed) return null
         val left = listed.filter { it != id }
-        val rest =
+        val meta =
             if (left.isEmpty()) {
-                withoutField(parts.rest, BLOCKED) ?: return null
+                parts.meta.filter { it !== written }
             } else {
-                parts.rest.replaceRange(range.first, range.last + 1, left.joinToString(","))
+                parts.meta.map { if (it === written) it.copy(value = left.joinToString(",")) else it }
             }
-        return parts.head + rest + parts.tail
+        return parts.reordered(meta)
     }
 
     /** The task's text and metadata, and its trailing ` ^block-id` or nothing. */
@@ -499,31 +501,21 @@ object TaskLine {
         /** The value of the [emoji] field as written, trimmed; null when there is none. */
         fun value(emoji: String): String? = find(emoji)?.let { (_, at) -> rest.substring(at.first, at.last + 1) }
 
-        /** Where the [emoji] signifier itself stands in [rest], or null. */
-        fun start(emoji: String): Int? {
-            var cursor = metadata.text.length
-            metadata.meta.forEach { meta ->
-                val at = rest.indexOf(meta.emoji, cursor)
-                if (at < 0) return null
-                if (meta.emoji == emoji) return at
-                cursor = at + meta.emoji.length
-            }
-            return null
+        /** The signifiers, in the order written. */
+        val meta: List<TaskMeta> get() = metadata.meta
+
+        /**
+         * The whole line with its text kept and [meta] written in the Tasks
+         * plugin's order -- priority, the rule, `⛔` then `🆔`, then the
+         * dates -- as Linux's and the Mac's `edited` write them
+         * (`work-items.md`, section 3.2). Kinds of the same rank keep the
+         * order they were written in.
+         */
+        fun reordered(meta: List<TaskMeta>): String {
+            val ordered = meta.sortedBy { rank(it.emoji) }
+            val signifiers = ordered.joinToString("") { " " + "${it.emoji} ${it.value}".trimEnd() }
+            return head + metadata.text.trimEnd() + signifiers + tail
         }
-
-        /** Where the first date of the metadata stands in [rest], or null when it has none. */
-        fun firstDate(): Int? = metadata.meta.firstOrNull { it.emoji in DATES }?.let { start(it.emoji) }
-
-        /** [rest] with [field] put before the signifier at [before], or at its end when that is null. */
-        fun inserted(
-            field: String,
-            before: Int?,
-        ): String =
-            if (before == null) {
-                rest.trimEnd() + " " + field + rest.substring(rest.trimEnd().length)
-            } else {
-                rest.substring(0, before).trimEnd() + " " + field + " " + rest.substring(before)
-            }
 
         fun find(emoji: String): Pair<String, IntRange>? {
             if (metadata.meta.none { it.emoji == emoji }) return null
@@ -623,8 +615,12 @@ object TaskLine {
     /** The dates that describe when a task happens, and so travel with it. */
     private val MOVED = listOf("📅", "⏳", "🛫")
 
-    /** Every date a task line carries, which the `🆔` and the `⛔` go before. */
-    private val DATES = setOf("➕", "🛫", "⏳", "📅", "✅", "❌")
+    /** Where the [emoji] signifier goes in [ORDER]; one it does not name goes last. */
+    private fun rank(emoji: String): Int = ORDER.indexOf(TaskMetadata.meaningOf(emoji)).takeIf { it >= 0 } ?: ORDER.size
+
+    /** The order the signifiers are written in, by what each means ([TaskMetadata.meaningOf]). */
+    private val ORDER =
+        listOf("priority", "recurring", "blocked", "id", "created", "start", "scheduled", "due", "cancelled", "done")
 
     /** What a change of status takes off: the reason and whom it waited for, given with the old status. */
     private val LEAVE_STATUS = mapOf<String, String?>(InlineFields.REASON to null, InlineFields.WAITING to null)

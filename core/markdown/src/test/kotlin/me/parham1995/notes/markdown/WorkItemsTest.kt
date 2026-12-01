@@ -198,6 +198,22 @@ class WorkItemsTest {
     }
 
     @Test
+    fun theIdAndTheDependencyAreWrittenInThePluginsOrder() {
+        // ⛔ then 🆔 after the rule and before the dates, as Linux and the Mac write them.
+        assertThat(TaskLine.withId("- [ ] A 📅 2026-12-05 ⛔ x9", "hu-k3f9"))
+            .isEqualTo("- [ ] A ⛔ x9 🆔 hu-k3f9 📅 2026-12-05")
+        assertThat(TaskLine.withId("- [ ] A ⏳ 2026-12-02 🔁 every week", "hu-k3f9"))
+            .isEqualTo("- [ ] A 🔁 every week 🆔 hu-k3f9 ⏳ 2026-12-02")
+        assertThat(TaskLine.withDependency("- [ ] A 📅 2026-12-05 🆔 a1 ^b1", "x9"))
+            .isEqualTo("- [ ] A ⛔ x9 🆔 a1 📅 2026-12-05 ^b1")
+        assertThat(TaskLine.withoutDependency("- [ ] A ⏫ 📅 2026-12-05 ⛔ x9,y8", "x9"))
+            .isEqualTo("- [ ] A ⏫ ⛔ y8 📅 2026-12-05")
+        // The text before the signifiers, fields and all, is kept as written.
+        assertThat(TaskLine.withId("- [ ] A  _b_ [waiting:: Bo] ⏳ 2026-12-02", "hu-k3f9"))
+            .isEqualTo("- [ ] A  _b_ [waiting:: Bo] 🆔 hu-k3f9 ⏳ 2026-12-02")
+    }
+
+    @Test
     fun theEpicComesFromFieldParentHeadingOrNote() {
         val note =
             """
