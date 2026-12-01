@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -54,6 +55,7 @@ import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.SectionHeader
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.summaryOf
 import javax.inject.Inject
@@ -179,34 +181,51 @@ internal fun InboxList(
         }
         return
     }
+    // Grouped under the inbox note's headings, as `inbox.rs` groups them;
+    // a heading is said once, over its items, not under each of them.
+    val groups = remember(state.items) { state.items.groupByHeading() }
     LazyColumn(modifier.testTag(INBOX_LIST_TAG)) {
-        items(state.items, key = { it.line }, contentType = { "item" }) { item ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = stringResource(R.string.inbox_open_item)) { onOpen(item) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                AutoDirection(item.shown) {
-                    Text(
-                        item.shown,
-                        style = MaterialTheme.typography.bodyMedium.inScript(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                item.heading?.let { heading ->
-                    Text(
-                        heading,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        groups.forEach { (heading, items) ->
+            heading?.let { title ->
+                stickyHeader(key = "heading-${items.first().line}", contentType = "header") {
+                    SectionHeader(title, items.size)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            items(items, key = { it.line }, contentType = { "item" }) { item ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = stringResource(R.string.inbox_open_item)) { onOpen(item) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    AutoDirection(item.shown) {
+                        Text(
+                            item.shown,
+                            style = MaterialTheme.typography.bodyLarge.inScript(),
+                            maxLines = ITEM_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            }
         }
     }
 }
+
+/** The items in their order, as runs under the same heading; null for those above the first heading. */
+private fun List<InboxItem>.groupByHeading(): List<Pair<String?, List<InboxItem>>> =
+    fold(mutableListOf<Pair<String?, MutableList<InboxItem>>>()) { runs, item ->
+        if (runs.lastOrNull()?.first == item.heading) {
+            runs.last().second += item
+        } else {
+            runs += item.heading to mutableListOf(item)
+        }
+        runs
+    }
+
+/** An item is shown whole up to three lines: one cut a captured thought in half. */
+private const val ITEM_LINES = 3
 
 const val INBOX_LIST_TAG = "inbox-list"

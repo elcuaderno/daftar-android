@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -73,6 +72,7 @@ import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.SaidEffect
+import me.parham1995.notes.ui.SectionHeader
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkChoices
@@ -298,7 +298,10 @@ internal fun WorkTaskList(
     LazyColumn(modifier) {
         groups.forEach { group ->
             stickyHeader(key = "group-${group.key}", contentType = "header") {
-                GroupHeader(group.title ?: someone, group.subtitle, group.rows.size)
+                SectionHeader(
+                    listOfNotNull(group.title ?: someone, group.subtitle).joinToString(" › "),
+                    group.rows.size,
+                )
             }
             items(group.rows, key = { "${group.key}-${it.id}" }, contentType = { "task" }) { row ->
                 SwipeableTask(
@@ -438,35 +441,6 @@ internal fun HeldTask(
             }
         },
     )
-}
-
-@Composable
-private fun GroupHeader(
-    title: String,
-    subtitle: String?,
-    count: Int,
-) {
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = listOfNotNull(title, subtitle).joinToString(" › "),
-                style = MaterialTheme.typography.labelLarge.inScript(),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text(
-                text = "$count",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 @Composable

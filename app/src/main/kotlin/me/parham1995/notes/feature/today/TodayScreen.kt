@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,7 +33,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -42,9 +40,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +67,7 @@ import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.FocusChip
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.SaidEffect
+import me.parham1995.notes.ui.SectionHeader
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.theme.Accents
@@ -369,7 +365,7 @@ private fun LazyListScope.rows(
     onHold: (TaskRow) -> Unit,
 ) {
     if (items.isEmpty()) return
-    item(key = "$key-title", contentType = "title") { PartTitle(stringResource(title), items.size) }
+    item(key = "$key-title", contentType = "title") { SectionHeader(stringResource(title), items.size) }
     items(items, key = { "$key-${it.row.id}" }, contentType = { "task" }) { item ->
         SwipeableTask(
             enabled = state.canWrite,
@@ -405,7 +401,7 @@ private fun LazyListScope.folded(
     item(key = "$key-group") {
         var all by rememberSaveable(key) { mutableStateOf(false) }
         Column {
-            PartTitle(title, rows.size)
+            SectionHeader(title, rows.size)
             (if (all) rows else rows.take(SHOWN)).forEach { row ->
                 SwipeableTask(
                     enabled = state.canWrite,
@@ -432,27 +428,6 @@ private fun LazyListScope.folded(
     }
 }
 
-@Composable
-private fun PartTitle(
-    title: String,
-    count: Int,
-) {
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Text(
-                "$count",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
 /** An overdue row's `3d late` in red, an in-progress row's half circle; nothing for a row due today. */
 @Composable
 private fun Mark(item: DoTodayItem) {
@@ -471,13 +446,14 @@ private fun Mark(item: DoTodayItem) {
 /** The job search's next booked event, or `Nothing booked` when the vault has applications and none is booked. */
 @Composable
 private fun JobPart(state: TodayUiState) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.today_jobs_title),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.semantics { heading() },
-        )
+    Column { JobLines(state) }
+}
+
+/** Under the job search's header: the next booked event, or that nothing is booked. */
+@Composable
+private fun JobLines(state: TodayUiState) {
+    SectionHeader(stringResource(R.string.today_jobs_title))
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val next = state.job
         if (next == null) {
             Text(
