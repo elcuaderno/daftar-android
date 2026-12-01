@@ -34,10 +34,12 @@ fun readingPadding(
     available: Dp,
     width: LineWidth,
     margin: Dp = READING_MARGIN,
+    /** More room under the last line, for what floats over the page's foot. */
+    bottom: Dp = 0.dp,
 ): PaddingValues {
     val column = width.maxDp?.dp ?: available
     val side = maxOf(margin, (available - column) / 2)
-    return PaddingValues(horizontal = side, vertical = margin)
+    return PaddingValues(start = side, top = margin, end = side, bottom = margin + bottom)
 }
 
 private val READING_MARGIN = 16.dp

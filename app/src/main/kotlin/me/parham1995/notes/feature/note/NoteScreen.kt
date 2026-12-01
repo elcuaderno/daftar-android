@@ -28,9 +28,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +46,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -75,7 +77,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.toClipEntry
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -151,7 +152,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NoteScreen(
     noteId: Long,
@@ -198,6 +199,8 @@ fun NoteScreen(
     // first scroll up. On a phone it is a seventh of the screen, and nothing
     // on it is needed mid-paragraph.
     val topBar = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // The toolbar at the bottom leaves and comes back with the same scroll.
+    val toolbar = FloatingToolbarDefaults.exitAlwaysScrollBehavior(exitDirection = FloatingToolbarExitDirection.Bottom)
 
     // Awake while a note is open, when asked for. The flag is the window's,
     // so it is taken off again as this screen goes rather than left for the
@@ -827,7 +830,7 @@ fun NoteScreen(
         },
     ) {
         Scaffold(
-            modifier = Modifier.nestedScroll(topBar.nestedScrollConnection),
+            modifier = Modifier.nestedScroll(topBar.nestedScrollConnection).nestedScroll(toolbar),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 // Hidden whole in full screen; otherwise it still slides away
@@ -905,176 +908,161 @@ fun NoteScreen(
                                 }
                             }
                         },
-                        actions = {
-                            // Not a week note: the app writes those whole.
-                            val edit: (() -> Unit)? =
-                                if (offersWrites && state.note?.let { CalendarWeeks.isWeekNote(it.path) } == false) {
-                                    {
-                                        editAt = headingNumber(state.note?.headings.orEmpty(), topBlock())
-                                        editing = true
-                                    }
-                                } else {
-                                    null
-                                }
-                            EditButton(onEdit = edit, writes = !state.readOnly)
-                            IconButton(
-                                onClick = {
-                                    finding = !finding
-                                    if (!finding) viewModel.clearFind()
-                                },
-                                enabled = state.note != null,
-                            ) {
-                                LucideGlyph(
-                                    if (finding) "x" else "text-search",
-                                    size = 20.dp,
-                                    contentDescription =
-                                        stringResource(
-                                            if (finding) R.string.action_close else R.string.note_find,
-                                        ),
-                                )
-                            }
-                            IconButton(onClick = { showOutline = true }, enabled = state.note != null) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.List,
-                                    contentDescription = stringResource(R.string.note_outline),
-                                )
-                            }
-                            // The count is more use than an icon here: it says
-                            // whether opening the sheet is worth it.
-                            if (state.backlinks.isNotEmpty()) {
-                                TextButton(onClick = { showBacklinks = true }) {
-                                    Text(
-                                        pluralStringResource(
-                                            R.plurals.note_links,
-                                            state.backlinks.size,
-                                            state.backlinks.size,
-                                        ),
-                                    )
-                                }
-                            }
-                            // Shares the note as it is written, not as it is rendered:
-                            // what goes out is markdown, which is what the person on
-                            // the other end can do something with.
-                            NoteMenu(
-                                enabled = state.note != null,
-                                pinned = pinned,
-                                onShare = {
-                                    scope.launch {
-                                        val text = viewModel.markdown()
-                                        if (text == null) {
-                                            Toast
-                                                .makeText(
-                                                    context,
-                                                    noteMissing,
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                        } else {
-                                            context.startActivity(
-                                                Intent.createChooser(
-                                                    Intent(Intent.ACTION_SEND).apply {
-                                                        type = "text/markdown"
-                                                        putExtra(Intent.EXTRA_TITLE, state.note?.title)
-                                                        putExtra(Intent.EXTRA_SUBJECT, state.note?.title)
-                                                        putExtra(Intent.EXTRA_TEXT, text)
-                                                    },
-                                                    state.note?.title,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                },
-                                onTogglePin = { pins.toggle() },
-                                speaking = speaking,
-                                onReadAloud = {
-                                    val note = state.note
-                                    when {
-                                        speaking -> reader.stop()
-                                        note != null -> reader.speak(SpokenText.of(note.blocks))
-                                    }
-                                },
-                                onPlaces = { showPlaces = true },
-                                onGraph = { state.note?.id?.let(onOpenGraph) },
-                                onCopyLink = {
-                                    state.note?.let { note ->
-                                        scope.launch {
-                                            clipboard.setClipEntry(
-                                                ClipData.newPlainText("link", "[[${note.title}]]").toClipEntry(),
-                                            )
-                                        }
-                                    }
-                                },
-                                onSortTasks =
-                                    if (offersWrites && state.note?.isFolderNote == false) {
-                                        { viewModel.sortTasks() }
-                                    } else {
-                                        null
-                                    },
-                                onProperties =
-                                    if (offersWrites && state.note?.isFolderNote == false) {
-                                        { showProperties = true }
-                                    } else {
-                                        null
-                                    },
-                                // In a read-only vault the three that write are shown, and off.
-                                writes = !state.readOnly,
-                                onAddTask =
-                                    if (offersWrites && state.note?.isFolderNote == false) {
-                                        {
-                                            // The section being read when the menu was opened.
-                                            val reading = currentHeading(state.note?.headings.orEmpty(), topBlock())
-                                            scope.launch { taskDraft = viewModel.taskDraft(reading) }
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                onHistory = { showHistory = true },
-                                onSharePdf = {
-                                    state.note?.let { note ->
-                                        scope.launch {
-                                            runCatchingUnlessCancelled {
-                                                NotePdf.share(
-                                                    context = context,
-                                                    head =
-                                                        NotePdf.Head(
-                                                            title = note.title,
-                                                            folder =
-                                                                note.path
-                                                                    .substringBeforeLast('/', "")
-                                                                    .substringAfterLast('/'),
-                                                            changed =
-                                                                note.changedAt.takeIf { it > 0 }?.let {
-                                                                    Instant
-                                                                        .ofEpochMilli(it)
-                                                                        .atZone(ZoneId.systemDefault())
-                                                                        .toLocalDate()
-                                                                },
-                                                        ),
-                                                    blocks = note.blocks,
-                                                    picture = viewModel::attachment,
-                                                )
-                                            }.onFailure {
-                                                Toast
-                                                    .makeText(
-                                                        context,
-                                                        pdfFailed,
-                                                        Toast.LENGTH_SHORT,
-                                                    ).show()
-                                            }
-                                        }
-                                    }
-                                },
-                                onAddWidget = {
-                                    state.note?.let { note ->
-                                        if (!NoteWidget.request(context, Pin(note.vaultId, note.path))) {
-                                            Toast.makeText(context, cannotPlaceWidget, Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                },
-                            )
-                        },
                     )
                 }
             },
+            // The note's toolbar, at the bottom: gone in full screen, with the bars.
+            floatingActionButton = {
+                AnimatedVisibility(visible = !immersive, enter = fadeIn(), exit = fadeOut()) {
+                    // Not a week note: the app writes those whole.
+                    val edit: (() -> Unit)? =
+                        if (offersWrites &&
+                            state.note?.let { CalendarWeeks.isWeekNote(it.path) } == false
+                        ) {
+                            {
+                                editAt = headingNumber(state.note?.headings.orEmpty(), topBlock())
+                                editing = true
+                            }
+                        } else {
+                            null
+                        }
+                    NoteToolbar(
+                        enabled = state.note != null,
+                        finding = finding,
+                        links = state.backlinks.size,
+                        onOutline = { showOutline = true },
+                        onFind = {
+                            finding = !finding
+                            if (!finding) viewModel.clearFind()
+                        },
+                        onLinks = { showBacklinks = true },
+                        onEdit = edit,
+                        writes = !state.readOnly,
+                        scrollBehavior = toolbar,
+                    ) {
+                        // Shares the note as it is written, not as it is rendered:
+                        // what goes out is markdown, which is what the person on
+                        // the other end can do something with.
+                        NoteMenu(
+                            enabled = state.note != null,
+                            pinned = pinned,
+                            onShare = {
+                                scope.launch {
+                                    val text = viewModel.markdown()
+                                    if (text == null) {
+                                        Toast
+                                            .makeText(
+                                                context,
+                                                noteMissing,
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                    } else {
+                                        context.startActivity(
+                                            Intent.createChooser(
+                                                Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/markdown"
+                                                    putExtra(Intent.EXTRA_TITLE, state.note?.title)
+                                                    putExtra(Intent.EXTRA_SUBJECT, state.note?.title)
+                                                    putExtra(Intent.EXTRA_TEXT, text)
+                                                },
+                                                state.note?.title,
+                                            ),
+                                        )
+                                    }
+                                }
+                            },
+                            onTogglePin = { pins.toggle() },
+                            speaking = speaking,
+                            onReadAloud = {
+                                val note = state.note
+                                when {
+                                    speaking -> reader.stop()
+                                    note != null -> reader.speak(SpokenText.of(note.blocks))
+                                }
+                            },
+                            onPlaces = { showPlaces = true },
+                            onGraph = { state.note?.id?.let(onOpenGraph) },
+                            onCopyLink = {
+                                state.note?.let { note ->
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            ClipData.newPlainText("link", "[[${note.title}]]").toClipEntry(),
+                                        )
+                                    }
+                                }
+                            },
+                            onSortTasks =
+                                if (offersWrites && state.note?.isFolderNote == false) {
+                                    { viewModel.sortTasks() }
+                                } else {
+                                    null
+                                },
+                            onProperties =
+                                if (offersWrites && state.note?.isFolderNote == false) {
+                                    { showProperties = true }
+                                } else {
+                                    null
+                                },
+                            // In a read-only vault the three that write are shown, and off.
+                            writes = !state.readOnly,
+                            onAddTask =
+                                if (offersWrites && state.note?.isFolderNote == false) {
+                                    {
+                                        // The section being read when the menu was opened.
+                                        val reading = currentHeading(state.note?.headings.orEmpty(), topBlock())
+                                        scope.launch { taskDraft = viewModel.taskDraft(reading) }
+                                    }
+                                } else {
+                                    null
+                                },
+                            onHistory = { showHistory = true },
+                            onSharePdf = {
+                                state.note?.let { note ->
+                                    scope.launch {
+                                        runCatchingUnlessCancelled {
+                                            NotePdf.share(
+                                                context = context,
+                                                head =
+                                                    NotePdf.Head(
+                                                        title = note.title,
+                                                        folder =
+                                                            note.path
+                                                                .substringBeforeLast('/', "")
+                                                                .substringAfterLast('/'),
+                                                        changed =
+                                                            note.changedAt.takeIf { it > 0 }?.let {
+                                                                Instant
+                                                                    .ofEpochMilli(it)
+                                                                    .atZone(ZoneId.systemDefault())
+                                                                    .toLocalDate()
+                                                            },
+                                                    ),
+                                                blocks = note.blocks,
+                                                picture = viewModel::attachment,
+                                            )
+                                        }.onFailure {
+                                            Toast
+                                                .makeText(
+                                                    context,
+                                                    pdfFailed,
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                        }
+                                    }
+                                }
+                            },
+                            onAddWidget = {
+                                state.note?.let { note ->
+                                    if (!NoteWidget.request(context, Pin(note.vaultId, note.path))) {
+                                        Toast.makeText(context, cannotPlaceWidget, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            },
+            floatingActionButtonPosition = FabPosition.Center,
         ) { padding ->
             // One column, not two siblings.
             //
@@ -1220,7 +1208,9 @@ fun NoteScreen(
 
                                         else ->
                                             state.note?.let { note ->
-                                                val margins = readingPadding(maxWidth, readingWidth)
+                                                // The last lines scroll clear of the toolbar.
+                                                val margins =
+                                                    readingPadding(maxWidth, readingWidth, bottom = TOOLBAR_ROOM)
                                                 val room = wideRoom(maxWidth, readingWidth, look.blockWidth, em)
                                                 // Pulled down from the top of the note, the
                                                 // way the file list is; the note re-reads
@@ -1574,6 +1564,10 @@ fun NoteScreen(
 }
 
 /** How far the image viewer shrinks and fades at the end of a back gesture. */
+
+/** Room under a note's last line for the toolbar over it: its height and its margins. */
+private val TOOLBAR_ROOM = 88.dp
+
 private const val BACK_SHRINK = 0.1f
 private const val BACK_FADE = 0.3f
 

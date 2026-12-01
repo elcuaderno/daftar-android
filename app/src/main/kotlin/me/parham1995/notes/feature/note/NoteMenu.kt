@@ -42,7 +42,7 @@ import javax.inject.Inject
  * The things done to a note rather than in it, behind one button, in the
  * four groups of `redesign.md` in notes-linux's `docs/specs/`, section 9.4:
  * Write, Note, Share and Home screen, each led by a small label. Edit is the
- * bar's own button beside it, and Sync is the Notes tab's.
+ * toolbar's own button beside it ([NoteToolbar]), and Sync is the Notes tab's.
  *
  * [onSortTasks], [onAddTask] and [onProperties] are null where the note
  * cannot be written, which hides them; a group left with no item is not
@@ -123,21 +123,6 @@ fun NoteMenu(
             item(CommandTitles.of("note.pin"), "pin", onTogglePin, checked = pinned)
             item(CommandTitles.of("note.widget"), "sticky-note", onAddWidget)
         }
-    }
-}
-
-/**
- * The note's primary action: Edit, beside the menu, off in a read-only vault.
- * [onEdit] null is a note that is not edited here (a week note the app writes).
- */
-@Composable
-fun EditButton(
-    onEdit: (() -> Unit)?,
-    writes: Boolean,
-) {
-    if (onEdit == null) return
-    IconButton(onClick = onEdit, enabled = writes) {
-        LucideGlyph("square-pen", size = 20.dp, contentDescription = stringResource(CommandTitles.of("note.edit")))
     }
 }
 

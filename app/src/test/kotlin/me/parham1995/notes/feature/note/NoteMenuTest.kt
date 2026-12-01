@@ -1,6 +1,5 @@
 package me.parham1995.notes.feature.note
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The note's menu and its Edit button reach their handlers (`redesign.md` in
+ * The note's menu and its Edit button, in the toolbar at the bottom, reach their handlers (`redesign.md` in
  * notes-linux's `docs/specs/`, section 9.4).
  *
  * A menu item is exactly the kind of thing this app has shipped inert: it
@@ -40,8 +39,16 @@ class NoteMenuTest {
         writes: Boolean = true,
     ) {
         compose.setContent {
-            Row {
-                EditButton(onEdit = if (writable) ({ edits++ }) else null, writes = writes)
+            NoteToolbar(
+                enabled = enabled,
+                finding = false,
+                links = 0,
+                onOutline = {},
+                onFind = {},
+                onLinks = {},
+                onEdit = if (writable) ({ edits++ }) else null,
+                writes = writes,
+            ) {
                 NoteMenu(
                     enabled = enabled,
                     pinned = pinned,
@@ -133,7 +140,7 @@ class NoteMenuTest {
     }
 
     @Test
-    fun `edit is the bar's own button, and reaches its handler`() {
+    fun `edit is the toolbar's own button, and reaches its handler`() {
         menu(writable = true)
 
         compose.onNodeWithContentDescription("Edit note").performClick()
