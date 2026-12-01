@@ -1,0 +1,4 @@
+Work items: a task can have an ID, wait for another task, belong to an epic and be on hold with who it waits for. Ready, Waiting and Epics show them.
+A new home: the drawer has Inbox, Today, Upcoming, Tasks, Job Search and Review, and areas you can focus on. Today is shorter: meetings, what to do, the next job event, and what slipped or waits.
+Undo after a change, a note toolbar at the bottom, and drag of a card on the board.
+Easier to read: every word in a callout, a highlight or a chip has enough contrast in light and dark. Settings are fully in Persian.
