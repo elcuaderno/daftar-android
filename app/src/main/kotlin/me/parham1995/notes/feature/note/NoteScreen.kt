@@ -171,6 +171,8 @@ fun NoteScreen(
     onToggleList: () -> Unit = {},
     /** The Epics board, from the drawer. */
     onOpenEpics: () -> Unit = {},
+    /** Open in the editor: a note just made from the creation menu. */
+    startEditing: Boolean = false,
     viewModel: NoteViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -538,7 +540,7 @@ fun NoteScreen(
 
     // The note's text in the editor, in place of the page. It is opened at
     // the heading being read under, and what it saves is read again here.
-    var editing by rememberSaveable(noteId) { mutableStateOf(false) }
+    var editing by rememberSaveable(noteId) { mutableStateOf(startEditing) }
     var editAt by rememberSaveable(noteId) { mutableStateOf<Int?>(null) }
     // Where to read on when the editor closes under another heading than it opened at.
     var readAt by remember(noteId) { mutableStateOf<ReadAt?>(null) }
@@ -894,6 +896,17 @@ fun NoteScreen(
                             }
                         },
                         actions = {
+                            // Not a week note: the app writes those whole.
+                            val edit: (() -> Unit)? =
+                                if (offersWrites && state.note?.let { CalendarWeeks.isWeekNote(it.path) } == false) {
+                                    {
+                                        editAt = headingNumber(state.note?.headings.orEmpty(), topBlock())
+                                        editing = true
+                                    }
+                                } else {
+                                    null
+                                }
+                            EditButton(onEdit = edit, writes = !state.readOnly)
                             IconButton(
                                 onClick = {
                                     finding = !finding
@@ -908,16 +921,6 @@ fun NoteScreen(
                                         stringResource(
                                             if (finding) R.string.action_close else R.string.note_find,
                                         ),
-                                )
-                            }
-                            IconButton(
-                                onClick = { state.note?.id?.let(onOpenGraph) },
-                                enabled = state.note != null,
-                            ) {
-                                LucideGlyph(
-                                    "waypoints",
-                                    size = 20.dp,
-                                    contentDescription = stringResource(R.string.note_connections),
                                 )
                             }
                             IconButton(onClick = { showOutline = true }, enabled = state.note != null) {
@@ -980,8 +983,16 @@ fun NoteScreen(
                                     }
                                 },
                                 onPlaces = { showPlaces = true },
-                                syncing = state.syncing,
-                                onSync = viewModel::sync,
+                                onGraph = { state.note?.id?.let(onOpenGraph) },
+                                onCopyLink = {
+                                    state.note?.let { note ->
+                                        scope.launch {
+                                            clipboard.setClipEntry(
+                                                ClipData.newPlainText("link", "[[${note.title}]]").toClipEntry(),
+                                            )
+                                        }
+                                    }
+                                },
                                 onSortTasks =
                                     if (offersWrites && state.note?.isFolderNote == false) {
                                         { viewModel.sortTasks() }
@@ -996,7 +1007,6 @@ fun NoteScreen(
                                     },
                                 // In a read-only vault the three that write are shown, and off.
                                 writes = !state.readOnly,
-                                pullsOnly = state.readOnly,
                                 onAddTask =
                                     if (offersWrites && state.note?.isFolderNote == false) {
                                         {
@@ -1008,18 +1018,6 @@ fun NoteScreen(
                                         null
                                     },
                                 onHistory = { showHistory = true },
-                                // Not a week note: the app writes those whole.
-                                onEdit =
-                                    if (offersWrites &&
-                                        state.note?.let { CalendarWeeks.isWeekNote(it.path) } == false
-                                    ) {
-                                        {
-                                            editAt = headingNumber(state.note?.headings.orEmpty(), topBlock())
-                                            editing = true
-                                        }
-                                    } else {
-                                        null
-                                    },
                                 onSharePdf = {
                                     state.note?.let { note ->
                                         scope.launch {

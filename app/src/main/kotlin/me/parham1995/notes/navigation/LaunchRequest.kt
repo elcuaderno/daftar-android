@@ -9,7 +9,10 @@ import me.parham1995.notes.widget.RecentNotesWidget
  * a launcher shortcut, a widget, an `obsidian://` link.
  */
 data class LaunchRequest(
-    /** A screen by name: `tasks`, `search`, `epics`, or `today` for today's daily note. */
+    /**
+     * A screen by name: `tasks`, `search`, or `today` for today's daily note;
+     * or a place a `daftar://open?path=<id>` link names, as `place:<id>`.
+     */
     val screen: String? = null,
     /** A note id, from a widget row. */
     val note: Long? = null,
@@ -49,14 +52,20 @@ fun launchRequest(
 }
 
 /**
- * The screen a `daftar://open?path=<screen>` link names, as the three apps
- * write them: `epics` for the Epics board. Null for any other link.
+ * The place a `daftar://open?path=<id>` link names, as the three apps write
+ * them (`redesign.md` in notes-linux's `docs/specs/`, section 3.7), as
+ * `place:<id>`: which place that is, or that no place is called so, is the
+ * host's to say. Null for any other link.
  */
 private fun daftarScreen(intent: Intent): String? {
     val data = intent.data ?: return null
     if (intent.action != Intent.ACTION_VIEW || !data.scheme.equals(DAFTAR_SCHEME, ignoreCase = true)) return null
     if (data.host != "open") return null
-    return data.getQueryParameter("path")?.takeIf { it == SCREEN_EPICS }
+    return data
+        .getQueryParameter("path")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { PLACE_PREFIX + it }
 }
 
 /**
@@ -80,8 +89,8 @@ const val EXTRA_OPEN = "me.parham1995.notes.OPEN"
 
 private const val SCREEN_TASKS = "tasks"
 
-/** The Epics board, from `daftar://open?path=epics`. */
-const val SCREEN_EPICS = "epics"
+/** What a place named by a `daftar://` link is asked for by: `place:upcoming`. */
+const val PLACE_PREFIX = "place:"
 
 /** Today's daily note, from the launcher shortcut of that name. */
 const val SCREEN_TODAY = "today"

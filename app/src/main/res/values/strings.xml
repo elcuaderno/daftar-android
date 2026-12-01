@@ -36,7 +36,6 @@
     <string name="note_no_headings">No headings</string>
     <string name="note_find">Find in note</string>
     <string name="note_history">History</string>
-    <string name="note_edit">Edit</string>
     <string name="editor_done">Done</string>
     <string name="editor_file_changed">The note changed while it was open here. Nothing was written.</string>
     <string name="editor_reload">Reload</string>
@@ -106,8 +105,6 @@
     <string name="search_hint">Search the vault</string>
     <string name="tasks_title">Tasks</string>
     <string name="tasks_all_files">All files</string>
-    <string name="tasks_empty">Nothing open here.</string>
-    <string name="tasks_empty_in">No open tasks in %1$s.</string>
     <string name="pdf_unreadable">This PDF could not be read here.</string>
     <string name="pdf_page">Page %1$d</string>
     <string name="image_unavailable">Image unavailable - %1$s</string>
@@ -166,10 +163,6 @@
     <string name="ssh_replace_question">Replace the key for %1$s?</string>
     <string name="ssh_unused">Unused keys</string>
     <string name="ssh_delete">Delete %1$s</string>
-    <plurals name="tasks_open_count">
-        <item quantity="one">%1$d open</item>
-        <item quantity="other">%1$d open</item>
-    </plurals>
     <string name="diagram_failed">Diagram could not be drawn: %1$s</string>
     <string name="settings_stylus">Follow the pen while reading</string>
     <string name="settings_stylus_note">Marks where the S Pen is hovering, to keep your place. Nothing is drawn without one.</string>
@@ -209,9 +202,7 @@
     <string name="note_no_mentions">Nothing links here, and nothing names it either.</string>
     <string name="note_folder_empty">This folder holds nothing but its own note.</string>
     <string name="browse_syncing">Syncing %1$d of %2$d</string>
-    <string name="browse_empty">Nothing here yet. Pull down to sync.</string>
     <string name="graph_no_links">Nothing links to this note, and it links to nothing.</string>
-    <string name="search_no_match">Nothing matched.</string>
     <string name="attachment_open_with">Open with another app</string>
     <string name="journal_empty">Nothing recorded yet.</string>
     <string name="crash_share_title">Share the crash</string>
@@ -511,8 +502,6 @@
     <string name="period_no_previous">No earlier note</string>
     <string name="period_no_next">No later note</string>
     <string name="note_more">More</string>
-    <string name="note_pin">Pin to home screen</string>
-    <string name="note_unpin">Unpin from home screen</string>
     <string name="widget_pinned_title">Pinned</string>
     <string name="widget_pinned_empty">Pin a note from its menu to see it here</string>
     <string name="widget_pinned_description">Notes you pinned, with their first lines</string>
@@ -542,9 +531,7 @@
     <string name="widget_quote_description">A quote a day from a note of quote callouts</string>
     <string name="widget_quote_choose">Tap to choose a note of quotes</string>
     <string name="widget_quote_none">This note has no quote callouts. Tap to choose another.</string>
-    <string name="note_add_widget">Add as a widget of its own</string>
     <string name="note_add_widget_unsupported">This launcher cannot place widgets for an app. Add Daftar\'s Note widget from the home screen instead.</string>
-    <string name="note_read_aloud">Read aloud</string>
     <string name="note_stop_reading">Stop reading</string>
     <string name="read_aloud_no_persian">This phone has no Persian voice, so the Persian parts are skipped.</string>
     <plurals name="period_years_ago">
@@ -572,10 +559,8 @@
     <string name="read_aloud_now">Reading aloud</string>
     <string name="whats_new_title">New in %1$s</string>
     <string name="whats_new_ok">Got it</string>
-    <string name="note_share_pdf">Export as PDF</string>
     <string name="pdf_changed">Changed %1$s</string>
     <string name="pdf_exported">Exported %1$s</string>
-    <string name="note_sort_tasks">Sort tasks</string>
     <string name="note_tasks_sorted">Tasks sorted, done first</string>
     <string name="note_tasks_in_order">The tasks are already in order</string>
     <string name="note_sections_sorted">Headings sorted by name</string>
@@ -708,8 +693,6 @@
     <string name="tasks_view_today">Today</string>
     <string name="tasks_view_ready">Ready</string>
     <string name="tasks_view_waiting">Waiting</string>
-    <string name="tasks_ready_empty">Nothing is ready to do now.</string>
-    <string name="tasks_waiting_empty">Nothing is waiting on anyone.</string>
     <string name="tasks_waiting_someone">Someone</string>
     <string name="task_waiting_for">Waiting for</string>
     <string name="task_waiting_set">Set</string>
@@ -728,7 +711,6 @@
     <string name="board_column_waiting">Waiting</string>
     <string name="epics_title">Epics</string>
     <string name="epics_closed">Closed</string>
-    <string name="epics_empty">No epics here. An epic is a note whose front matter says type: epic.</string>
     <string name="epics_target">Target %1$s</string>
     <plurals name="epics_done">
         <item quantity="one">%1$d/%2$d done</item>
@@ -801,4 +783,109 @@
     <string name="command_app_settings">Open settings</string>
     <string name="command_app_about">About Daftar</string>
     <string name="command_help_github">Open Daftar on GitHub</string>
+    <string name="day_tomorrow">tomorrow</string>
+    <string name="empty_do_today">Nothing due today</string>
+    <string name="empty_do_today_line">Next: %1$s %2$s.</string>
+    <string name="empty_do_today_undated">No open task has a date.</string>
+    <string name="empty_upcoming">Nothing coming up</string>
+    <string name="empty_upcoming_line">No open task is due or scheduled in the next 7 days.</string>
+    <string name="empty_ready">All clear</string>
+    <string name="empty_ready_line">No task can be started today.</string>
+    <string name="empty_ready_next">The next starts %1$s.</string>
+    <string name="empty_waiting">Nothing waiting</string>
+    <string name="empty_waiting_line">Mark a task [%1$s], or add [waiting:: Name] to it, to keep track of what others owe you.</string>
+    <string name="empty_waiting_no_status">Add [waiting:: Name] to a task to keep track of what others owe you.</string>
+    <string name="empty_epics">No epics</string>
+    <string name="empty_epics_line">An epic is a note whose front matter has type: epic; its tasks name it, sit under a heading that links to it, or are in it.</string>
+    <string name="empty_search">No results for “%1$s”</string>
+    <string name="empty_search_line">No note says these words.</string>
+    <string name="empty_not_synced">Not synced yet</string>
+    <string name="empty_not_synced_line">Pull down to sync, or wait for the first sync to finish.</string>
+    <string name="empty_action_new_task">New task</string>
+    <string name="empty_action_show_upcoming">Show upcoming</string>
+    <string name="empty_action_new_epic_note">New epic note</string>
+    <string name="empty_action_new_note_named">New note “%1$s”</string>
+    <plurals name="header_overdue">
+        <item quantity="one">%1$d overdue</item>
+        <item quantity="other">%1$d overdue</item>
+    </plurals>
+    <plurals name="header_due">
+        <item quantity="one">%1$d due</item>
+        <item quantity="other">%1$d due</item>
+    </plurals>
+    <string name="header_free">free %1$s</string>
+    <plurals name="header_open">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
+    <plurals name="header_closed">
+        <item quantity="one">%1$d closed</item>
+        <item quantity="other">%1$d closed</item>
+    </plurals>
+    <plurals name="header_closed_14_days">
+        <item quantity="one">%1$d closed in 14 days</item>
+        <item quantity="other">%1$d closed in 14 days</item>
+    </plurals>
+    <string name="header_in_note">in %1$s</string>
+    <string name="nav_notes">Notes</string>
+    <string name="upcoming_title">Upcoming</string>
+    <string name="upcoming_tomorrow">Tomorrow</string>
+    <string name="fab_create">Create</string>
+    <string name="fab_capture">Capture</string>
+    <string name="fab_new_task">New task</string>
+    <string name="fab_new_note">New note</string>
+    <string name="fab_todays_note">Today\'s note</string>
+    <string name="fab_this_weeks_note">This week\'s note</string>
+    <string name="fab_this_months_note">This month\'s note</string>
+    <string name="fab_this_quarters_note">This quarter\'s note</string>
+    <string name="fab_this_years_note">This year\'s note</string>
+    <string name="new_note_name">Name</string>
+    <string name="new_note_template">Template: %1$s</string>
+    <string name="note_menu_write">Write</string>
+    <string name="note_menu_note">Note</string>
+    <string name="note_menu_share">Share</string>
+    <string name="note_menu_home_screen">Home screen</string>
+    <string name="place_not_built">%1$s is not in Daftar for Android yet.</string>
+    <string name="place_unknown">No place is called “%1$s”.</string>
+    <string name="place_inbox">Inbox</string>
+    <string name="place_job_search">Job Search</string>
+    <string name="place_review">Review</string>
+    <string name="place_weekly_review">Weekly Review</string>
+    <string name="place_review_cards">Review Cards</string>
+    <string name="place_updates">Updates</string>
+    <plurals name="empty_ready_waiting">
+        <item quantity="one">%1$d waits on someone.</item>
+        <item quantity="other">%1$d wait on someone.</item>
+    </plurals>
+    <plurals name="header_meetings">
+        <item quantity="one">%1$d meeting</item>
+        <item quantity="other">%1$d meetings</item>
+    </plurals>
+    <plurals name="header_tasks_in_7_days">
+        <item quantity="one">%1$d task in 7 days</item>
+        <item quantity="other">%1$d tasks in 7 days</item>
+    </plurals>
+    <plurals name="header_tasks_to_do_now">
+        <item quantity="one">%1$d task to do now</item>
+        <item quantity="other">%1$d tasks to do now</item>
+    </plurals>
+    <plurals name="header_in_notes">
+        <item quantity="one">in %1$d note</item>
+        <item quantity="other">in %1$d notes</item>
+    </plurals>
+    <plurals name="header_tasks_waiting">
+        <item quantity="one">%1$d task waiting</item>
+        <item quantity="other">%1$d tasks waiting</item>
+    </plurals>
+    <plurals name="header_on_people">
+        <item quantity="one">on %1$d person</item>
+        <item quantity="other">on %1$d people</item>
+    </plurals>
+    <string name="fab_expanded">expanded</string>
+    <string name="fab_collapsed">collapsed</string>
+    <plurals name="tab_badge">
+        <item quantity="one">%1$s, %2$d task due</item>
+        <item quantity="other">%1$s, %2$d tasks due</item>
+    </plurals>
+    <string name="search_no_match">Nothing matched.</string>
 </resources>

@@ -34,6 +34,7 @@ import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.work.TaskWorkController
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.WorkItems
 import me.parham1995.notes.ui.UiText
 import java.time.LocalDate
 import javax.inject.Inject
@@ -115,6 +116,10 @@ data class TasksUiState(
     /** The task whose form is open, and whether it opened on Blocked by. */
     val form: TaskForm? = null,
     val formBlocking: Boolean = false,
+    /** The earliest day after today an open task not on hold starts or is scheduled on, for an empty Ready. */
+    val nextStart: LocalDate? = null,
+    /** The next open task with a day after today, and that day, for an empty Today. */
+    val nextDated: Pair<String, LocalDate>? = null,
 ) {
     val overdue: Int get() = groups.firstOrNull { it.bucket == TaskBucket.OVERDUE }?.rows?.size ?: 0
 }
@@ -149,6 +154,14 @@ class TasksViewModel
 
         fun show(chosen: TaskView) {
             savedState[KEY_VIEW] = chosen.name
+        }
+
+        init {
+            // A link to a view (`daftar://open?path=ready`) names it in the route.
+            savedState
+                .get<String>(KEY_ROUTE_VIEW)
+                ?.let { asked -> TaskView.entries.firstOrNull { it.name.equals(asked, ignoreCase = true) } }
+                ?.let(::show)
         }
 
         /** The task whose form is open, by where it is, and whether it opened on Blocked by. */
@@ -323,6 +336,8 @@ class TasksViewModel
                         marks = shown.mapNotNull { row -> vault?.marks(row.id)?.let { row.id to it } }.toMap(),
                         form = open?.let { vault?.form(it.first) },
                         formBlocking = open?.second == true,
+                        nextStart = vault?.items?.nextStart(LocalDate.now()),
+                        nextDated = vault?.items?.let { nextDated(it, LocalDate.now()) },
                     )
                 }
             }
@@ -339,8 +354,25 @@ class TasksViewModel
             const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
             const val KEY_FILE = "tasks_file"
             const val KEY_VIEW = "tasks_view"
+
+            /** `TasksRoute.view`, as the navigation hands it over. */
+            const val KEY_ROUTE_VIEW = "view"
         }
     }
+
+/** The open task with the earliest day after [today] (its `📅`, else its `⏳`), and that day. */
+internal fun nextDated(
+    items: WorkItems,
+    today: LocalDate,
+): Pair<String, LocalDate>? =
+    items.tasks.indices
+        .filter(items::isOpen)
+        .mapNotNull { i ->
+            WorkItems.dayOf(items.tasks[i])?.takeIf { it.isAfter(today) }?.let {
+                items.tasks[i].text to
+                    it
+            }
+        }.minByOrNull { it.second }
 
 /** The Ready and the Waiting lists as the tasks screen shows them. */
 internal data class WorkLists(

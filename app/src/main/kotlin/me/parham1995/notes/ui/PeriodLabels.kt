@@ -29,3 +29,14 @@ fun Period.missingMessage(): Int =
         Period.QUARTER -> R.string.quarter_missing
         Period.YEAR -> R.string.year_missing
     }
+
+/** The current period's note as a creation menu names it: the noun alone, `Today's note`. */
+@StringRes
+fun Period.noteNoun(): Int =
+    when (this) {
+        Period.DAY -> R.string.fab_todays_note
+        Period.WEEK -> R.string.fab_this_weeks_note
+        Period.MONTH -> R.string.fab_this_months_note
+        Period.QUARTER -> R.string.fab_this_quarters_note
+        Period.YEAR -> R.string.fab_this_years_note
+    }

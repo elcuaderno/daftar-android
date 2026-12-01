@@ -50,7 +50,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +63,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.toClipEntry
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -81,10 +79,12 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.WorkTaskRow
+import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
@@ -93,6 +93,7 @@ import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.WaitingForDialog
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.Accents
 import me.parham1995.notes.ui.theme.wash
@@ -143,22 +144,9 @@ fun BoardScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.board_title))
-                        if (state.open > 0) {
-                            Text(
-                                text = pluralStringResource(R.plurals.tasks_open_count, state.open, state.open),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
+            PageTopBar(
+                title = stringResource(R.string.board_title),
+                summary = if (state.loading) null else summaryOf(state.summary()),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -804,3 +792,12 @@ private const val COUNT_ALPHA = 0.18f
 private const val CHIP_ALPHA = 0.14f
 private val FILTER_LABEL_WIDTH = 120.dp
 private val FILTER_MENU_WIDTH = 220.dp
+
+/** What the board's header says it holds (`redesign.md`, section 12.3). */
+internal fun BoardUiState.summary(): PageHeader.Page =
+    PageHeader.Page.Board(
+        open = open,
+        closed = (columns.sumOf { it.tasks.size } - open).coerceAtLeast(0),
+        allClosed = allClosed,
+        note = selectedPath?.let { path -> sources.firstOrNull { it.path == path }?.name },
+    )

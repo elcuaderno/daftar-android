@@ -6,9 +6,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import me.parham1995.notes.data.Destination
 import me.parham1995.notes.data.Destinations
+import me.parham1995.notes.data.TaskBucket
+import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.obsidian.ObsidianUri
 import me.parham1995.notes.obsidian.Period
@@ -40,6 +43,19 @@ class JumpViewModel
                 .dailyPeriod()
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), Period.DAY)
 
+        /**
+         * The Today count of the Home tab's badge (`redesign.md` in
+         * notes-linux's `docs/specs/`, section 3.2): the open tasks of the
+         * vault being read that are overdue or due today.
+         */
+        val todayCount: StateFlow<Int> =
+            repository
+                .openTasks()
+                .map { rows ->
+                    val today = LocalDate.now()
+                    rows.count { TaskBuckets.of(it.actionableOn, today) in DUE }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), 0)
+
         /** Today's daily note in the vault being read, or where it would be. */
         suspend fun today(): Destination = destinations.dailyNote(LocalDate.now())
 
@@ -69,5 +85,6 @@ class JumpViewModel
 
         private companion object {
             const val STOP_AFTER_MS = 5_000L
+            val DUE = setOf(TaskBucket.OVERDUE, TaskBucket.TODAY)
         }
     }

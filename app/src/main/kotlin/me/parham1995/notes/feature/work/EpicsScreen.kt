@@ -21,8 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.DropdownMenu
@@ -38,12 +40,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,12 +64,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import me.parham1995.notes.R
+import me.parham1995.notes.feature.create.CreationViewModel
+import me.parham1995.notes.feature.create.NewNoteSheet
+import me.parham1995.notes.markdown.EmptyAction
+import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.markdown.EpicBoard
 import me.parham1995.notes.markdown.EpicCard
 import me.parham1995.notes.markdown.EpicColumn
+import me.parham1995.notes.markdown.PageHeader
+import me.parham1995.notes.ui.EmptyStateView
+import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.image.rememberVaultImage
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.Accents
 import me.parham1995.notes.ui.theme.wash
@@ -85,22 +95,50 @@ import java.time.LocalDate
 fun EpicsScreen(
     onBack: () -> Unit,
     onOpenNote: (Long) -> Unit,
+    /** A note just made from the empty state's New epic note, to open in the editor. */
+    onOpenNew: (Long) -> Unit = onOpenNote,
     viewModel: EpicsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val creation: CreationViewModel = hiltViewModel()
+    var naming by rememberSaveable { mutableStateOf(false) }
+    if (naming) {
+        NewNoteSheet(
+            folder = "",
+            templateOf = { null },
+            onDismiss = { naming = false },
+            onCreate = { name ->
+                naming = false
+                creation.createNote("", name, EmptyStates.epicNoteText(state.statuses), onOpenNew)
+            },
+        )
+    }
     val snackbar = remember { SnackbarHostState() }
-    val message = state.message?.text()
+    val creating by creation.state.collectAsStateWithLifecycle()
+    val message = (state.message ?: creating.message)?.text()
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it)
             viewModel.dismissMessage()
+            creation.dismissMessage()
         }
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.epics_title)) },
+            PageTopBar(
+                title = stringResource(R.string.epics_title),
+                summary =
+                    if (state.loading) {
+                        null
+                    } else {
+                        summaryOf(
+                            PageHeader.Page.Epics(
+                                open = state.board.columns.sumOf { it.cards.size },
+                                closed = state.board.closed.sumOf { it.cards.size },
+                            ),
+                        )
+                    },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -125,11 +163,13 @@ fun EpicsScreen(
     ) { padding ->
         if (state.loading) return@Scaffold
         if (state.noteIds.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.epics_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyStateView(
+                    EmptyStates.epics(writable = state.canWrite),
+                    onAction = { if (it == EmptyAction.NewEpicNote) naming = true },
                 )
             }
             return@Scaffold

@@ -37,7 +37,6 @@
     <string name="note_no_headings">سرتیتری ندارد</string>
     <string name="note_find">جستجو در یادداشت</string>
     <string name="note_history">تاریخچه</string>
-    <string name="note_edit">ویرایش</string>
     <string name="editor_done">تمام</string>
     <string name="editor_file_changed">این یادداشت وقتی اینجا باز بود تغییر کرد. چیزی نوشته نشد.</string>
     <string name="editor_reload">بارگیری دوباره</string>
@@ -106,8 +105,6 @@
     <string name="search_hint">جستجو در دفتر</string>
     <string name="tasks_title">کارها</string>
     <string name="tasks_all_files">همهٔ فایل‌ها</string>
-    <string name="tasks_empty">چیزی باز نیست</string>
-    <string name="tasks_empty_in">در %1$s کار بازی نیست</string>
     <string name="pdf_unreadable">این PDF اینجا خوانده نشد</string>
     <string name="pdf_page">صفحهٔ %1$d</string>
     <string name="image_unavailable">تصویر در دسترس نیست - %1$s</string>
@@ -166,10 +163,6 @@
     <string name="ssh_replace_question">کلید %1$s جایگزین شود؟</string>
     <string name="ssh_unused">کلیدهای بلااستفاده</string>
     <string name="ssh_delete">حذف %1$s</string>
-    <plurals name="tasks_open_count">
-        <item quantity="one">%1$d باز</item>
-        <item quantity="other">%1$d باز</item>
-    </plurals>
     <string name="diagram_failed">نمودار رسم نشد: %1$s</string>
     <string name="settings_stylus">دنبال کردن قلم هنگام خواندن</string>
     <string name="settings_stylus_note">جایی که S Pen بالای صفحه است را نشان می‌دهد تا جای خواندن گم نشود. بدون قلم چیزی کشیده نمی‌شود.</string>
@@ -209,9 +202,7 @@
     <string name="note_no_mentions">چیزی به اینجا پیوند ندارد، و چیزی هم نامش را نبرده.</string>
     <string name="note_folder_empty">این پوشه جز یادداشت خودش چیزی ندارد.</string>
     <string name="browse_syncing">همگام‌سازی %1$d از %2$d</string>
-    <string name="browse_empty">هنوز چیزی نیست. برای همگام‌سازی به پایین بکشید.</string>
     <string name="graph_no_links">نه چیزی به این یادداشت پیوند دارد، نه خودش به جایی.</string>
-    <string name="search_no_match">چیزی پیدا نشد.</string>
     <string name="attachment_open_with">باز کردن با برنامه دیگر</string>
     <string name="journal_empty">هنوز چیزی ثبت نشده.</string>
     <string name="crash_share_title">هم‌رسانی خطا</string>
@@ -510,8 +501,6 @@
     <string name="period_no_previous">یادداشت قبلی‌ای نیست</string>
     <string name="period_no_next">یادداشت بعدی‌ای نیست</string>
     <string name="note_more">بیشتر</string>
-    <string name="note_pin">سنجاق به صفحهٔ اصلی</string>
-    <string name="note_unpin">برداشتن از صفحهٔ اصلی</string>
     <string name="widget_pinned_title">سنجاق‌شده‌ها</string>
     <string name="widget_pinned_empty">یادداشتی را از منوی خودش سنجاق کنید تا اینجا بیاید</string>
     <string name="widget_pinned_description">یادداشت‌هایی که سنجاق کرده‌اید، با چند خط اولشان</string>
@@ -541,9 +530,7 @@
     <string name="widget_quote_description">هر روز یک نقل‌قول از یادداشتی از کال‌اوت‌های نقل‌قول</string>
     <string name="widget_quote_choose">برای انتخاب یادداشت نقل‌قول‌ها ضربه بزنید</string>
     <string name="widget_quote_none">این یادداشت کال‌اوت نقل‌قول ندارد. برای انتخاب یادداشت دیگر ضربه بزنید.</string>
-    <string name="note_add_widget">افزودن به‌صورت ویجت جدا</string>
     <string name="note_add_widget_unsupported">این لانچر نمی‌تواند برای برنامه‌ها ویجت بگذارد. ویجت یادداشتِ دفتر را از صفحه اصلی اضافه کنید.</string>
-    <string name="note_read_aloud">خواندن با صدا</string>
     <string name="note_stop_reading">توقف خواندن</string>
     <string name="read_aloud_no_persian">این گوشی صدای فارسی ندارد، پس بخش‌های فارسی خوانده نمی‌شوند.</string>
     <plurals name="period_years_ago">
@@ -571,10 +558,8 @@
     <string name="read_aloud_now">در حال خواندن</string>
     <string name="whats_new_title">تازه‌های %1$s</string>
     <string name="whats_new_ok">فهمیدم</string>
-    <string name="note_share_pdf">خروجی PDF</string>
     <string name="pdf_changed">تغییر در %1$s</string>
     <string name="pdf_exported">خروجی در %1$s</string>
-    <string name="note_sort_tasks">مرتب‌سازی کارها</string>
     <string name="note_tasks_sorted">کارها مرتب شد، انجام‌شده‌ها اول</string>
     <string name="note_tasks_in_order">کارها از قبل مرتب‌اند</string>
     <string name="note_sections_sorted">سرفصل‌ها بر اساس نام مرتب شد</string>
@@ -706,8 +691,6 @@
     <string name="tasks_view_today">امروز</string>
     <string name="tasks_view_ready">آماده</string>
     <string name="tasks_view_waiting">در انتظار</string>
-    <string name="tasks_ready_empty">هیچ کاری همین حالا آماده نیست.</string>
-    <string name="tasks_waiting_empty">هیچ کاری منتظر کسی نیست.</string>
     <string name="tasks_waiting_someone">کسی</string>
     <string name="task_waiting_for">منتظر</string>
     <string name="task_waiting_set">ثبت</string>
@@ -726,7 +709,6 @@
     <string name="board_column_waiting">در انتظار</string>
     <string name="epics_title">اپیک‌ها</string>
     <string name="epics_closed">بسته</string>
-    <string name="epics_empty">اپیکی اینجا نیست. اپیک یادداشتی است که در سرآغازش type: epic آمده.</string>
     <string name="epics_target">هدف %1$s</string>
     <plurals name="epics_done">
         <item quantity="one">%1$d از %2$d انجام شده</item>
@@ -799,4 +781,109 @@
     <string name="command_app_settings">باز کردن تنظیمات</string>
     <string name="command_app_about">درباره دفتر</string>
     <string name="command_help_github">باز کردن دفتر در گیت‌هاب</string>
+    <string name="day_tomorrow">فردا</string>
+    <string name="empty_do_today">امروز کاری سررسید نیست</string>
+    <string name="empty_do_today_line">بعدی: %1$s، %2$s.</string>
+    <string name="empty_do_today_undated">هیچ کار بازی تاریخ ندارد.</string>
+    <string name="empty_upcoming">چیزی در پیش نیست</string>
+    <string name="empty_upcoming_line">در ۷ روز آینده هیچ کار بازی سررسید یا برنامه ندارد.</string>
+    <string name="empty_ready">همه‌چیز آرام است</string>
+    <string name="empty_ready_line">امروز هیچ کاری را نمی‌توان شروع کرد.</string>
+    <string name="empty_ready_next">بعدی %1$s شروع می‌شود.</string>
+    <string name="empty_waiting">چیزی در انتظار نیست</string>
+    <string name="empty_waiting_line">برای پیگیری آنچه دیگران به شما بدهکارند، کاری را با [%1$s] علامت بزنید یا [waiting:: Name] را به آن بیفزایید.</string>
+    <string name="empty_waiting_no_status">برای پیگیری آنچه دیگران به شما بدهکارند، [waiting:: Name] را به کاری بیفزایید.</string>
+    <string name="empty_epics">اپیکی نیست</string>
+    <string name="empty_epics_line">اپیک یادداشتی است که سرآیند آن type: epic دارد؛ کارهایش نام آن را می‌برند، زیر سرفصلی هستند که به آن پیوند دارد، یا در خود آن‌اند.</string>
+    <string name="empty_search">نتیجه‌ای برای «%1$s» نیست</string>
+    <string name="empty_search_line">هیچ یادداشتی این واژه‌ها را ندارد.</string>
+    <string name="empty_not_synced">هنوز همگام نشده</string>
+    <string name="empty_not_synced_line">برای همگام‌سازی به پایین بکشید، یا منتظر بمانید تا نخستین همگام‌سازی تمام شود.</string>
+    <string name="empty_action_new_task">کار تازه</string>
+    <string name="empty_action_show_upcoming">نمایش پیش رو</string>
+    <string name="empty_action_new_epic_note">یادداشت اپیک تازه</string>
+    <string name="empty_action_new_note_named">یادداشت تازه «%1$s»</string>
+    <plurals name="header_overdue">
+        <item quantity="one">%1$d عقب‌افتاده</item>
+        <item quantity="other">%1$d عقب‌افتاده</item>
+    </plurals>
+    <plurals name="header_due">
+        <item quantity="one">%1$d سررسید</item>
+        <item quantity="other">%1$d سررسید</item>
+    </plurals>
+    <string name="header_free">وقت آزاد %1$s</string>
+    <plurals name="header_open">
+        <item quantity="one">%1$d باز</item>
+        <item quantity="other">%1$d باز</item>
+    </plurals>
+    <plurals name="header_closed">
+        <item quantity="one">%1$d بسته</item>
+        <item quantity="other">%1$d بسته</item>
+    </plurals>
+    <plurals name="header_closed_14_days">
+        <item quantity="one">%1$d بسته در ۱۴ روز</item>
+        <item quantity="other">%1$d بسته در ۱۴ روز</item>
+    </plurals>
+    <string name="header_in_note">در %1$s</string>
+    <string name="nav_notes">یادداشت‌ها</string>
+    <string name="upcoming_title">پیش رو</string>
+    <string name="upcoming_tomorrow">فردا</string>
+    <string name="fab_create">ساختن</string>
+    <string name="fab_capture">ثبت سریع</string>
+    <string name="fab_new_task">کار تازه</string>
+    <string name="fab_new_note">یادداشت تازه</string>
+    <string name="fab_todays_note">یادداشت امروز</string>
+    <string name="fab_this_weeks_note">یادداشت این هفته</string>
+    <string name="fab_this_months_note">یادداشت این ماه</string>
+    <string name="fab_this_quarters_note">یادداشت این فصل</string>
+    <string name="fab_this_years_note">یادداشت امسال</string>
+    <string name="new_note_name">نام</string>
+    <string name="new_note_template">الگو: %1$s</string>
+    <string name="note_menu_write">نوشتن</string>
+    <string name="note_menu_note">یادداشت</string>
+    <string name="note_menu_share">هم‌رسانی</string>
+    <string name="note_menu_home_screen">صفحه خانه</string>
+    <string name="place_not_built">%1$s هنوز در دفتر اندروید نیست.</string>
+    <string name="place_unknown">جایی به نام «%1$s» نیست.</string>
+    <string name="place_inbox">صندوق</string>
+    <string name="place_job_search">جست‌وجوی کار</string>
+    <string name="place_review">مرور</string>
+    <string name="place_weekly_review">مرور هفتگی</string>
+    <string name="place_review_cards">کارت‌های مرور</string>
+    <string name="place_updates">تازه‌ها</string>
+    <plurals name="empty_ready_waiting">
+        <item quantity="one">%1$d منتظر کسی است.</item>
+        <item quantity="other">%1$d منتظر کسی هستند.</item>
+    </plurals>
+    <plurals name="header_meetings">
+        <item quantity="one">%1$d جلسه</item>
+        <item quantity="other">%1$d جلسه</item>
+    </plurals>
+    <plurals name="header_tasks_in_7_days">
+        <item quantity="one">%1$d کار در ۷ روز</item>
+        <item quantity="other">%1$d کار در ۷ روز</item>
+    </plurals>
+    <plurals name="header_tasks_to_do_now">
+        <item quantity="one">%1$d کار برای اکنون</item>
+        <item quantity="other">%1$d کار برای اکنون</item>
+    </plurals>
+    <plurals name="header_in_notes">
+        <item quantity="one">در %1$d یادداشت</item>
+        <item quantity="other">در %1$d یادداشت</item>
+    </plurals>
+    <plurals name="header_tasks_waiting">
+        <item quantity="one">%1$d کار در انتظار</item>
+        <item quantity="other">%1$d کار در انتظار</item>
+    </plurals>
+    <plurals name="header_on_people">
+        <item quantity="one">بر %1$d نفر</item>
+        <item quantity="other">بر %1$d نفر</item>
+    </plurals>
+    <string name="fab_expanded">باز</string>
+    <string name="fab_collapsed">بسته</string>
+    <plurals name="tab_badge">
+        <item quantity="one">%1$s، %2$d کار سررسید</item>
+        <item quantity="other">%1$s، %2$d کار سررسید</item>
+    </plurals>
+    <string name="search_no_match">چیزی پیدا نشد.</string>
 </resources>

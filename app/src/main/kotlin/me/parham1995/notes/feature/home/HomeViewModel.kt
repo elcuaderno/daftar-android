@@ -7,11 +7,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -20,9 +22,11 @@ import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.VaultBookmarks
 import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.database.NoteEntity
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Bookmark
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -39,6 +43,8 @@ data class HomeUiState(
     val recent: List<NoteEntity> = emptyList(),
     val bookmarks: List<HomeBookmark> = emptyList(),
     val quote: Beautitab.Quote? = null,
+    /** The tasks of the next seven days, for the Upcoming card; null until counted. */
+    val upcoming: Int? = null,
 )
 
 /**
@@ -56,6 +62,7 @@ class HomeViewModel
     constructor(
         repository: VaultRepository,
         configs: ObsidianConfigStore,
+        work: WorkRepository,
         private val pictures: HomePictureStore,
         private val files: VaultFileSource,
     ) : ViewModel() {
@@ -76,7 +83,12 @@ class HomeViewModel
                     bookmarks = if (tab.showBookmarks) notes(bookmarks).take(RECENT) else emptyList(),
                     quote = tab.quotes.takeIf { tab.showQuote && it.isNotEmpty() }?.let { it[pick % it.size] },
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), HomeUiState())
+            }.let { base ->
+                combine(base, work.work(repository.activeVaultId)) { ui, vault ->
+                    ui.copy(upcoming = vault.items.upcoming(LocalDate.now()).sumOf { it.tasks.size })
+                }
+            }.flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), HomeUiState())
 
         /**
          * The picture: the one chosen in Settings, else the Beautitab

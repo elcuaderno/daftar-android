@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.home
 
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,12 +28,21 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,13 +68,21 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.feature.create.CreateActions
+import me.parham1995.notes.feature.create.CreationViewModel
+import me.parham1995.notes.feature.drawer.FileDrawerSheet
+import me.parham1995.notes.feature.drawer.FileDrawerViewModel
+import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Home
 import me.parham1995.notes.obsidian.PartOfDay
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.summaryOf
+import me.parham1995.notes.ui.text
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -74,22 +93,92 @@ import java.time.temporal.ChronoUnit
  * beside the list until a note is picked. It replaces Obsidian's Beautitab
  * new tab and follows its settings in the vault, as the Mac's home does.
  */
+
+/** Where the Home tab's own buttons go (`redesign.md` in notes-linux's `docs/specs/`, section 4.3). */
+class HomeActions(
+    val onOpenSettings: () -> Unit,
+    val onOpenUpcoming: () -> Unit,
+    val onOpenFolder: (String) -> Unit,
+    val onOpenEpics: () -> Unit,
+    val onToday: () -> Unit,
+    /** A note just made from the creation menu, to open in the editor. */
+    val onOpenNew: (Long) -> Unit,
+)
+
+/**
+ * The Home tab: the drawer button at the start of its bar and Settings'
+ * gear at the end, the page, and the creation menu at the bottom end.
+ */
 @Composable
 fun HomeScreen(
     onOpenNote: (id: Long, heading: String?) -> Unit,
     onSearch: (String) -> Unit,
+    actions: HomeActions,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picture by viewModel.picture.collectAsStateWithLifecycle()
     val now by rememberMinute()
-    HomePage(
-        state = state,
-        picture = picture,
-        now = now,
-        onOpenNote = onOpenNote,
-        onSearch = onSearch,
-    )
+    val scope = rememberCoroutineScope()
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val files: FileDrawerViewModel = hiltViewModel()
+    val drawerState by files.state.collectAsStateWithLifecycle()
+    val creation: CreationViewModel = hiltViewModel()
+    val creating by creation.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val said = creating.message?.text()
+    LaunchedEffect(said) {
+        said?.let {
+            snackbar.showSnackbar(it)
+            creation.dismissMessage()
+        }
+    }
+
+    fun closeThen(action: () -> Unit) {
+        scope.launch { drawer.close() }
+        action()
+    }
+    // Back shuts the drawer before it leaves Home.
+    BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        // An edge swipe is the system back gesture; once open, a swipe shuts it.
+        gesturesEnabled = drawer.isOpen,
+        drawerContent = {
+            FileDrawerSheet(
+                state = drawerState,
+                viewModel = files,
+                onOpenNote = { id -> closeThen { onOpenNote(id, null) } },
+                onOpenNoteInNewTab = { id -> closeThen { onOpenNote(id, null) } },
+                onBrowseFolder = { path -> closeThen { actions.onOpenFolder(path) } },
+                onOpenHeading = { id, heading -> closeThen { onOpenNote(id, heading) } },
+                onSearch = { query -> closeThen { onSearch(query) } },
+                onOpenEpics = { closeThen(actions.onOpenEpics) },
+            )
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            HomePage(
+                state = state,
+                picture = picture,
+                now = now,
+                onOpenNote = onOpenNote,
+                onSearch = onSearch,
+                onOpenDrawer = { scope.launch { drawer.open() } },
+                onOpenSettings = actions.onOpenSettings,
+                onOpenUpcoming = actions.onOpenUpcoming,
+            )
+            CreateActions(
+                state = creating,
+                viewModel = creation,
+                folder = "",
+                onToday = actions.onToday,
+                onOpenNew = actions.onOpenNew,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
+    }
 }
 
 /** The time, turned over at the top of each minute rather than polled. */
@@ -112,6 +201,11 @@ internal fun HomePage(
     onOpenNote: (id: Long, heading: String?) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** The drawer button at the start of the bar; null draws none. */
+    onOpenDrawer: (() -> Unit)? = null,
+    /** Settings' gear at the end of the bar; null draws none. */
+    onOpenSettings: (() -> Unit)? = null,
+    onOpenUpcoming: () -> Unit = {},
 ) {
     val settings = state.settings
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(HOME_TAG)) {
@@ -180,9 +274,70 @@ internal fun HomePage(
                     } else {
                         lists.forEach { NoteCard(it, Modifier.fillMaxWidth()) }
                     }
+                    state.upcoming?.let { UpcomingCard(it, onOpenUpcoming) }
                     state.quote?.let { QuoteCard(it) }
                 }
             }
+        }
+        if (onOpenDrawer != null || onOpenSettings != null) {
+            Row(
+                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                onOpenDrawer?.let {
+                    IconButton(onClick = it) {
+                        LucideGlyph(
+                            "panel-left",
+                            size = 22.dp,
+                            contentDescription = stringResource(R.string.drawer_title),
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                onOpenSettings?.let {
+                    IconButton(onClick = it) {
+                        LucideGlyph(
+                            "settings",
+                            size = 22.dp,
+                            contentDescription = stringResource(R.string.command_app_settings),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What the next seven days hold, one line; a tap opens Upcoming. */
+@Composable
+private fun UpcomingCard(
+    count: Int,
+    onOpen: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = CARD_ALPHA),
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag(UPCOMING_CARD_TAG),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LucideGlyph(name = "calendar-clock", size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.upcoming_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                summaryOf(PageHeader.Page.Upcoming(count)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
+            )
         }
     }
 }
@@ -435,3 +590,4 @@ private const val CARD_ALPHA = 0.82f
 internal const val HOME_TAG = "home"
 internal const val PICTURE_TAG = "home-picture"
 internal const val SEARCH_TAG = "home-search"
+internal const val UPCOMING_CARD_TAG = "home-upcoming"

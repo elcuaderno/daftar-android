@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,7 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,12 +66,17 @@ import me.parham1995.notes.data.WriteSettings
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.WorkTaskRow
+import me.parham1995.notes.markdown.EmptyAction
+import me.parham1995.notes.markdown.EmptyStates
+import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.LocalTaskStatuses
+import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
@@ -77,6 +85,7 @@ import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.AccentColors
 import me.parham1995.notes.ui.theme.Accents
@@ -99,6 +108,7 @@ fun TasksScreen(
     /** A note at a heading, for the timeline's tasks: the nearest place to the task's line. */
     onOpenHeading: (Long, String?) -> Unit = { id, _ -> onOpenNote(id) },
     onOpenEpics: () -> Unit = {},
+    onOpenUpcoming: () -> Unit = {},
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -165,7 +175,9 @@ fun TasksScreen(
         )
     }
 
+    val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             // Only where there is somewhere to put it. A task needs a file, and
@@ -178,38 +190,29 @@ fun TasksScreen(
             }
         },
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.tasks_title))
-                        if (state.total > 0) {
-                            Text(
-                                text = pluralStringResource(R.plurals.tasks_open_count, state.total, state.total),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        // Only when there is something to say. A counter that
-                        // reads zero most of the time is a counter nobody
-                        // reads the rest of the time.
-                        if (state.waiting > 0) {
-                            Text(
-                                text =
-                                    pluralStringResource(
-                                        R.plurals.tasks_waiting,
-                                        state.waiting,
-                                        state.waiting,
-                                    ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Accents.orange,
-                            )
-                        }
-                    }
-                },
+            PageTopBar(
+                title =
+                    stringResource(
+                        when (state.view) {
+                            TaskView.TODAY -> R.string.tasks_view_today
+                            TaskView.READY -> R.string.tasks_view_ready
+                            TaskView.WAITING -> R.string.tasks_view_waiting
+                        },
+                    ),
+                summary = if (state.loading) null else summaryOf(state.summary(today)),
+                scrollBehavior = bar,
                 actions = {
+                    // Only when there is something to say. A counter that
+                    // reads zero most of the time is a counter nobody reads
+                    // the rest of the time.
+                    if (state.waiting > 0) {
+                        Text(
+                            text = pluralStringResource(R.plurals.tasks_waiting, state.waiting, state.waiting),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Accents.orange,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
                     // Only worth the chrome once there is something to choose
                     // between. This vault keeps tasks in a file per context,
                     // so the file is the project.
@@ -259,10 +262,42 @@ fun TasksScreen(
                     onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
                     menu = menu,
                     onOpenBlocker = openBlocker,
+                    empty = {
+                        val writable = state.canWrite && state.sources.isNotEmpty()
+                        EmptyStateView(
+                            if (state.view == TaskView.READY) {
+                                EmptyStates.ready(
+                                    state.waitingOn.sumOf { it.rows.size },
+                                    state.nextStart,
+                                    LocalDate.now(),
+                                )
+                            } else {
+                                EmptyStates.waiting(state.statuses.onHold?.symbol, writable)
+                            },
+                            onAction = { action ->
+                                when (action) {
+                                    EmptyAction.ShowUpcoming -> onOpenUpcoming()
+                                    EmptyAction.NewTask -> adding = true
+                                    else -> Unit
+                                }
+                            },
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                TodayList(state, viewModel, today, menu, openBlocker, onOpenNote, onOpenHeading, ::remind, remindedKeys)
+                TodayList(
+                    state,
+                    viewModel,
+                    today,
+                    menu,
+                    openBlocker,
+                    onOpenNote,
+                    onOpenHeading,
+                    ::remind,
+                    remindedKeys,
+                    onOpenUpcoming,
+                )
             }
         }
     }
@@ -280,27 +315,19 @@ private fun ColumnScope.TodayList(
     onOpenHeading: (Long, String?) -> Unit,
     remind: (TaskRow, LocalDateTime) -> Unit,
     remindedKeys: Set<String>,
+    onOpenUpcoming: () -> Unit,
 ) {
     if (!state.loading && state.groups.isEmpty()) {
-        // It used to offer two explanations and not the right one: "either
-        // the vault is quiet or it has not synced yet", said to someone
-        // reading a fully synced document archive that simply has no tasks
-        // in it. Naming the vault is what makes the empty list make sense,
-        // and saying where the tasks actually are is what makes it useful.
+        // Saying where the tasks actually are is what makes an empty list in
+        // one vault useful: another vault's open tasks are offered under it.
         Column(
-            Modifier.fillMaxSize().padding(32.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text =
-                    if (state.vaultLabel.isBlank()) {
-                        stringResource(R.string.tasks_empty)
-                    } else {
-                        stringResource(R.string.tasks_empty_in, state.vaultLabel)
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            EmptyStateView(
+                EmptyStates.doToday(state.nextDated?.first, state.nextDated?.second, LocalDate.now()),
+                onAction = { if (it == EmptyAction.ShowUpcoming) onOpenUpcoming() },
             )
             state.elsewhere.forEach { other ->
                 TextButton(onClick = { viewModel.switchTo(other.id) }) {
@@ -410,6 +437,8 @@ internal fun WorkTaskList(
     menu: TaskMenuWork = TaskMenuWork(),
     onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
     loading: Boolean = false,
+    /** What the list says when it has no group: the place's empty state. */
+    empty: @Composable () -> Unit = {},
 ) {
     // Nothing is said until the lists are worked out: an empty list read
     // first in a large vault is not true for the seconds it is on screen.
@@ -418,13 +447,10 @@ internal fun WorkTaskList(
         return
     }
     if (groups.isEmpty()) {
-        Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(if (waiting) R.string.tasks_waiting_empty else R.string.tasks_ready_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Box(
+            modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center,
+        ) { empty() }
         return
     }
     var moving by remember { mutableStateOf<TaskRow?>(null) }
@@ -796,3 +822,33 @@ private val FILTER_MENU_WIDTH = 220.dp
 
 /** Widens the checkbox to something a thumb can hit without opening the note. */
 private val CHECKBOX_TAP = 6.dp
+
+/** What the header says the view on screen holds (`redesign.md`, section 12.3). */
+private fun TasksUiState.summary(calendar: TodayCalendar): PageHeader.Page =
+    when (view) {
+        TaskView.TODAY -> {
+            val counts = TodayCounts.of(groups, statuses)
+            PageHeader.Page.Today(
+                date = LocalDate.now(),
+                meetings = calendar.today?.meetings?.size ?: 0,
+                overdue = counts.overdue,
+                due = counts.due,
+                free = calendar.today?.free?.takeIf { it != FREE_NONE },
+            )
+        }
+        TaskView.READY ->
+            PageHeader.Page.Ready(
+                ready.sumOf {
+                    it.rows.size
+                },
+                ready.mapNotNull { it.rows.firstOrNull()?.notePath }.distinct().size,
+            )
+        TaskView.WAITING ->
+            PageHeader.Page.Waiting(
+                waitingOn.sumOf { it.rows.size },
+                waitingOn.count { it.title != null },
+            )
+    }
+
+/** The calendar's word for a day with no free time left. */
+private const val FREE_NONE = "none"

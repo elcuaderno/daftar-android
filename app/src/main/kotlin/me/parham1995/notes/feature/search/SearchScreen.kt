@@ -27,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,8 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
+import me.parham1995.notes.feature.create.CreationViewModel
+import me.parham1995.notes.feature.create.NewNoteSheet
 import me.parham1995.notes.icons.IconSpec
+import me.parham1995.notes.markdown.EmptyAction
+import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.icon.VaultIcon
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.noteTitleKey
@@ -57,9 +65,26 @@ fun SearchScreen(
     onOpenNote: (Long) -> Unit,
     onOpenNoteInNewTab: (Long) -> Unit,
     initialQuery: String = "",
+    /** A note just made from the empty state's New note, to open in the editor. */
+    onOpenNew: (Long) -> Unit = onOpenNote,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val creation: CreationViewModel = hiltViewModel()
+    val creating by creation.state.collectAsStateWithLifecycle()
+    var naming by rememberSaveable { mutableStateOf<String?>(null) }
+    naming?.let { name ->
+        NewNoteSheet(
+            folder = "",
+            initialName = name,
+            templateOf = creation::templateOf,
+            onDismiss = { naming = null },
+            onCreate = { typed ->
+                naming = null
+                creation.createNote("", typed, "", onOpenNew)
+            },
+        )
+    }
     LaunchedEffect(initialQuery) { viewModel.start(initialQuery) }
 
     Column(Modifier.fillMaxSize()) {
@@ -172,11 +197,10 @@ fun SearchScreen(
 
             if (state.query.isNotBlank() && !state.searching && state.quick.isEmpty() && state.hits.isEmpty()) {
                 item {
-                    Text(
-                        stringResource(R.string.search_no_match),
-                        Modifier.fillMaxWidth().padding(32.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // The phone has no search by meaning: the action is a note of that name.
+                    EmptyStateView(
+                        EmptyStates.search(state.query, meaning = false, writable = creating.canWrite),
+                        onAction = { action -> if (action is EmptyAction.NewNote) naming = action.name },
                     )
                 }
             }

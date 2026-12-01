@@ -52,6 +52,7 @@ import me.parham1995.notes.feature.board.BoardScreen
 import me.parham1995.notes.feature.browser.BrowserScreen
 import me.parham1995.notes.feature.calendar.CalendarScreen
 import me.parham1995.notes.feature.graph.GraphScreen
+import me.parham1995.notes.feature.home.HomeActions
 import me.parham1995.notes.feature.home.HomeScreen
 import me.parham1995.notes.feature.note.NoteScreen
 import me.parham1995.notes.feature.search.SearchScreen
@@ -62,8 +63,12 @@ import me.parham1995.notes.feature.sync.SyncScreen
 import me.parham1995.notes.feature.tags.TagsScreen
 import me.parham1995.notes.feature.tags.TagsViewModel
 import me.parham1995.notes.feature.tasks.TasksScreen
+import me.parham1995.notes.feature.tasks.UpcomingScreen
 import me.parham1995.notes.feature.work.EpicsScreen
 import me.parham1995.notes.obsidian.Period
+import me.parham1995.notes.obsidian.Place
+import me.parham1995.notes.obsidian.PlaceLink
+import me.parham1995.notes.obsidian.Places
 import me.parham1995.notes.ui.FullScreen
 import me.parham1995.notes.ui.LocalFullScreen
 import me.parham1995.notes.ui.LocalNavAnimatedVisibilityScope
@@ -96,8 +101,15 @@ data class BrowseRoute(
 @Serializable
 object HomeRoute
 
+/** The Tasks tab, on [view] when a link names one (`today`, `ready`, `waiting`); empty keeps the last. */
 @Serializable
-object TasksRoute
+data class TasksRoute(
+    val view: String = "",
+)
+
+/** The next seven days (`redesign.md` in notes-linux's `docs/specs/`, section 5), pushed above what opened it. */
+@Serializable
+object UpcomingRoute
 
 /** The tasks as a board, pushed over the Tasks tab the way Tags is over Browse. */
 @Serializable
@@ -164,7 +176,8 @@ private fun NavController.openNote(
     newTab: Boolean = false,
     fresh: Boolean = false,
     heading: String? = null,
-) = navigate(NoteRoute(id, newTab, fresh, heading)) {
+    edit: Boolean = false,
+) = navigate(NoteRoute(id, newTab, fresh, heading, edit)) {
     popUpTo<NoteRoute> { inclusive = true }
     launchSingleTop = true
 }
@@ -227,6 +240,8 @@ data class NoteRoute(
     val fresh: Boolean = false,
     /** A heading to land on, for a bookmark that names one. */
     val heading: String? = null,
+    /** Straight into the editor: a note just made from the creation menu. */
+    val edit: Boolean = false,
 )
 
 private data class Tab(
@@ -294,19 +309,21 @@ fun NotesNavHost(
     // value it was first composed with.
     val inTwoPanes = rememberUpdatedState(twoPane)
     var paneHeading by remember { mutableStateOf<String?>(null) }
+    var paneEdit by remember { mutableStateOf(false) }
     // The home page in the pane beside the list, over the tab that is open:
     // until the next note is opened, which closes it again.
     var paneHome by rememberSaveable { mutableStateOf(false) }
     // The list beside the note put away, for the note to have the width.
     var listHidden by rememberSaveable { mutableStateOf(false) }
     val open =
-        Opening { id, newTab, fresh, heading ->
+        Opening { id, newTab, fresh, heading, edit ->
             if (twoPane) {
                 paneHome = false
                 paneHeading = heading
+                paneEdit = edit
                 resume.openInPane(id, inNewTab = newTab, fresh = fresh)
             } else {
-                navController.openNote(id, newTab = newTab, fresh = fresh, heading = heading)
+                navController.openNote(id, newTab = newTab, fresh = fresh, heading = heading, edit = edit)
             }
         }
 
@@ -341,6 +358,14 @@ fun NotesNavHost(
     // the person back to wherever they were sent half an hour ago.
     val requested by openScreen.collectAsStateWithLifecycle()
     LaunchedEffect(requested) {
+        val asked = requested
+        if (asked != null && asked.startsWith(PLACE_PREFIX)) {
+            resumed = true
+            val message = openPlace(navController, asked.removePrefix(PLACE_PREFIX), resources)
+            message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            (openScreen as? MutableStateFlow)?.value = null
+            return@LaunchedEffect
+        }
         if (requested == SCREEN_TODAY) {
             resumed = true
             openToday()
@@ -349,9 +374,8 @@ fun NotesNavHost(
         }
         val destination =
             when (requested) {
-                "tasks" -> TasksRoute
+                "tasks" -> TasksRoute()
                 "calendar" -> CalendarRoute
-                SCREEN_EPICS -> EpicsRoute
                 "search" -> SearchRoute()
                 else -> null
             }
@@ -423,14 +447,17 @@ fun NotesNavHost(
         resume.activeNote()?.let { open.note(it) }
     }
 
+    // The five tabs of `redesign.md` (notes-linux's `docs/specs/`, section
+    // 4.3), in its order; Settings is the gear on Home's bar.
     val tabs =
         listOf(
-            Tab(BrowseRoute(), R.string.nav_browse, "folder-tree"),
-            Tab(TasksRoute, R.string.tasks_title, "list-todo"),
+            Tab(HomeRoute, R.string.home_title, "house"),
+            Tab(TasksRoute(), R.string.tasks_title, "list-todo"),
+            Tab(BrowseRoute(), R.string.nav_notes, "folder-tree"),
             Tab(CalendarRoute, R.string.calendar_title, "calendar-days"),
             Tab(SearchRoute(), R.string.nav_search, "search"),
-            Tab(SettingsRoute, R.string.settings_title, "settings"),
         )
+    val todayCount by jumps.todayCount.collectAsStateWithLifecycle()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
@@ -450,11 +477,14 @@ fun NotesNavHost(
         remember(backStackEntry, twoPane) {
             if (backStackEntry == null) return@remember null
             val start = navController.graph.findStartDestination()
-            // The home page is no tab's: nothing is lit on it, unless the list
-            // pane is showing the browser in its place.
+            // Beside a note the list pane shows the browser in Home's place,
+            // so Notes is lit there.
             val startTab =
-                tabs.firstOrNull { start.hasRoute(it.route::class) }
-                    ?: tabs.first().takeIf { !start.hasRoute(HomeRoute::class) || twoPane }
+                if (twoPane && start.hasRoute(HomeRoute::class)) {
+                    tabs.first { it.route is BrowseRoute }
+                } else {
+                    tabs.firstOrNull { start.hasRoute(it.route::class) }
+                }
             tabInUse(
                 tabs = tabs,
                 start = startTab,
@@ -472,8 +502,12 @@ fun NotesNavHost(
                         label = stringResource(tab.label),
                         icon = tab.icon,
                         selected = tab == inUse,
+                        badge = if (tab.route == HomeRoute) todayCount else 0,
                         onClick = {
-                            if (tab == inUse) {
+                            if (tab.route == HomeRoute && twoPane) {
+                                // Beside the list, Home is the pane with no note.
+                                paneHome = true
+                            } else if (tab == inUse) {
                                 // Already here: back to the tab's own root, the
                                 // way every other app's bar answers a second tap.
                                 navController.popBackStack(tab.route::class, inclusive = false)
@@ -508,7 +542,7 @@ fun NotesNavHost(
                                         when (start) {
                                             StartScreen.HOME -> HomeRoute
                                             StartScreen.BROWSE -> BrowseRoute()
-                                            StartScreen.TASKS -> TasksRoute
+                                            StartScreen.TASKS -> TasksRoute()
                                             StartScreen.SEARCH -> SearchRoute()
                                         },
                                 ) {
@@ -516,6 +550,7 @@ fun NotesNavHost(
                                         navController,
                                         open,
                                         dailyPeriod,
+                                        paneEdit = { paneEdit },
                                         twoPane = { inTwoPanes.value },
                                         goHome = {
                                             if (inTwoPanes.value) {
@@ -551,12 +586,22 @@ fun NotesNavHost(
                                 HomeScreen(
                                     onOpenNote = { id, heading -> open.note(id, fresh = true, heading = heading) },
                                     onSearch = { inList { navController.search(it) } },
+                                    actions =
+                                        HomeActions(
+                                            onOpenSettings = { inList { navController.navigate(SettingsRoute) } },
+                                            onOpenUpcoming = { inList { navController.navigate(UpcomingRoute) } },
+                                            onOpenFolder = { inList { navController.navigate(BrowseRoute(it)) } },
+                                            onOpenEpics = { inList { navController.navigate(EpicsRoute) } },
+                                            onToday = { openToday() },
+                                            onOpenNew = { open.note(it, fresh = true, edit = true) },
+                                        ),
                                 )
                             } else {
                                 NoteScreen(
                                     noteId = noteId,
                                     openInNewTab = false,
                                     heading = paneHeading,
+                                    startEditing = paneEdit,
                                     // Closing the last tab empties the pane; there
                                     // is nowhere to go back to from beside a list.
                                     onBack = {},
@@ -603,15 +648,67 @@ fun NotesNavHost(
 
 /** How a note is opened from a list: by navigating to it, or into the pane beside the list. */
 private class Opening(
-    private val open: (id: Long, newTab: Boolean, fresh: Boolean, heading: String?) -> Unit,
+    private val open: (id: Long, newTab: Boolean, fresh: Boolean, heading: String?, edit: Boolean) -> Unit,
 ) {
     fun note(
         id: Long,
         newTab: Boolean = false,
         fresh: Boolean = false,
         heading: String? = null,
-    ) = open(id, newTab, fresh, heading)
+        edit: Boolean = false,
+    ) = open(id, newTab, fresh, heading, edit)
 }
+
+/**
+ * Opens the place [id] a `daftar://` link names (`redesign.md`, section
+ * 3.7), and says what is to be said: a place this app has not built yet
+ * opens Today with a notice naming it; an id no app knows opens nothing.
+ */
+private fun openPlace(
+    navController: NavController,
+    id: String,
+    resources: android.content.res.Resources,
+): String? =
+    when (val link = Places.link(id)) {
+        is PlaceLink.Open -> {
+            when (link.place) {
+                Place.UPCOMING -> navController.navigate(UpcomingRoute) { launchSingleTop = true }
+                Place.BOARD -> navController.navigate(BoardRoute) { launchSingleTop = true }
+                Place.EPICS -> navController.navigate(EpicsRoute) { launchSingleTop = true }
+                Place.TODAY, Place.READY, Place.WAITING ->
+                    navController.switchTab(
+                        TasksRoute(link.place.id),
+                        restore = false,
+                    )
+                else -> navController.switchTab(TasksRoute())
+            }
+            null
+        }
+        is PlaceLink.NotBuilt -> {
+            navController.switchTab(TasksRoute(Place.TODAY.id), restore = false)
+            resources.getString(R.string.place_not_built, resources.getString(link.place.label()))
+        }
+        is PlaceLink.Unknown -> resources.getString(R.string.place_unknown, link.id)
+    }
+
+/** A place's name, for a place the phone has not built yet. */
+@StringRes
+private fun Place.label(): Int =
+    when (this) {
+        Place.INBOX -> R.string.place_inbox
+        Place.JOB_SEARCH -> R.string.place_job_search
+        Place.REVIEW -> R.string.place_review
+        Place.WEEKLY_REVIEW -> R.string.place_weekly_review
+        Place.REVIEW_CARDS -> R.string.place_review_cards
+        Place.UPDATES -> R.string.place_updates
+        Place.TODAY -> R.string.tasks_view_today
+        Place.UPCOMING -> R.string.upcoming_title
+        Place.TASKS -> R.string.tasks_title
+        Place.READY -> R.string.tasks_view_ready
+        Place.WAITING -> R.string.tasks_view_waiting
+        Place.BOARD -> R.string.board_title
+        Place.EPICS -> R.string.epics_title
+    }
 
 /**
  * A destination that hands its own visibility down, so anything on it can
@@ -628,6 +725,7 @@ private fun NavGraphBuilder.graph(
     navController: NavController,
     open: Opening,
     dailyPeriod: Period,
+    paneEdit: () -> Boolean,
     twoPane: () -> Boolean,
     goHome: () -> Unit,
     openToday: () -> Unit,
@@ -649,6 +747,7 @@ private fun NavGraphBuilder.graph(
             todayPeriod = dailyPeriod,
             onOpenTags = { navController.navigate(TagsRoute()) },
             onHome = goHome,
+            onOpenNew = { open.note(it, fresh = true, edit = true) },
         )
     screen<HomeRoute> {
         if (twoPane()) {
@@ -657,6 +756,15 @@ private fun NavGraphBuilder.graph(
             HomeScreen(
                 onOpenNote = { id, heading -> open.note(id, fresh = true, heading = heading) },
                 onSearch = { navController.search(it) },
+                actions =
+                    HomeActions(
+                        onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+                        onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+                        onOpenFolder = { navController.navigate(BrowseRoute(it)) },
+                        onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
+                        onToday = openToday,
+                        onOpenNew = { open.note(it, fresh = true, edit = true) },
+                    ),
             )
         }
     }
@@ -676,12 +784,20 @@ private fun NavGraphBuilder.graph(
             onOpenBoard = { navController.navigate(BoardRoute) { launchSingleTop = true } },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
             onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
+            onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+        )
+    }
+    screen<UpcomingRoute> {
+        UpcomingScreen(
+            onBack = { navController.popBackStack() },
+            onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
         )
     }
     screen<EpicsRoute> {
         EpicsScreen(
             onBack = { navController.popBackStack() },
             onOpenNote = { open.note(it, fresh = true) },
+            onOpenNew = { open.note(it, fresh = true, edit = true) },
         )
     }
     screen<BoardRoute> {
@@ -703,6 +819,7 @@ private fun NavGraphBuilder.graph(
             initialQuery = entry.toRoute<SearchRoute>().query,
             onOpenNote = { open.note(it, fresh = true) },
             onOpenNoteInNewTab = { open.note(it, newTab = true) },
+            onOpenNew = { open.note(it, fresh = true, edit = true) },
         )
     }
     screen<SettingsRoute> {
@@ -738,6 +855,7 @@ private fun NavGraphBuilder.graph(
             openInNewTab = route.newTab,
             fresh = route.fresh,
             heading = route.heading,
+            startEditing = route.edit,
             onOpenGraph = { navController.navigate(GraphRoute(it)) },
             onBack = { navController.popBackStack() },
             onOpenNote = { open.note(it) },

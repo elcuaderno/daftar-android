@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,8 @@ internal class TabEntry(
     val icon: String,
     val selected: Boolean,
     val onClick: () -> Unit,
+    /** A count drawn on the icon; 0 draws none. */
+    val badge: Int = 0,
 )
 
 /**
@@ -168,14 +173,23 @@ internal fun TabFrame(
 
 @Composable
 private fun TabIcon(tab: TabEntry) {
-    LucideGlyph(
-        name = tab.icon,
-        size = NAV_ICON,
-        // Follows the bar's own selected/unselected colours instead of
-        // picking its own.
-        tint = LocalContentColor.current,
-        contentDescription = tab.label,
-    )
+    BadgedBox(badge = { if (tab.badge > 0) Badge { Text("${tab.badge}") } }) {
+        LucideGlyph(
+            name = tab.icon,
+            size = NAV_ICON,
+            // Follows the bar's own selected/unselected colours instead of
+            // picking its own.
+            tint = LocalContentColor.current,
+            contentDescription =
+                if (tab.badge >
+                    0
+                ) {
+                    pluralStringResource(R.plurals.tab_badge, tab.badge, tab.label, tab.badge)
+                } else {
+                    tab.label
+                },
+        )
+    }
 }
 
 /** Material's own line between a compact window and a medium one. */

@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -55,10 +55,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.feature.create.CreateActions
+import me.parham1995.notes.feature.create.CreationViewModel
 import me.parham1995.notes.feature.note.BaseSheet
 import me.parham1995.notes.markdown.Base
+import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.obsidian.Period
 import me.parham1995.notes.ui.BookmarkActions
+import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.ItemRow
 import me.parham1995.notes.ui.ReadOnlyBadge
 import me.parham1995.notes.ui.VaultRowItem
@@ -91,9 +95,15 @@ fun BrowserScreen(
     onHome: (() -> Unit)? = null,
     /** How long a daily note covers, which is what [onToday] is labelled by. */
     todayPeriod: Period = Period.DAY,
+    /** A note just made from the creation menu, to open in the editor. */
+    onOpenNew: (Long) -> Unit = onOpenNote,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val creation: CreationViewModel = hiltViewModel()
+    val making by creation.state.collectAsStateWithLifecycle()
+    val created = making.message?.text()
+    val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val syncMessage =
         viewModel.syncMessage
@@ -210,8 +220,25 @@ fun BrowserScreen(
     // folder's, so it is the one asked.
     BackHandler(enabled = viewing != null) { viewing = null }
 
+    LaunchedEffect(created) {
+        created?.let {
+            snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Long)
+            creation.dismissMessage()
+        }
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            // Out of the way while the list scrolls down, back when it scrolls up.
+            CreateActions(
+                state = making,
+                viewModel = creation,
+                folder = state.path,
+                onToday = onToday,
+                onOpenNew = onOpenNew,
+                visible = !listState.lastScrolledForward,
+            )
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -380,7 +407,7 @@ fun BrowserScreen(
                     HorizontalDivider()
                 }
 
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     // Above everything, and only when there is something:
                     // it is news, and gone again once each note is opened.
                     if (state.path.isEmpty()) updatedSinceRead(state.updated, onOpenNote, onOpenNoteInNewTab)
@@ -418,15 +445,9 @@ fun BrowserScreen(
                     }
 
                     if (!state.loading && state.items.isEmpty()) {
-                        item {
-                            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(R.string.browse_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        // The vault's root before its first sync has finished;
+                        // the pull is the action.
+                        item { EmptyStateView(EmptyStates.notSynced(), onAction = {}) }
                     }
                 }
             }

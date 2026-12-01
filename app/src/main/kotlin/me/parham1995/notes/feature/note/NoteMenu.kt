@@ -1,16 +1,23 @@
 package me.parham1995.notes.feature.note
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,19 +34,19 @@ import kotlinx.coroutines.launch
 import me.parham1995.notes.R
 import me.parham1995.notes.data.Pin
 import me.parham1995.notes.data.PinStore
+import me.parham1995.notes.ui.CommandTitles
 import me.parham1995.notes.ui.icon.LucideGlyph
 import javax.inject.Inject
 
 /**
- * The things done to a note rather than in it, behind one button.
+ * The things done to a note rather than in it, behind one button, in the
+ * four groups of `redesign.md` in notes-linux's `docs/specs/`, section 9.4:
+ * Write, Note, Share and Home screen, each led by a small label. Edit is the
+ * bar's own button beside it, and Sync is the Notes tab's.
  *
- * The top bar already carries find, connections and the outline, and a phone
- * gives the title whatever is left. Pinning is done once per note and sharing
- * rarely, so both live here instead of taking two more buttons' worth of the
- * title.
- *
- * [onSortTasks], [onAddTask], [onProperties] and [onEdit] are null where the
- * note cannot be written, which hides them.
+ * [onSortTasks], [onAddTask] and [onProperties] are null where the note
+ * cannot be written, which hides them; a group left with no item is not
+ * drawn, its label with it.
  */
 @Composable
 fun NoteMenu(
@@ -52,8 +59,6 @@ fun NoteMenu(
     onAddWidget: () -> Unit = {},
     onSharePdf: () -> Unit = {},
     onPlaces: () -> Unit = {},
-    syncing: Boolean = false,
-    onSync: () -> Unit = {},
     onSortTasks: (() -> Unit)? = null,
     onAddTask: (() -> Unit)? = null,
     /**
@@ -62,14 +67,30 @@ fun NoteMenu(
      * row are read, and what it writes is refused like any other write.
      */
     writes: Boolean = true,
-    /** The vault is a read-only clone, so its sync is a pull and is called one. */
-    pullsOnly: Boolean = false,
     onProperties: (() -> Unit)? = null,
     onHistory: () -> Unit = {},
-    /** Opens the note's text in the editor. Null for a note that is not edited here: a week note the app writes. */
-    onEdit: (() -> Unit)? = null,
+    onGraph: () -> Unit = {},
+    onCopyLink: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
+
+    @Composable
+    fun item(
+        @StringRes title: Int,
+        icon: String,
+        onClick: () -> Unit,
+        on: Boolean = true,
+        checked: Boolean? = null,
+    ) = DropdownMenuItem(
+        text = { Text(stringResource(title)) },
+        leadingIcon = { LucideGlyph(icon, size = 18.dp) },
+        trailingIcon = checked?.takeIf { it }?.let { { LucideGlyph("check", size = 18.dp) } },
+        enabled = on,
+        onClick = {
+            open = false
+            onClick()
+        },
+    )
     Box {
         IconButton(onClick = { open = true }, enabled = enabled) {
             LucideGlyph(
@@ -79,122 +100,58 @@ fun NoteMenu(
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            // First, because it is the one reached for while reading something
-            // that was just changed elsewhere. Pull-to-refresh does the same,
-            // and is invisible until you already know it is there.
-            DropdownMenuItem(
-                text = { Text(stringResource(if (pullsOnly) R.string.action_pull else R.string.browse_sync_now)) },
-                leadingIcon = { LucideGlyph("refresh-cw", size = 18.dp) },
-                enabled = !syncing,
-                onClick = {
-                    open = false
-                    onSync()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(if (pinned) R.string.note_unpin else R.string.note_pin)) },
-                leadingIcon = { LucideGlyph(if (pinned) "pin-off" else "pin", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onTogglePin()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.note_add_widget)) },
-                leadingIcon = { LucideGlyph("sticky-note", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onAddWidget()
-                },
-            )
-            // The note's own text, where the vault can be written.
-            onEdit?.let { edit ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.note_edit)) },
-                    leadingIcon = { LucideGlyph("pencil", size = 18.dp) },
-                    enabled = writes,
-                    onClick = {
-                        open = false
-                        edit()
-                    },
-                )
+            val write = listOfNotNull(onAddTask, onSortTasks, onProperties)
+            if (write.isNotEmpty()) {
+                GroupLabel(R.string.note_menu_write)
+                onAddTask?.let { item(CommandTitles.of("note.add-task"), "list-plus", it, on = writes) }
+                onSortTasks?.let { item(CommandTitles.of("structure.sort-tasks"), "list-checks", it, on = writes) }
+                onProperties?.let { item(CommandTitles.of("note.properties"), "sliders-horizontal", it) }
+                HorizontalDivider()
             }
-            // Only where the vault can be written: it is the one item here
-            // that changes the note.
-            onAddTask?.let { add ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tasks_add)) },
-                    leadingIcon = { LucideGlyph("list-plus", size = 18.dp) },
-                    enabled = writes,
-                    onClick = {
-                        open = false
-                        add()
-                    },
-                )
-            }
-            onSortTasks?.let { sort ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.note_sort_tasks)) },
-                    leadingIcon = { LucideGlyph("list-checks", size = 18.dp) },
-                    enabled = writes,
-                    onClick = {
-                        open = false
-                        sort()
-                    },
-                )
-            }
-            onProperties?.let { edit ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.note_properties)) },
-                    leadingIcon = { LucideGlyph("sliders-horizontal", size = 18.dp) },
-                    onClick = {
-                        open = false
-                        edit()
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.note_history)) },
-                leadingIcon = { LucideGlyph("history", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onHistory()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.places_title)) },
-                leadingIcon = { LucideGlyph("map-pin", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onPlaces()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(if (speaking) R.string.note_stop_reading else R.string.note_read_aloud)) },
-                leadingIcon = { LucideGlyph(if (speaking) "square" else "volume-2", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onReadAloud()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_share)) },
-                leadingIcon = { LucideGlyph("share-2", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onShare()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.note_share_pdf)) },
-                leadingIcon = { LucideGlyph("file-text", size = 18.dp) },
-                onClick = {
-                    open = false
-                    onSharePdf()
-                },
-            )
+            GroupLabel(R.string.note_menu_note)
+            item(CommandTitles.of("note.places"), "map-pin", onPlaces)
+            item(CommandTitles.of("note.history"), "history", onHistory)
+            item(CommandTitles.of("note.graph"), "waypoints", onGraph)
+            item(CommandTitles.of("edit.read-aloud"), "volume-2", onReadAloud, checked = speaking)
+            HorizontalDivider()
+            GroupLabel(R.string.note_menu_share)
+            item(CommandTitles.of("note.share"), "share-2", onShare)
+            item(CommandTitles.of("note.copy-link"), "link", onCopyLink)
+            item(CommandTitles.of("note.export-pdf"), "file-text", onSharePdf)
+            HorizontalDivider()
+            GroupLabel(R.string.note_menu_home_screen)
+            item(CommandTitles.of("note.pin"), "pin", onTogglePin, checked = pinned)
+            item(CommandTitles.of("note.widget"), "sticky-note", onAddWidget)
         }
     }
+}
+
+/**
+ * The note's primary action: Edit, beside the menu, off in a read-only vault.
+ * [onEdit] null is a note that is not edited here (a week note the app writes).
+ */
+@Composable
+fun EditButton(
+    onEdit: (() -> Unit)?,
+    writes: Boolean,
+) {
+    if (onEdit == null) return
+    IconButton(onClick = onEdit, enabled = writes) {
+        LucideGlyph("square-pen", size = 20.dp, contentDescription = stringResource(CommandTitles.of("note.edit")))
+    }
+}
+
+/** A small label over a group of the menu. */
+@Composable
+private fun GroupLabel(
+    @StringRes text: Int,
+) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).semantics { heading() },
+    )
 }
 
 /**

@@ -1,5 +1,6 @@
 package me.parham1995.notes.feature.note
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,7 +14,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The note's menu reaches its handlers.
+ * The note's menu and its Edit button reach their handlers (`redesign.md` in
+ * notes-linux's `docs/specs/`, section 9.4).
  *
  * A menu item is exactly the kind of thing this app has shipped inert: it
  * compiles, it draws, it closes when tapped, and nothing happens. So each one
@@ -29,6 +31,7 @@ class NoteMenuTest {
     private var shares = 0
     private var sorts = 0
     private var edits = 0
+    private var graphs = 0
 
     private fun menu(
         pinned: Boolean = false,
@@ -37,15 +40,18 @@ class NoteMenuTest {
         writes: Boolean = true,
     ) {
         compose.setContent {
-            NoteMenu(
-                enabled = enabled,
-                pinned = pinned,
-                onShare = { shares++ },
-                onTogglePin = { pins++ },
-                onSortTasks = if (writable) ({ sorts++ }) else null,
-                onEdit = if (writable) ({ edits++ }) else null,
-                writes = writes,
-            )
+            Row {
+                EditButton(onEdit = if (writable) ({ edits++ }) else null, writes = writes)
+                NoteMenu(
+                    enabled = enabled,
+                    pinned = pinned,
+                    onShare = { shares++ },
+                    onTogglePin = { pins++ },
+                    onSortTasks = if (writable) ({ sorts++ }) else null,
+                    onGraph = { graphs++ },
+                    writes = writes,
+                )
+            }
         }
     }
 
@@ -54,19 +60,18 @@ class NoteMenuTest {
         menu()
 
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Pin to home screen").performClick()
+        compose.onNodeWithText("Pin note to home screen").performClick()
 
         assertThat(pins).isEqualTo(1)
         assertThat(shares).isEqualTo(0)
     }
 
     @Test
-    fun `a pinned note offers to unpin instead`() {
+    fun `a pinned note keeps the title, with a check mark`() {
         menu(pinned = true)
 
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Pin to home screen").assertDoesNotExist()
-        compose.onNodeWithText("Unpin from home screen").performClick()
+        compose.onNodeWithText("Pin note to home screen").performClick()
 
         assertThat(pins).isEqualTo(1)
     }
@@ -76,10 +81,38 @@ class NoteMenuTest {
         menu()
 
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Share").performClick()
+        compose.onNodeWithText("Share note…").performClick()
 
         assertThat(shares).isEqualTo(1)
         assertThat(pins).isEqualTo(0)
+    }
+
+    @Test
+    fun `the graph moved into the menu, and still opens`() {
+        menu()
+
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show graph").performClick()
+
+        assertThat(graphs).isEqualTo(1)
+    }
+
+    @Test
+    fun `the menu has four groups, and no sync`() {
+        menu(writable = true)
+
+        compose.onNodeWithContentDescription("More").performClick()
+        listOf("Write", "Note", "Share", "Home screen").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithText("Sync now").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a note that cannot be written has no Write group`() {
+        menu(writable = false)
+
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Write").assertDoesNotExist()
+        compose.onNodeWithText("Sort tasks").assertDoesNotExist()
     }
 
     @Test
@@ -100,19 +133,10 @@ class NoteMenuTest {
     }
 
     @Test
-    fun `a note that cannot be written offers no sort`() {
-        menu(writable = false)
-
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Sort tasks").assertDoesNotExist()
-    }
-
-    @Test
-    fun `edit reaches its handler where the note can be written, and is not there where it cannot`() {
+    fun `edit is the bar's own button, and reaches its handler`() {
         menu(writable = true)
 
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Edit note").performClick()
 
         assertThat(edits).isEqualTo(1)
     }
@@ -121,17 +145,15 @@ class NoteMenuTest {
     fun `a note that cannot be written has no edit`() {
         menu(writable = false)
 
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Edit").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit note").assertDoesNotExist()
     }
 
     @Test
     fun `in a read-only vault edit is shown, and off`() {
         menu(writable = true, writes = false)
 
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Edit").assertIsNotEnabled()
-        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Edit note").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Edit note").performClick()
 
         assertThat(edits).isEqualTo(0)
     }

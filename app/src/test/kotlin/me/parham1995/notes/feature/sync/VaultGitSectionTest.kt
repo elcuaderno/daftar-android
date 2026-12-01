@@ -157,32 +157,29 @@ class VaultGitSectionTest {
     }
 
     @Test
-    fun `in a read-only vault the note's writes are shown and off, and sync is Pull`() {
+    fun `in a read-only vault the note's writes are shown and off, and the menu has no sync`() {
         var writes = 0
-        var syncs = 0
         compose.setContent {
             NoteMenu(
                 enabled = true,
                 pinned = false,
                 onShare = {},
                 onTogglePin = {},
-                onSync = { syncs++ },
                 onSortTasks = { writes++ },
                 onAddTask = { writes++ },
                 onProperties = { writes++ },
                 writes = false,
-                pullsOnly = true,
             )
         }
 
         compose.onNodeWithContentDescription("More").performClick()
+        // Sync is the Notes tab's, not the note's (redesign.md, section 9.4).
         compose.onNodeWithText("Sync now").assertDoesNotExist()
-        listOf("Add a task", "Sort tasks").forEach { compose.onNodeWithText(it).assertIsNotEnabled() }
+        compose.onNodeWithText("Pull").assertDoesNotExist()
+        listOf("Add task to note…", "Sort tasks").forEach { compose.onNodeWithText(it).assertIsNotEnabled() }
         // Where a note's properties are read; what it writes is refused like any other write.
-        compose.onNodeWithText("Properties").assertIsEnabled()
-        compose.onNodeWithText("Pull").performClick()
+        compose.onNodeWithText("Edit properties…").assertIsEnabled()
 
-        assertThat(syncs).isEqualTo(1)
         assertThat(writes).isEqualTo(0)
     }
 
