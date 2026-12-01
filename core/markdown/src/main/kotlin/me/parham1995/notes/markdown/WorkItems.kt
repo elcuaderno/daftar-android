@@ -301,12 +301,13 @@ class WorkItems(
     /**
      * The epics as a board: a column for each status in the settings'
      * order, the closed ones apart. In a column the soonest target first,
-     * those with none after, then by name, then by path.
+     * those with none after, then by name as Finder orders names (`Phase 9`
+     * before `Phase 10`), then by path.
      */
     fun board(): EpicBoard {
         val order =
             compareBy<EpicCard>({ it.epic.target == null }, { it.epic.target })
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.epic.name }
+                .thenBy(Sections.NATURAL) { it.epic.name }
                 .thenBy { it.epic.path }
         val columns =
             settings.epicStatuses.map { status ->

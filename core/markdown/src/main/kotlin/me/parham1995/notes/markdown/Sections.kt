@@ -282,8 +282,11 @@ object Sections {
             Regex("""\*\*|__|==|~~|`""") to "",
         )
 
-    /** Names as Finder orders them: case aside, and numbers by their value. */
-    private val NATURAL =
+    /**
+     * Names as Finder orders them: case aside, and numbers by their value
+     * (Linux's `standard_compare`, the Mac's `localizedStandardCompare`).
+     */
+    internal val NATURAL =
         Comparator<String> { a, b ->
             val x = a.lowercase()
             val y = b.lowercase()

@@ -357,6 +357,17 @@ class WorkItemsTest {
     }
 
     @Test
+    fun theEpicsBoardOrdersNamesByTheirNumbers() {
+        val notes =
+            listOf(
+                WorkNote("Phase 10.md", "Phase 10", type = "epic", status = "active"),
+                WorkNote("Phase 9.md", "Phase 9", type = "epic", status = "active"),
+            )
+        val active = items(emptyList(), notes).board().columns.single { it.status == "active" }
+        assertThat(active.cards.map { it.epic.name }).containsExactly("Phase 9", "Phase 10").inOrder()
+    }
+
+    @Test
     fun aMoveWritesOnlyTheStatusLine() {
         val statusesOfEpics = WorkSettings().epicStatuses
         val note = "---\ntype: epic\nstatus: \"active\"\n---\n# E\nstatus: active\n"
