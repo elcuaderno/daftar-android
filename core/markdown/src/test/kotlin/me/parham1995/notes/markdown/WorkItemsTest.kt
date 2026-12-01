@@ -181,6 +181,23 @@ class WorkItemsTest {
     }
 
     @Test
+    fun aLongBlockedByListStaysMetadata() {
+        // Three prefixed IDs are past 32 characters, and the list is still the ⛔.
+        val three = "- [ ] B ⛔ hatchup-aaaa,hatchup-bbbb,hatchup-cccc ⏳ 2026-12-05"
+        assertThat(TaskLine.withDependency("- [ ] B ⛔ hatchup-aaaa,hatchup-bbbb ⏳ 2026-12-05", "hatchup-cccc"))
+            .isEqualTo(three)
+        val parsed = task(three)
+        assertThat(parsed.text).isEqualTo("B")
+        assertThat(parsed.dependsOn).containsExactly("hatchup-aaaa", "hatchup-bbbb", "hatchup-cccc").inOrder()
+        assertThat(parsed.scheduled).isEqualTo("2026-12-05")
+        // A fourth joins the same list instead of starting a second ⛔.
+        assertThat(TaskLine.withDependency(three, "hatchup-dddd"))
+            .isEqualTo("- [ ] B ⛔ hatchup-aaaa,hatchup-bbbb,hatchup-cccc,hatchup-dddd ⏳ 2026-12-05")
+        // Any other value keeps its limit.
+        assertThat(task("- [ ] C 🆔 ${"a".repeat(33)}").text).contains("🆔")
+    }
+
+    @Test
     fun theEpicComesFromFieldParentHeadingOrNote() {
         val note =
             """

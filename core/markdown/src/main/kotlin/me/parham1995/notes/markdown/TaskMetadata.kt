@@ -59,7 +59,7 @@ object TaskMetadata {
             val (symbol, index) = last
             val value = remaining.substring(index + symbol.length).trim()
             // A symbol with prose after it is part of the sentence, not metadata.
-            if (value.isNotEmpty() && !looksLikeValue(value)) break
+            if (value.isNotEmpty() && !looksLikeValue(symbol, value)) break
 
             found += TaskMeta(symbol, value)
             remaining = remaining.substring(0, index).trimEnd()
@@ -70,5 +70,15 @@ object TaskMetadata {
 
     private val VALUE = Regex("""^[0-9A-Za-z/,:. _-]{0,32}$""")
 
-    private fun looksLikeValue(value: String): Boolean = VALUE.matches(value)
+    /**
+     * A `⛔` list may name many tasks, each ID up to a dozen characters with
+     * its prefix, so it is allowed far longer than any other value
+     * (`work-items.md`, section 3.3, which sets no limit; Linux's `BLOCKED_VALUE`).
+     */
+    private val BLOCKED_VALUE = Regex("""^[0-9A-Za-z/,:. _-]{0,512}$""")
+
+    private fun looksLikeValue(
+        symbol: String,
+        value: String,
+    ): Boolean = (if (symbol == "⛔") BLOCKED_VALUE else VALUE).matches(value)
 }
