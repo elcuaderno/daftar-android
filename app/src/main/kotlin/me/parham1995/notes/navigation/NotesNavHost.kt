@@ -244,12 +244,27 @@ data class NoteRoute(
     val edit: Boolean = false,
 )
 
-private data class Tab(
+internal data class Tab(
+    /** The place's id (`redesign.md` in notes-linux's `docs/specs/`, section 3.1, and Android's bar). */
+    val id: String,
     val route: Any,
     @param:StringRes val label: Int,
     /** A Lucide name, so the bar matches the glyphs used everywhere else. */
     val icon: String,
 )
+
+/**
+ * The five tabs of `redesign.md` (notes-linux's `docs/specs/`, section 4.3),
+ * in its order; Settings is the gear on Home's bar.
+ */
+internal fun barTabs(): List<Tab> =
+    listOf(
+        Tab("home", HomeRoute, R.string.home_title, "house"),
+        Tab("tasks", TasksRoute(), R.string.tasks_title, "list-todo"),
+        Tab("notes", BrowseRoute(), R.string.nav_notes, "folder-tree"),
+        Tab("calendar", CalendarRoute, R.string.calendar_title, "calendar-days"),
+        Tab("search", SearchRoute(), R.string.nav_search, "search"),
+    )
 
 /**
  * The tab a screen belongs to, whether it is the tab's own root or something
@@ -447,16 +462,7 @@ fun NotesNavHost(
         resume.activeNote()?.let { open.note(it) }
     }
 
-    // The five tabs of `redesign.md` (notes-linux's `docs/specs/`, section
-    // 4.3), in its order; Settings is the gear on Home's bar.
-    val tabs =
-        listOf(
-            Tab(HomeRoute, R.string.home_title, "house"),
-            Tab(TasksRoute(), R.string.tasks_title, "list-todo"),
-            Tab(BrowseRoute(), R.string.nav_notes, "folder-tree"),
-            Tab(CalendarRoute, R.string.calendar_title, "calendar-days"),
-            Tab(SearchRoute(), R.string.nav_search, "search"),
-        )
+    val tabs = barTabs()
     val todayCount by jumps.todayCount.collectAsStateWithLifecycle()
 
     val backStackEntry by navController.currentBackStackEntryAsState()

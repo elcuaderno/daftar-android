@@ -86,4 +86,14 @@ class LaunchRequestTest {
     fun `a plain launch asks for nothing`() {
         assertThat(launchRequest(Intent(Intent.ACTION_MAIN), restoring = false)).isNull()
     }
+
+    @Test
+    fun `a daftar link names its place`() {
+        assertThat(launchRequest(link("daftar://open?path=upcoming"), restoring = false)?.screen)
+            .isEqualTo("place:upcoming")
+        assertThat(launchRequest(link("daftar://open?path=epics"), restoring = false)?.screen).isEqualTo("place:epics")
+        // Whether a place is called so is the host's to say.
+        assertThat(launchRequest(link("daftar://open?path=nope"), restoring = false)?.screen).isEqualTo("place:nope")
+        assertThat(launchRequest(link("daftar://open"), restoring = false)).isNull()
+    }
 }

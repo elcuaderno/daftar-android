@@ -332,7 +332,7 @@ private val StartScreen.label: Int
     get() =
         when (this) {
             StartScreen.HOME -> R.string.nav_home
-            StartScreen.BROWSE -> R.string.nav_browse
+            StartScreen.BROWSE -> R.string.nav_notes
             StartScreen.TASKS -> R.string.tasks_title
             StartScreen.SEARCH -> R.string.nav_search
         }

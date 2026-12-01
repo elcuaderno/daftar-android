@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -260,9 +261,9 @@ fun CreateMenu(
                 icon = {
                     when (item) {
                         Creation.Item.CAPTURE -> Icon(Icons.Outlined.Edit, contentDescription = null)
-                        Creation.Item.NEW_TASK -> LucideGlyph("list-plus", size = 24.dp)
-                        Creation.Item.NEW_NOTE -> LucideGlyph("file-plus", size = 24.dp)
-                        Creation.Item.TODAYS_NOTE -> LucideGlyph("calendar-check", size = 24.dp)
+                        Creation.Item.NEW_TASK -> LucideGlyph("list-plus", size = 24.dp, tint = LocalContentColor.current)
+                        Creation.Item.NEW_NOTE -> LucideGlyph("file-plus", size = 24.dp, tint = LocalContentColor.current)
+                        Creation.Item.TODAYS_NOTE -> LucideGlyph("calendar-check", size = 24.dp, tint = LocalContentColor.current)
                     }
                 },
                 text = {

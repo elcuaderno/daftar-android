@@ -39,4 +39,11 @@ class TabInUseTest {
         assertThat(tabInUse(tabs, start = null) { false }).isNull()
         assertThat(tabInUse(tabs, start = null) { it == "tasks" }).isEqualTo("tasks")
     }
+
+    @Test
+    fun thePlacesAreInTheirOrder() {
+        // redesign.md in notes-linux's docs/specs/, section 17.2, test 9:
+        // Android's bar, with Settings on Home's bar, not in it.
+        assertThat(barTabs().map { it.id }).containsExactly("home", "tasks", "notes", "calendar", "search").inOrder()
+    }
 }
