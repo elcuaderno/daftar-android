@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.tasks
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,13 +26,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.TaskBuckets
@@ -295,20 +301,87 @@ internal fun WorkTaskList(
                 GroupHeader(group.title ?: someone, group.subtitle, group.rows.size)
             }
             items(group.rows, key = { "${group.key}-${it.id}" }) { row ->
-                TaskRowView(
-                    row = row,
-                    bucket = TaskBuckets.of(row.actionableOn, today),
-                    onComplete = if (canWrite) ({ onComplete(row) }) else null,
-                    onReschedule = { moving = row },
-                    onClick = { onOpen(row) },
-                    marks = menu.marks[row.id],
-                    onOpenBlocker = onOpenBlocker,
-                )
+                SwipeableTask(
+                    enabled = canWrite,
+                    onComplete = { onComplete(row) },
+                    onPush = { onReschedule(row, today.plusDays(1)) },
+                ) {
+                    TaskRowView(
+                        row = row,
+                        bucket = TaskBuckets.of(row.actionableOn, today),
+                        onComplete = if (canWrite) ({ onComplete(row) }) else null,
+                        onReschedule = { moving = row },
+                        onClick = { onOpen(row) },
+                        marks = menu.marks[row.id],
+                        onOpenBlocker = onOpenBlocker,
+                    )
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
             }
         }
     }
 }
+
+/**
+ * A task row's swipes (the redesign's wave 2 task gestures on the phone):
+ * towards the end completes it, towards the start pushes it to tomorrow;
+ * each is an ordinary write, so its snackbar offers Undo. The row springs
+ * back, since the list moves it when the write lands. Nothing swipes where
+ * the vault cannot be written.
+ */
+@Composable
+internal fun SwipeableTask(
+    enabled: Boolean,
+    onComplete: () -> Unit,
+    onPush: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (!enabled) {
+        content()
+        return
+    }
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {
+            val toEnd = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        if (toEnd) {
+                            Accents.springGreen.copy(
+                                alpha = SWIPE_WASH,
+                            )
+                        } else {
+                            Accents.orange.copy(alpha = SWIPE_WASH)
+                        },
+                    ).padding(horizontal = 24.dp),
+                horizontalArrangement = if (toEnd) Arrangement.Start else Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LucideGlyph(
+                    if (toEnd) "check" else "calendar-arrow-up",
+                    contentDescription =
+                        stringResource(
+                            if (toEnd) R.string.task_complete_action else R.string.reschedule_tomorrow,
+                        ),
+                )
+            }
+        },
+        onDismiss = { direction ->
+            when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> onComplete()
+                SwipeToDismissBoxValue.EndToStart -> onPush()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            scope.launch { state.reset() }
+        },
+    ) { content() }
+}
+
+private const val SWIPE_WASH = 0.35f
 
 /** A held row's sheet: move it, and its work items. */
 @Composable

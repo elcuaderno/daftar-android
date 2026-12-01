@@ -53,6 +53,7 @@ import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.tasks.HeldTask
+import me.parham1995.notes.feature.tasks.SwipeableTask
 import me.parham1995.notes.feature.tasks.TaskMenuWork
 import me.parham1995.notes.feature.tasks.TaskRowView
 import me.parham1995.notes.feature.tasks.TodayCard
@@ -222,7 +223,10 @@ internal fun TodayPage(
                     }
                 TodaySection.MEETINGS -> item(key = "meetings") { TodayCard(calendar, counts) }
                 TodaySection.DO_TODAY ->
-                    rows("do", R.string.today_do_today, state.doToday, state, onComplete, onOpen) { held = it }
+                    rows("do", R.string.today_do_today, state.doToday, state, onComplete, onOpen, onReschedule) {
+                        held =
+                            it
+                    }
                 TodaySection.CALM -> {
                     item(key = "calm") {
                         EmptyStateView(
@@ -254,7 +258,10 @@ internal fun TodayPage(
                     val slipped = section != TodaySection.WAITING
                     val waiting = section != TodaySection.SLIPPED
                     if (slipped && state.slipped.isNotEmpty()) {
-                        folded("slipped", slippedTitle, state.slipped, state, onComplete, onOpen) { held = it }
+                        folded("slipped", slippedTitle, state.slipped, state, onComplete, onOpen, onReschedule) {
+                            held =
+                                it
+                        }
                     }
                     if (waiting) {
                         state.waiting.forEach { group ->
@@ -265,6 +272,7 @@ internal fun TodayPage(
                                 state,
                                 onComplete,
                                 onOpen,
+                                onReschedule,
                             ) { held = it }
                         }
                     }
@@ -279,6 +287,7 @@ internal fun TodayPage(
                         state,
                         onComplete,
                         onOpen,
+                        onReschedule,
                     ) {
                         held = it
                     }
@@ -290,6 +299,7 @@ internal fun TodayPage(
                         state,
                         onComplete,
                         onOpen,
+                        onReschedule,
                     ) {
                         held = it
                     }
@@ -301,6 +311,7 @@ internal fun TodayPage(
                         state,
                         onComplete,
                         onOpen,
+                        onReschedule,
                     ) { held = it }
                 TodaySection.UPCOMING ->
                     item(key = "upcoming") {
@@ -344,20 +355,27 @@ private fun LazyListScope.rows(
     state: TodayUiState,
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
+    onReschedule: (TaskRow, LocalDate) -> Unit,
     onHold: (TaskRow) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "$key-title") { PartTitle(stringResource(title), items.size) }
     items(items, key = { "$key-${it.row.id}" }) { item ->
-        TaskRowView(
-            row = item.row,
-            bucket = TaskBuckets.of(item.row.actionableOn, LocalDate.now()),
-            onComplete = if (state.canWrite) ({ onComplete(item.row) }) else null,
-            onReschedule = { onHold(item.row) },
-            onClick = { onOpen(item.row) },
-            marks = state.marks[item.row.id],
-            lead = { Mark(item) },
-        )
+        SwipeableTask(
+            enabled = state.canWrite,
+            onComplete = { onComplete(item.row) },
+            onPush = { onReschedule(item.row, LocalDate.now().plusDays(1)) },
+        ) {
+            TaskRowView(
+                row = item.row,
+                bucket = TaskBuckets.of(item.row.actionableOn, LocalDate.now()),
+                onComplete = if (state.canWrite) ({ onComplete(item.row) }) else null,
+                onReschedule = { onHold(item.row) },
+                onClick = { onOpen(item.row) },
+                marks = state.marks[item.row.id],
+                lead = { Mark(item) },
+            )
+        }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
     }
 }
@@ -370,6 +388,7 @@ private fun LazyListScope.folded(
     state: TodayUiState,
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
+    onReschedule: (TaskRow, LocalDate) -> Unit,
     onHold: (TaskRow) -> Unit,
 ) {
     item(key = "$key-group") {
@@ -377,14 +396,20 @@ private fun LazyListScope.folded(
         Column {
             PartTitle(title, rows.size)
             (if (all) rows else rows.take(SHOWN)).forEach { row ->
-                TaskRowView(
-                    row = row,
-                    bucket = TaskBuckets.of(row.actionableOn, LocalDate.now()),
-                    onComplete = if (state.canWrite) ({ onComplete(row) }) else null,
-                    onReschedule = { onHold(row) },
-                    onClick = { onOpen(row) },
-                    marks = state.marks[row.id],
-                )
+                SwipeableTask(
+                    enabled = state.canWrite,
+                    onComplete = { onComplete(row) },
+                    onPush = { onReschedule(row, LocalDate.now().plusDays(1)) },
+                ) {
+                    TaskRowView(
+                        row = row,
+                        bucket = TaskBuckets.of(row.actionableOn, LocalDate.now()),
+                        onComplete = if (state.canWrite) ({ onComplete(row) }) else null,
+                        onReschedule = { onHold(row) },
+                        onClick = { onOpen(row) },
+                        marks = state.marks[row.id],
+                    )
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
             }
             if (!all && rows.size > SHOWN) {
