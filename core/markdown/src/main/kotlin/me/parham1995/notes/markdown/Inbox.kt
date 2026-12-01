@@ -11,7 +11,26 @@ data class InboxItem(
     val lines: List<String>,
     val heading: String?,
     val text: String,
-)
+) {
+    /**
+     * Its words as the Inbox page shows them on one line: every line
+     * trimmed and without its list mark, `Call the bank about the card`
+     * (`InboxItem::shown` in `inbox.rs`).
+     */
+    val shown: String
+        get() =
+            lines
+                .map { line ->
+                    val trimmed = line.trim()
+                    BULLET.find(trimmed)?.let { trimmed.substring(it.range.last + 1).trim() } ?: trimmed
+                }.filter { it.isNotEmpty() }
+                .joinToString(" ")
+
+    private companion object {
+        /** A list mark at a trimmed line's start: `- `, `* `, `+ `, or digits and `. ` or `) `. */
+        val BULLET = Regex("""^(?:[-*+] |\d+[.)] )""")
+    }
+}
 
 /**
  * The capture inbox: `Scratchpad.md` at the vault's root, in dated
@@ -64,15 +83,27 @@ object Inbox {
     }
 
     /**
-     * The items as the Inbox page lists them (section 3.4): the newest
-     * heading first, and in the note's order under each heading. Items
-     * before the first heading come last, as the oldest.
+     * The items as the Inbox page lists them (section 3.4), by the heading
+     * they are under: the last heading of the note first, and in the note's
+     * order under each (`Inbox::grouped` in `inbox.rs`).
      */
-    fun listed(text: String): List<InboxItem> {
-        val items = items(text)
-        val order = items.map { it.heading }.distinct()
-        return order.reversed().flatMap { heading -> items.filter { it.heading == heading } }
+    fun grouped(text: String): List<Pair<String?, List<InboxItem>>> {
+        val groups = mutableListOf<Pair<String?, MutableList<InboxItem>>>()
+        items(text).forEach { item ->
+            val last = groups.lastOrNull()
+            if (last != null &&
+                last.first == item.heading
+            ) {
+                last.second += item
+            } else {
+                groups += item.heading to mutableListOf(item)
+            }
+        }
+        return groups.reversed()
     }
+
+    /** [grouped]'s items in one list, in the page's order. */
+    fun listed(text: String): List<InboxItem> = grouped(text).flatMap { it.second }
 
     private fun frontMatterEnd(lines: List<String>): Int {
         if (lines.firstOrNull()?.trimEnd() != "---") return 0

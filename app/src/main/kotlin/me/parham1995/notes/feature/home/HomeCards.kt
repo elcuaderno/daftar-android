@@ -75,9 +75,9 @@ internal fun InboxCard(
             )
         }
         inbox.first.forEach { item ->
-            AutoDirection(item.text) {
+            AutoDirection(item.shown) {
                 Text(
-                    item.text,
+                    item.shown,
                     style = MaterialTheme.typography.bodyMedium.inScript(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

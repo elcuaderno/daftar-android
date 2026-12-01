@@ -89,12 +89,17 @@ class RedesignWave2Test {
      */
     @Test
     fun theInboxListsItsItemsAndOpensTheNote() {
-        val items = Inbox.listed(inbox)
-        assertThat(items.map { it.text })
-            .containsExactly("Call the bank - about the card", "Book the dentist", "A loose paragraph.")
+        val groups = Inbox.grouped(inbox)
+        assertThat(groups.map { it.first }).containsExactly("2026-11-30")
+        val items = groups.single().second
+        assertThat(items.map { it.shown })
+            .containsExactly("Call the bank about the card", "Book the dentist", "A loose paragraph.")
             .inOrder()
-        assertThat(items.map { it.heading }.distinct()).containsExactly("2026-11-30")
         assertThat(items[1].line).isEqualTo(4)
+        assertThat(
+            Inbox.grouped("## A\n\n- one\n\n## B\n\n- two\n").map { it.first },
+        ).containsExactly("B", "A").inOrder()
+        assertThat(Inbox.listed(inbox)).isEqualTo(items)
         assertThat(Inbox.path(null)).isEqualTo("Scratchpad.md")
         assertThat(Inbox.path(" Inbox/Later ")).isEqualTo("Inbox/Later.md")
     }

@@ -193,6 +193,7 @@ class RedesignWave2ViewTest {
                 onCapture = {},
             )
         }
+        compose.onNodeWithText("Call the bank about the card").assertExists()
         compose.onNodeWithText("Book the dentist").performClick()
         compose.onNodeWithText("A loose paragraph.").assertExists()
         assertThat(opened.single().line).isEqualTo(4)
