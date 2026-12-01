@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ import me.parham1995.notes.data.SyncWorker
 import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.WriteResult
@@ -244,6 +246,22 @@ class NoteViewModel
         val state: StateFlow<NoteUiState> = _state.asStateFlow()
 
         /**
+         * The work of each vault this reader has asked for, built once and
+         * shared by the note's rows and panel and every ` ```tasks ` block in
+         * it, instead of once for each.
+         */
+        private val workByVault = HashMap<Long, Flow<VaultWork>>()
+
+        private fun vaultWork(vaultId: Long): Flow<VaultWork> =
+            synchronized(workByVault) {
+                workByVault.getOrPut(vaultId) {
+                    work
+                        .work(flowOf(vaultId))
+                        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS, 0), replay = 1)
+                }
+            }
+
+        /**
          * The open note's work items: what each of its task rows shows beyond
          * its text, by line, and its panel when it is an epic
          * (`work-items.md` in notes-linux's `docs/specs/`, sections 4.1 and
@@ -258,7 +276,7 @@ class NoteViewModel
                     if (open == null) {
                         flowOf(NoteWork())
                     } else {
-                        work.work(flowOf(open.first)).map { NoteWork.of(it, open.second) }
+                        vaultWork(open.first).map { NoteWork.of(it, open.second) }
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS), NoteWork())
 
@@ -914,7 +932,7 @@ class NoteViewModel
             return combine(
                 repository.queryableTasks(vaultId),
                 config.taskStatuses(flowOf(vaultId)),
-                work.work(flowOf(vaultId)),
+                vaultWork(vaultId),
             ) { rows, statuses, vault ->
                 // What the work items know of each task: its ID, epic, blocks and whom it waits for.
                 fun view(row: QueryTaskRow) = vault.view(row.id, row.toQueryTask(statuses))

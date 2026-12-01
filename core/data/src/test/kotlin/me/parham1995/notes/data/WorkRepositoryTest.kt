@@ -2,7 +2,13 @@ package me.parham1995.notes.data
 
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.database.NotesDatabase
 import me.parham1995.notes.data.database.VaultEntity
 import org.junit.After
@@ -124,5 +130,39 @@ class WorkRepositoryTest {
         assertThat(logoOf("Companies/Acme/Epics/Launch.md", logos)).isEqualTo("Companies/Acme/logo.svg")
         assertThat(logoOf("Other/Launch.md", logos)).isEqualTo("logo.png")
         assertThat(logoOf("Other/Launch.md", emptyMap())).isNull()
+    }
+
+    @Test
+    fun theWorkIsBuiltAgainOnlyWhenItsTasksChange() =
+        runTest {
+            seed("Tasks/Work.md" to "- [ ] one\n")
+            val note = database.noteDao().byPath(vaultId, "Tasks/Work.md")!!
+            val built = mutableListOf<VaultWork>()
+            val collecting = backgroundScope.launch(Dispatchers.Default) { work.work(flowOf(vaultId)).toList(built) }
+
+            suspend fun settle() = withContext(Dispatchers.Default) { delay(SETTLE_MS) }
+            settle()
+            assertThat(built).hasSize(1)
+
+            // The reader keeps its place in the note: the tasks are the same.
+            database.noteDao().rememberScroll(note.id, 3)
+            settle()
+            assertThat(built).hasSize(1)
+
+            seed("Tasks/Work.md" to "- [ ] one\n- [ ] two\n")
+            settle()
+            assertThat(
+                built
+                    .last()
+                    .items.tasks
+                    .map { it.text },
+            ).containsExactly("one", "two")
+            assertThat(built).hasSize(2)
+            collecting.cancel()
+        }
+
+    private companion object {
+        /** Long enough for Room to see a write and the flow to answer it. */
+        const val SETTLE_MS = 500L
     }
 }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -183,7 +184,12 @@ class WorkRepository
         fun logos(vault: Flow<Long>): Flow<Map<String, String>> =
             vault.flatMapLatest { id -> blobs.attachmentPaths(id) }.mapLatest { FolderLogos.byFolder(it) }
 
-        /** The work of whichever vault [vault] names, kept current. */
+        /**
+         * The work of whichever vault [vault] names, kept current. Built
+         * again only when what it is built from changed: both queries read
+         * `notes`, which the reader writes on every scroll and every open,
+         * and Room hands back the same rows for each of those.
+         */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun work(vault: Flow<Long>): Flow<VaultWork> =
             vault
@@ -194,7 +200,8 @@ class WorkRepository
                         config.taskStatuses(flowOf(id)),
                         config.work(flowOf(id)),
                     ) { rows, epics, statuses, settings -> Inputs(id, rows, epics, statuses, settings) }
-                }.mapLatest { build(it) }
+                }.distinctUntilChanged()
+                .mapLatest { build(it) }
                 .flowOn(Dispatchers.Default)
 
         /** The work of [vaultId] as it is now. */
