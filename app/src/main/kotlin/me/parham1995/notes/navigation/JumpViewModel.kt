@@ -3,16 +3,17 @@ package me.parham1995.notes.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import me.parham1995.notes.data.Destination
 import me.parham1995.notes.data.Destinations
-import me.parham1995.notes.data.TaskBucket
-import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.markdown.TodayCount
 import me.parham1995.notes.obsidian.ObsidianUri
 import me.parham1995.notes.obsidian.Period
 import java.time.LocalDate
@@ -46,15 +47,16 @@ class JumpViewModel
         /**
          * The Today count of the Home tab's badge (`redesign.md` in
          * notes-linux's `docs/specs/`, section 3.2): the open tasks of the
-         * vault being read that are overdue or due today.
+         * vault being read that are overdue or due today, by [TodayCount].
          */
         val todayCount: StateFlow<Int> =
             repository
-                .openTasks()
+                .openTaskDays()
                 .map { rows ->
                     val today = LocalDate.now()
-                    rows.count { TaskBuckets.of(it.actionableOn, today) in DUE }
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), 0)
+                    rows.count { TodayCount.counts(it.due, it.scheduled, today) }
+                }.flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), 0)
 
         /** Today's daily note in the vault being read, or where it would be. */
         suspend fun today(): Destination = destinations.dailyNote(LocalDate.now())
@@ -85,6 +87,5 @@ class JumpViewModel
 
         private companion object {
             const val STOP_AFTER_MS = 5_000L
-            val DUE = setOf(TaskBucket.OVERDUE, TaskBucket.TODAY)
         }
     }

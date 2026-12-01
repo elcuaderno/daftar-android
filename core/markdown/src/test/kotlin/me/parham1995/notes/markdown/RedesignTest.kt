@@ -65,6 +65,32 @@ class RedesignTest {
         assertThat(order["2026-12-02"]).containsExactly("q", "p").inOrder()
     }
 
+    /**
+     * The Today part of test 10 (`eachPlaceCountsWhatItsRowSays`), which the
+     * Home tab's badge shows in wave 1: a overdue and c due; b has slipped,
+     * d's later `📅` wins over its `⏳` today, and e and f have no day.
+     */
+    @Test
+    fun theTodayCountIsOverdueAndDue() {
+        val tasks =
+            TaskExtractor.extract(
+                MarkdownParser.parseNote(
+                    """
+                    - [ ] a 📅 2026-11-30
+                    - [ ] b ⏳ 2026-11-28
+                    - [ ] c 📅 2026-12-01
+                    - [ ] d ⏳ 2026-12-01 📅 2026-12-05
+                    - [/] e
+                    - [w] f [waiting:: Arian]
+                    """.trimIndent(),
+                ),
+            )
+        assertThat(tasks.filter { TodayCount.counts(it.due, it.scheduled, today) }.map { it.text })
+            .containsExactly("a", "c")
+            .inOrder()
+        assertThat(TodayCount.counts("not a date", "2026-12-01", today)).isTrue()
+    }
+
     @Test
     fun theSummaryCountsWhatThePageShows() {
         val items =
@@ -167,6 +193,7 @@ class RedesignTest {
             "9 closed epics are folded in Closed.",
             EmptyAction.ShowClosed,
         )
+        assertThat(EmptyStates.epics(closed = 1).line).isEqualTo("1 closed epic is folded in Closed.")
         assertThat(
             EmptyStates.epicNoteText(listOf("active", "done")),
         ).isEqualTo("---\ntype: epic\nstatus: active\n---\n")

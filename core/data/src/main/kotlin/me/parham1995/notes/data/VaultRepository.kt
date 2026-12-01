@@ -21,6 +21,7 @@ import me.parham1995.notes.data.database.NoteEntity
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.TagDao
 import me.parham1995.notes.data.database.TaskDao
+import me.parham1995.notes.data.database.TaskDays
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.VaultDao
 import me.parham1995.notes.data.database.VaultEntity
@@ -191,6 +192,9 @@ class VaultRepository
 
         /** Every open task in the vault, soonest first, undated last. */
         fun openTasks(): Flow<List<TaskRow>> = activeVaultId.flatMapLatest { tasks.open(it) }
+
+        /** The `📅` and `⏳` of the vault's open tasks that have either, for the Today count. */
+        fun openTaskDays(): Flow<List<TaskDays>> = activeVaultId.flatMapLatest { tasks.openDays(it) }
 
         /** Every task in [vaultId], for a ` ```tasks ` query to filter. */
         fun queryableTasks(vaultId: Long): Flow<List<QueryTaskRow>> = tasks.inVault(vaultId)

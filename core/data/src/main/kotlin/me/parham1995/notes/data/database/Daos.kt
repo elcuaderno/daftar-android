@@ -202,6 +202,22 @@ interface TaskDao {
     fun open(vaultId: Long): Flow<List<TaskRow>>
 
     /**
+     * The `📅` and `⏳` of every open task in [vaultId] that has either, for
+     * the Today count (`TodayCount`): two columns, not the whole row, since
+     * the bar reads it while any screen is up.
+     */
+    @Query(
+        """
+        SELECT t.due, t.scheduled
+        FROM tasks t
+        JOIN notes n ON n.id = t.noteId
+        WHERE t.open = 1 AND n.vaultId = :vaultId AND n.hidden = 0
+          AND (t.due IS NOT NULL OR t.scheduled IS NOT NULL)
+        """,
+    )
+    fun openDays(vaultId: Long): Flow<List<TaskDays>>
+
+    /**
      * Every task in one vault, finished ones too, for a ` ```tasks ` query to
      * filter. A query in one vault lists that vault's tasks and no other's,
      * as its links resolve there.

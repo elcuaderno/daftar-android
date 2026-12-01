@@ -88,8 +88,10 @@ data class EmptyState(
                 EmptyKind.EPICS ->
                     "An epic is a note whose front matter has type: epic; its tasks name it, " +
                         "sit under a heading that links to it, or are in it."
-                EmptyKind.EPICS_ALL_CLOSED -> "$count closed epics are folded in Closed."
-                EmptyKind.JOB_SEARCH -> "An application is a note with a job_stage property, such as job_stage: applied."
+                EmptyKind.EPICS_ALL_CLOSED ->
+                    "$count closed ${if (count == 1) "epic is" else "epics are"} folded in Closed."
+                EmptyKind.JOB_SEARCH ->
+                    "An application is a note with a job_stage property, such as job_stage: applied."
                 EmptyKind.CARDS -> "A card is a heading in $name, and its section is the answer."
                 EmptyKind.CARDS_NONE_DUE -> "The next is due ${spoken(day)}."
                 EmptyKind.CARDS_DONE -> "$count cards reviewed. The next is due ${spoken(day)}."

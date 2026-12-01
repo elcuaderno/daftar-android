@@ -486,6 +486,12 @@ data class TaskRow(
     val symbol: Char get() = symbolOf(status, state)
 }
 
+/** An open task's `📅` and `⏳`, as written, for the Today count. */
+data class TaskDays(
+    val due: String?,
+    val scheduled: String?,
+)
+
 /**
  * A task as a ` ```tasks ` query reads it: a [TaskRow] and the dates a query
  * can filter on, which the open list has no use for.
