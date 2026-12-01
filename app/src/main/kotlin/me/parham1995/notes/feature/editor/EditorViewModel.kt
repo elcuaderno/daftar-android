@@ -34,11 +34,16 @@ class EditorViewModel
             saved.setSavedStateProvider(DRAFT) { session?.draft()?.toBundle() ?: Bundle.EMPTY }
         }
 
-        /** Opens [path] of [vaultId], once; [heading] is the number of the heading being read under. */
+        /**
+         * Opens [path] of [vaultId], once; [heading] is the number of the
+         * heading being read under, and [line] (from 0) a line to start on
+         * in its place.
+         */
         internal fun open(
             vaultId: Long,
             path: String,
             heading: Int?,
+            line: Int? = null,
         ): EditorSession =
             session ?: EditorSession(
                 read = { files.readText(vaultId, path) },
@@ -46,7 +51,7 @@ class EditorViewModel
             ).also {
                 session = it
                 val draft = saved.get<Bundle>(DRAFT)?.toDraft()
-                if (draft != null) it.restore(draft) else viewModelScope.launch { it.open(heading) }
+                if (draft != null) it.restore(draft) else viewModelScope.launch { it.open(heading, line) }
             }
 
         /**

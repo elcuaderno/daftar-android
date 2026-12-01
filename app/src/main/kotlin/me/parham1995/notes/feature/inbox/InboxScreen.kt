@@ -99,6 +99,12 @@ class InboxViewModel
                 repository.resolve(repository.activeVaultId.first(), state.value.path)?.let { open(it.first) }
             }
 
+        /** Opens the inbox note in the editor through [edit], at [item]'s first line. */
+        fun editAt(
+            item: InboxItem,
+            edit: (Long, Int) -> Unit,
+        ) = openNote { edit(it, item.line) }
+
         private companion object {
             const val STOP_MS = 5_000L
         }
@@ -106,7 +112,8 @@ class InboxViewModel
 
 /**
  * The Inbox screen, pushed above what opened it. [onOpenNote] opens the
- * inbox note to read and [onEditNote] in the editor, where triage happens;
+ * inbox note to read and [onEditNote] in the editor at an item's first line
+ * (from 0), where triage happens;
  * [onCapture] is the empty state's Capture.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,7 +121,7 @@ class InboxViewModel
 fun InboxScreen(
     onBack: () -> Unit,
     onOpenNote: (Long) -> Unit,
-    onEditNote: (Long) -> Unit,
+    onEditNote: (id: Long, line: Int) -> Unit,
     onCapture: () -> Unit,
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
@@ -147,7 +154,7 @@ fun InboxScreen(
     ) { padding ->
         InboxList(
             state = state,
-            onOpen = { viewModel.openNote(onEditNote) },
+            onOpen = { viewModel.editAt(it, onEditNote) },
             onCapture = onCapture,
             modifier = Modifier.fillMaxSize().padding(padding),
         )
@@ -181,9 +188,9 @@ internal fun InboxList(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                AutoDirection(item.text) {
+                AutoDirection(item.shown) {
                     Text(
-                        item.text,
+                        item.shown,
                         style = MaterialTheme.typography.bodyMedium.inScript(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -198,7 +198,8 @@ private fun NavController.openNote(
     fresh: Boolean = false,
     heading: String? = null,
     edit: Boolean = false,
-) = navigate(NoteRoute(id, newTab, fresh, heading, edit)) {
+    line: Int? = null,
+) = navigate(NoteRoute(id, newTab, fresh, heading, edit, line)) {
     popUpTo<NoteRoute> { inclusive = true }
     launchSingleTop = true
 }
@@ -263,6 +264,8 @@ data class NoteRoute(
     val heading: String? = null,
     /** Straight into the editor: a note just made from the creation menu. */
     val edit: Boolean = false,
+    /** With [edit], the line (from 0) to put the editor's caret on: an Inbox item's first line. */
+    val line: Int? = null,
 )
 
 internal data class Tab(
@@ -346,20 +349,22 @@ fun NotesNavHost(
     val inTwoPanes = rememberUpdatedState(twoPane)
     var paneHeading by remember { mutableStateOf<String?>(null) }
     var paneEdit by remember { mutableStateOf(false) }
+    var paneLine by remember { mutableStateOf<Int?>(null) }
     // The home page in the pane beside the list, over the tab that is open:
     // until the next note is opened, which closes it again.
     var paneHome by rememberSaveable { mutableStateOf(false) }
     // The list beside the note put away, for the note to have the width.
     var listHidden by rememberSaveable { mutableStateOf(false) }
     val open =
-        Opening { id, newTab, fresh, heading, edit ->
+        Opening { id, newTab, fresh, heading, edit, line ->
             if (twoPane) {
                 paneHome = false
                 paneHeading = heading
                 paneEdit = edit
+                paneLine = line
                 resume.openInPane(id, inNewTab = newTab, fresh = fresh)
             } else {
-                navController.openNote(id, newTab = newTab, fresh = fresh, heading = heading, edit = edit)
+                navController.openNote(id, newTab = newTab, fresh = fresh, heading = heading, edit = edit, line = line)
             }
         }
 
@@ -632,6 +637,7 @@ fun NotesNavHost(
                                     openInNewTab = false,
                                     heading = paneHeading,
                                     startEditing = paneEdit,
+                                    editLine = paneLine,
                                     // Closing the last tab empties the pane; there
                                     // is nowhere to go back to from beside a list.
                                     onBack = {},
@@ -680,7 +686,7 @@ fun NotesNavHost(
 
 /** How a note is opened from a list: by navigating to it, or into the pane beside the list. */
 private class Opening(
-    private val open: (id: Long, newTab: Boolean, fresh: Boolean, heading: String?, edit: Boolean) -> Unit,
+    private val open: (id: Long, newTab: Boolean, fresh: Boolean, heading: String?, edit: Boolean, line: Int?) -> Unit,
 ) {
     fun note(
         id: Long,
@@ -688,7 +694,8 @@ private class Opening(
         fresh: Boolean = false,
         heading: String? = null,
         edit: Boolean = false,
-    ) = open(id, newTab, fresh, heading, edit)
+        line: Int? = null,
+    ) = open(id, newTab, fresh, heading, edit, line)
 }
 
 /**
@@ -879,7 +886,7 @@ private fun NavGraphBuilder.graph(
         InboxScreen(
             onBack = { navController.popBackStack() },
             onOpenNote = { open.note(it, fresh = true) },
-            onEditNote = { open.note(it, fresh = true, edit = true) },
+            onEditNote = { id, line -> open.note(id, fresh = true, edit = true, line = line) },
             onCapture = {
                 context.startActivity(Intent(context, CaptureActivity::class.java).setAction(Intent.ACTION_VIEW))
             },
@@ -952,6 +959,7 @@ private fun NavGraphBuilder.graph(
             fresh = route.fresh,
             heading = route.heading,
             startEditing = route.edit,
+            editLine = route.line,
             onOpenGraph = { navController.navigate(GraphRoute(it)) },
             onBack = { navController.popBackStack() },
             onOpenNote = { open.note(it) },

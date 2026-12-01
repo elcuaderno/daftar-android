@@ -91,9 +91,10 @@ fun EditorScreen(
     title: String,
     heading: Int?,
     onClose: (saved: Boolean, heading: Int?) -> Unit,
+    line: Int? = null,
     viewModel: EditorViewModel = hiltViewModel(key = "editor:$vaultId:$path"),
 ) {
-    val session = remember(viewModel, vaultId, path) { viewModel.open(vaultId, path, heading) }
+    val session = remember(viewModel, vaultId, path) { viewModel.open(vaultId, path, heading, line) }
     EditorPage(
         session = session,
         title = title,

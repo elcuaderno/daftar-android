@@ -179,6 +179,8 @@ fun NoteScreen(
     onOpenSettings: (() -> Unit)? = null,
     /** Open in the editor: a note just made from the creation menu. */
     startEditing: Boolean = false,
+    /** With [startEditing], the line (from 0) the editor's caret starts on: an Inbox item's. */
+    editLine: Int? = null,
     viewModel: NoteViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -556,6 +558,7 @@ fun NoteScreen(
             path = editable.path,
             title = editable.title,
             heading = editAt,
+            line = editLine.takeIf { startEditing },
             onClose = { saved, heading ->
                 editing = false
                 // Under the heading it opened at, the reader is where it was left.

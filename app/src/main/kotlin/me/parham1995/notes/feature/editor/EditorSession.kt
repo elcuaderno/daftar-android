@@ -138,14 +138,24 @@ internal class EditorSession(
 
     val dirty: Boolean get() = opened != null && value.text != opened
 
-    /** Reads the file and puts the caret after the heading that is number [heading] of the note, or at the start. */
-    suspend fun open(heading: Int? = null) {
+    /**
+     * Reads the file and puts the caret at the start of [line] (from 0) when
+     * it is given and in the note, else after the heading that is number
+     * [heading] of the note, or at the start.
+     */
+    suspend fun open(
+        heading: Int? = null,
+        line: Int? = null,
+    ) {
         val text = read()
         if (text == null) {
             missing = true
             return
         }
-        val caret = heading?.let { EditorDocument().apply { update(text) }.headingEnd(it) } ?: 0
+        val caret =
+            line?.let { lineStart(text, it) }
+                ?: heading?.let { EditorDocument().apply { update(text) }.headingEnd(it) }
+                ?: 0
         opened = text
         value = TextFieldValue(text, TextRange(caret))
     }
@@ -236,5 +246,20 @@ internal class EditorSession(
          * app well under a megabyte there.
          */
         const val DRAFT_LIMIT = 120_000
+
+        /** Where line [line] (from 0) of [text] starts, or null when the text has fewer lines. */
+        fun lineStart(
+            text: String,
+            line: Int,
+        ): Int? {
+            if (line < 0) return null
+            var at = 0
+            repeat(line) {
+                val next = text.indexOf('\n', at)
+                if (next < 0) return null
+                at = next + 1
+            }
+            return at
+        }
     }
 }

@@ -218,6 +218,18 @@ class EditorSessionTest {
         }
 
     @Test
+    fun `an inbox item opens the editor at its first line`() =
+        runTest {
+            val inbox = "## 2026-11-30\n\n- Call the bank\n    - about the card\n- Book the dentist\n"
+            val editor = EditorSession(read = { inbox }, write = { _, _ -> WriteResult.Pushed })
+            editor.open(heading = 0, line = 4)
+            assertThat(editor.value.selection.start).isEqualTo(inbox.indexOf("- Book"))
+            assertThat(EditorSession.lineStart(inbox, 0)).isEqualTo(0)
+            assertThat(EditorSession.lineStart(inbox, 99)).isNull()
+            assertThat(EditorSession.lineStart(inbox, -1)).isNull()
+        }
+
+    @Test
     fun `a write that fails leaves the editor open and not saving`() =
         runTest {
             val editor = EditorSession(read = { file }, write = { _, _ -> error("no disk") })
