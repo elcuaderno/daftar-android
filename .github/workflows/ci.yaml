@@ -35,7 +35,12 @@ jobs:
       # verifyRoborazziDebug runs the app's tests in verify mode: the
       # renderer's screenshots are compared with the goldens in
       # app/src/test/screenshots, and a pixel that moved fails the job.
+      # The command table's copy is compared byte for byte with the spec's
+      # (redesign.md, section 8.2, test theCopyIsTheSpecs).
+      - run: curl -fsSL -o "$RUNNER_TEMP/commands.json" https://raw.githubusercontent.com/parham-alvani/notes-linux/main/docs/specs/commands.json
       - run: ./gradlew test verifyRoborazziDebug
+        env:
+          COMMANDS_JSON: ${{ runner.temp }}/commands.json
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

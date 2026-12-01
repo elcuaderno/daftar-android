@@ -64,6 +64,15 @@ lint: ktlint android-lint
 fmt:
     ./gradlew ktlintFormat
 
+# copy the command table from the sibling notes-linux checkout (redesign.md, section 8.2)
+commands:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    spec=../notes-linux/docs/specs/commands.json
+    if [ ! -f "$spec" ]; then echo "no $spec: check out notes-linux beside this repository" >&2; exit 1; fi
+    cp "$spec" core/obsidian/src/main/resources/commands.json
+    git status --short core/obsidian/src/main/resources/commands.json
+
 # install the debug apk on the connected device
 install: build
     ./gradlew installDebug
