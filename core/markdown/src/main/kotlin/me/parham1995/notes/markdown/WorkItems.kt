@@ -270,8 +270,17 @@ class WorkItems(
     /** The task [i] is a sub-task of. */
     fun parent(i: Int): Int? = parent[i]
 
+    /**
+     * Each epic's tasks, by its path, worked out once: the board counts
+     * every epic's, and a filter over every task for each epic is epics
+     * times tasks.
+     */
+    private val tasksOfEpic: Map<String, List<Int>> by lazy {
+        tasks.indices.filter { epicOf[it] != null }.groupBy { epicOf[it]!! }
+    }
+
     /** The tasks of the epic at [path], in the vault's order. */
-    fun epicTasks(path: String): List<Int> = tasks.indices.filter { epicOf[it] == path }
+    fun epicTasks(path: String): List<Int> = tasksOfEpic[path].orEmpty()
 
     /** The epic at [path]'s tasks, counted. */
     fun progress(path: String): Progress {

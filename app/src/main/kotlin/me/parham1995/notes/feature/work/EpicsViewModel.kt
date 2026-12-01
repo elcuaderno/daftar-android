@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.VaultRepository
@@ -83,18 +85,18 @@ class EpicsViewModel
             }
         }
 
-        val state: StateFlow<EpicsUiState> =
+        /**
+         * The board and each epic's logo, worked out off the main thread and
+         * only when the vault's work or its folders' logos change, not again
+         * for a snackbar or the Closed toggle.
+         */
+        private val board =
             combine(
                 work.work(repository.activeVaultId),
                 work.logos(repository.activeVaultId),
-                unfolded,
-                writes.writable,
-                message,
-            ) { vault: VaultWork, logos, open, writable, said ->
-                val board = vault.items.board()
+            ) { vault: VaultWork, logos ->
                 EpicsUiState(
-                    board = board,
-                    unfolded = open,
+                    board = vault.items.board(),
                     vaultId = vault.vaultId,
                     noteIds = vault.noteIds,
                     logos =
@@ -103,10 +105,13 @@ class EpicsViewModel
                                 logoOf(path, logos)?.let { path to it }
                             }.toMap(),
                     statuses = vault.items.settings.epicStatuses,
-                    canWrite = vault.vaultId in writable,
                     loading = false,
-                    message = said,
                 )
+            }.flowOn(Dispatchers.Default)
+
+        val state: StateFlow<EpicsUiState> =
+            combine(board, unfolded, writes.writable, message) { built, open, writable, said ->
+                built.copy(unfolded = open, canWrite = built.vaultId in writable, message = said)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), EpicsUiState())
 
         private companion object {
