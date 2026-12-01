@@ -137,9 +137,11 @@ object TaskExtractor {
                     }
                     // A sub-task is a task in its own right -- this vault's own
                     // rule says so -- so nested lists are walked rather than
-                    // flattened away. Its parent is the task its item is
-                    // nested in; a plain item between them ends the tree.
-                    val under = if (task) item.line.takeIf { it >= 0 } else null
+                    // flattened away. Its parent is the nearest task its item
+                    // is nested in: a plain item between them is part of
+                    // that task's tree and passes it on, as Linux and the
+                    // Mac read it (`work-items.md`, section 5.2).
+                    val under = if (task) item.line.takeIf { it >= 0 } else parent
                     item.blocks.forEach { collect(it, section, blockIndex, under, into) }
                 }
 

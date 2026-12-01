@@ -224,6 +224,27 @@ class WorkItemsTest {
     }
 
     @Test
+    fun aPlainListItemEndsATasksTree() {
+        // Linux's case less `words of c`, which commonmark reads as the rest of d's paragraph.
+        val note = "- [x] a\n- plain\n    - [ ] b\n- [ ] c\n    - plain under c\n        - [ ] d\n    - [ ] e\n"
+        val tasks = TaskExtractor.extract(MarkdownParser.parseNote(note))
+
+        val byLine = tasks.associateBy { it.line }
+
+        fun parent(text: String) = tasks.single { it.text == text }.parentLine?.let { byLine.getValue(it).text }
+        assertThat(parent("b")).isNull()
+        assertThat(parent("d")).isEqualTo("c")
+        assertThat(parent("e")).isEqualTo("c")
+        // So d is in c's epic.
+        val items =
+            items(
+                tasksOf("Tasks/T.md", "- [ ] c [epic:: [[E2]]]\n    - plain under c\n        - [ ] d\n"),
+                listOf(WorkNote("E2.md", "E2", type = "epic")),
+            )
+        assertThat(items.epic(items.named("d"))?.name).isEqualTo("E2")
+    }
+
+    @Test
     fun theEpicComesFromFieldParentHeadingOrNote() {
         val note =
             """
