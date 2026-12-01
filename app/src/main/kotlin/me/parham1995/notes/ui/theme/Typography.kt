@@ -72,3 +72,57 @@ private fun body(
     size: androidx.compose.ui.unit.TextUnit,
     height: androidx.compose.ui.unit.TextUnit,
 ) = base.copy(fontSize = size, lineHeight = height, lineHeightStyle = Reading)
+
+/**
+ * The reader's measures (`look.md` in notes-linux's `docs/specs/`, Text and
+ * Headings): a line 1.65 times the text, 2 times for a right-to-left block,
+ * whose letters reach higher and lower; headings by one weight, 650, and by
+ * their size in em of the body, 600 for levels 5 and 6.
+ *
+ * The phone's body stays a step under the desktops' 16, at [NazTypography]'s
+ * `bodyLarge`; the ratios are theirs, so a note keeps its rhythm everywhere.
+ */
+internal object ReaderType {
+    const val LINE = 1.65f
+    const val RTL_LINE = 2f
+
+    /** A heading's line, tighter than prose: it belongs to the text under it. */
+    const val HEADING_LINE = 1.3f
+
+    /** Headings 1 to 6, in em of the body. */
+    val HEADING_SIZES = listOf(1.6f, 1.35f, 1.12f, 1f, 1f, 0.875f)
+
+    val HEADING_WEIGHT = FontWeight(650)
+    val SMALL_HEADING_WEIGHT = FontWeight.SemiBold
+
+    /** Room between two blocks of a note, in em of the body. */
+    const val BLOCK_GAP = 0.8f
+
+    /** [body] as the reader sets its prose, for a block read [rtl] or not. */
+    fun prose(
+        body: TextStyle,
+        rtl: Boolean,
+    ): TextStyle =
+        body.copy(
+            lineHeight = body.fontSize * if (rtl) RTL_LINE else LINE,
+            // Material's half point of tracking is for labels; prose reads
+            // closer, as it does on the desktops' page.
+            letterSpacing = 0.sp,
+        )
+
+    /** Heading [level] (1 to 6) against [body]. */
+    fun heading(
+        body: TextStyle,
+        level: Int,
+    ): TextStyle {
+        val size = body.fontSize * HEADING_SIZES[(level - 1).coerceIn(0, HEADING_SIZES.lastIndex)]
+        return body.copy(
+            fontSize = size,
+            lineHeight = size * HEADING_LINE,
+            fontWeight = if (level >= SMALL_LEVEL) SMALL_HEADING_WEIGHT else HEADING_WEIGHT,
+            letterSpacing = 0.sp,
+        )
+    }
+
+    private const val SMALL_LEVEL = 5
+}

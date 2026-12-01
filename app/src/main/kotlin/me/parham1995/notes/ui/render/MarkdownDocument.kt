@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.markdown.FoldHint
@@ -34,6 +35,7 @@ import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalWideRoom
 import me.parham1995.notes.ui.StylusSpotlight
 import me.parham1995.notes.ui.WideRoom
+import me.parham1995.notes.ui.theme.ReaderType
 
 /**
  * A whole note.
@@ -97,6 +99,9 @@ fun MarkdownDocument(
     // in order. The list is keyed by block id, so folding removes items rather
     // than re-composing everything under the fold.
     val shown = remember(blocks, folded) { HeadingFolds.visible(blocks, folded) }
+    // The room between blocks is the text's, so it grows with the reader's size.
+    val body = MaterialTheme.typography.bodyLarge.fontSize
+    val gap = with(LocalDensity.current) { (body * ReaderType.BLOCK_GAP * reading.textScale).toDp() }
     // Where the list is placed, so a hit's place on screen can be told from
     // the list's own top. Not state: it is read only when a hit is reported.
     val list = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -148,7 +153,7 @@ fun MarkdownDocument(
                 modifier = Modifier.onGloballyPositioned { list[0] = it },
                 state = listState,
                 contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(gap),
             ) {
                 items(items = shown, key = { blocks[it].id }) { index ->
                     val block = blocks[index]

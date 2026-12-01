@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -101,6 +102,7 @@ import me.parham1995.notes.ui.theme.Markup
 import me.parham1995.notes.ui.theme.NazScheme
 import me.parham1995.notes.ui.theme.NazSoftScheme
 import me.parham1995.notes.ui.theme.ReaderTints
+import me.parham1995.notes.ui.theme.ReaderType
 import me.parham1995.notes.ui.theme.SoftBlack
 import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.accent
@@ -207,7 +209,7 @@ fun MdBlockView(
                     // Carries the inherited slant so a quoted paragraph stays
                     // italic, while the colour arrives via LocalContentColor.
                     style =
-                        MaterialTheme.typography.bodyLarge
+                        proseStyle()
                             .copy(fontStyle = LocalTextStyle.current.fontStyle)
                             .inScript(),
                     actions = actions.inline,
@@ -248,6 +250,14 @@ fun MdBlockView(
     }
 }
 
+/**
+ * The body as the reader sets prose (`ReaderType.prose`): the line height of
+ * a right-to-left block when this one is, which [MdBlockView] decides.
+ */
+@Composable
+internal fun proseStyle(): TextStyle =
+    ReaderType.prose(MaterialTheme.typography.bodyLarge, LocalLayoutDirection.current == LayoutDirection.Rtl)
+
 @Composable
 private fun HeadingView(
     block: MdBlock.Heading,
@@ -256,14 +266,8 @@ private fun HeadingView(
     modifier: Modifier,
     fold: Fold?,
 ) {
-    val style =
-        when (block.level) {
-            1 -> MaterialTheme.typography.headlineMedium
-            2 -> MaterialTheme.typography.headlineSmall
-            3 -> MaterialTheme.typography.titleLarge
-            4 -> MaterialTheme.typography.titleMedium
-            else -> MaterialTheme.typography.titleSmall
-        }
+    // look.md's scale, in em of the body, so the levels keep the desktops' rhythm.
+    val style = ReaderType.heading(MaterialTheme.typography.bodyLarge, block.level)
     Column(modifier.fillMaxWidth()) {
         // More space above than below, so a heading belongs to what follows it
         // rather than floating between two sections.
@@ -761,7 +765,8 @@ private fun ItemMarker(
     if (icon == null) {
         Text(
             text = if (ordered) "$number." else "\u2022",
-            style = MaterialTheme.typography.bodyLarge.inScript(),
+            // The item's own line height, so the marker sits on its first line.
+            style = proseStyle().inScript(),
             color = Markup.ListMarker,
             modifier = Modifier.widthIn(min = MARKER_WIDTH * scale),
         )
