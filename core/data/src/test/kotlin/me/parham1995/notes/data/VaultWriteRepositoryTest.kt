@@ -12,6 +12,7 @@ import me.parham1995.notes.markdown.OkfTier
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertySheet
 import me.parham1995.notes.markdown.PropertyValue
+import me.parham1995.notes.markdown.TaskIds
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.TextEdit
 import me.parham1995.notes.sync.VaultWriter
@@ -884,6 +885,25 @@ class VaultWriteRepositoryTest {
                     .first()
                     .single { it.text == "A" }
             assertThat(writes.addTaskId(holder, "zz")).isEqualTo(WriteResult.Unchanged)
+        }
+
+    @Test
+    fun `a blocker whose entry holds a space is taken away, not added again`() =
+        runTest {
+            val path = "Tasks/Spaced.md"
+            files.write(vaultId, path, "- [ ] B ⛔ a1 b2 ⏳ 2026-12-05\n".toByteArray())
+            indexer.indexAll(vaultId, listOf(PathAndSha(path, "sha-spaced")))
+            transport.content = files.readText(vaultId, path)
+            val blocked =
+                database
+                    .taskDao()
+                    .open(vaultId)
+                    .first()
+                    .single { it.text == "B" }
+            assertThat(TaskIds.list("a1 b2")).containsExactly("a1 b2")
+
+            assertThat(writes.unblockTask(blocked, "a1 b2")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).isEqualTo("- [ ] B ⏳ 2026-12-05\n")
         }
 
     @Test

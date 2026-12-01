@@ -148,7 +148,9 @@ enum class EditKind {
     /**
      * Make a task wait on another's ID, or no longer. The anchor is the task
      * as the index read it, and the text its recorded line and the ID, and
-     * [UNDATED] after them to take it away.
+     * [UNDATED] after them to take it away. An ID added has no space in it;
+     * one taken away is as the `⛔` list wrote it and may have, so the text
+     * after the line is read from its end.
      */
     SET_DEPENDENCY,
 
@@ -1203,12 +1205,13 @@ class VaultWriteRepository
                     VaultEdits.addId(line.toInt(), edit.anchor, id, statuses)
                 }
                 EditKind.SET_DEPENDENCY -> {
-                    val parts = edit.text.split(' ')
+                    val (line, rest) = edit.text.split(' ', limit = 2)
+                    val removed = rest.endsWith(" ${EditKind.UNDATED}")
                     VaultEdits.setDependency(
-                        parts[0].toInt(),
+                        line.toInt(),
                         edit.anchor,
-                        parts[1],
-                        remove = parts.getOrNull(2) == EditKind.UNDATED,
+                        if (removed) rest.removeSuffix(" ${EditKind.UNDATED}") else rest,
+                        remove = removed,
                         statuses = statuses,
                     )
                 }
