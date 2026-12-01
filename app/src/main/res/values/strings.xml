@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Persian for notebook. Six characters, so no launcher truncates it. -->
     <string name="app_name">Daftar</string>
     <string name="widget_description">What is overdue and due today</string>
@@ -800,6 +800,20 @@
     <string name="empty_search_line">No note says these words.</string>
     <string name="empty_not_synced">Not synced yet</string>
     <string name="empty_not_synced_line">Pull down to sync, or wait for the first sync to finish.</string>
+    <string name="empty_epics_all_closed">Every epic is closed</string>
+    <plurals name="empty_epics_all_closed_line">
+        <item quantity="one">%1$d closed epic is folded in Closed.</item>
+        <item quantity="other">%1$d closed epics are folded in Closed.</item>
+    </plurals>
+    <string name="empty_board_note">No open tasks in %1$s</string>
+    <string name="empty_board_note_line">The board is showing this note only.</string>
+    <string name="empty_board_nothing_open">Nothing open</string>
+    <string name="empty_board_nothing_open_line">Every task is done or cancelled.</string>
+    <string name="empty_board_no_tasks">No tasks</string>
+    <!-- A task line as it is written: the dash is Markdown, not punctuation. -->
+    <string name="empty_board_no_tasks_line" tools:ignore="TypographyDashes">A task is a line like - [ ] Call Sara 📅 2026-11-02 in any note.</string>
+    <string name="empty_action_show_all_notes">Show all notes</string>
+    <string name="empty_action_show_closed">Show closed</string>
     <string name="empty_action_new_task">New task</string>
     <string name="empty_action_show_upcoming">Show upcoming</string>
     <string name="empty_action_new_epic_note">New epic note</string>

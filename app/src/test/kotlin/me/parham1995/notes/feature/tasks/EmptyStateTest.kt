@@ -117,6 +117,11 @@ class EmptyStateTest {
                 EmptyStates.waiting('w'),
                 EmptyStates.waiting(null),
                 EmptyStates.epics(),
+                EmptyStates.epics(closed = 9),
+                EmptyStates.epics(closed = 1),
+                EmptyStates.board(note = "Work"),
+                EmptyStates.board(anyOpen = false),
+                EmptyStates.board(anyTask = false, anyOpen = false),
                 EmptyStates.search("tram pass", meaning = false),
                 EmptyStates.notSynced(),
             )

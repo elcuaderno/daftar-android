@@ -127,6 +127,10 @@ private fun title(state: EmptyState): String =
         EmptyKind.READY -> stringResource(R.string.empty_ready)
         EmptyKind.WAITING, EmptyKind.WAITING_NO_STATUS -> stringResource(R.string.empty_waiting)
         EmptyKind.EPICS -> stringResource(R.string.empty_epics)
+        EmptyKind.EPICS_ALL_CLOSED -> stringResource(R.string.empty_epics_all_closed)
+        EmptyKind.BOARD_NOTE -> stringResource(R.string.empty_board_note, state.name)
+        EmptyKind.BOARD_NOTHING_OPEN -> stringResource(R.string.empty_board_nothing_open)
+        EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks)
         EmptyKind.SEARCH -> stringResource(R.string.empty_search, state.name)
         EmptyKind.NOT_SYNCED -> stringResource(R.string.empty_not_synced)
         // Places the phone does not have: said in the spec's English, which
@@ -152,6 +156,11 @@ private fun line(state: EmptyState): String =
         EmptyKind.WAITING -> stringResource(R.string.empty_waiting_line, state.name)
         EmptyKind.WAITING_NO_STATUS -> stringResource(R.string.empty_waiting_no_status)
         EmptyKind.EPICS -> stringResource(R.string.empty_epics_line)
+        EmptyKind.EPICS_ALL_CLOSED ->
+            pluralStringResource(R.plurals.empty_epics_all_closed_line, state.count, state.count)
+        EmptyKind.BOARD_NOTE -> stringResource(R.string.empty_board_note_line)
+        EmptyKind.BOARD_NOTHING_OPEN -> stringResource(R.string.empty_board_nothing_open_line)
+        EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks_line)
         EmptyKind.SEARCH -> stringResource(R.string.empty_search_line)
         EmptyKind.NOT_SYNCED -> stringResource(R.string.empty_not_synced_line)
         else -> state.line
@@ -164,6 +173,8 @@ private fun label(action: EmptyAction): String? =
         EmptyAction.NewTask -> stringResource(R.string.empty_action_new_task)
         EmptyAction.ShowUpcoming -> stringResource(R.string.empty_action_show_upcoming)
         EmptyAction.NewEpicNote -> stringResource(R.string.empty_action_new_epic_note)
+        EmptyAction.ShowAllNotes -> stringResource(R.string.empty_action_show_all_notes)
+        EmptyAction.ShowClosed -> stringResource(R.string.empty_action_show_closed)
         is EmptyAction.NewNote ->
             if (action.name.isNotEmpty()) {
                 stringResource(R.string.empty_action_new_note_named, action.name)

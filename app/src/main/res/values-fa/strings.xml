@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The same word, written as it is written. Shown on a device set to
          Persian; the app already renders the vault's own Persian notes. -->
     <string name="app_name">دفتر</string>
@@ -798,6 +798,20 @@
     <string name="empty_search_line">هیچ یادداشتی این واژه‌ها را ندارد.</string>
     <string name="empty_not_synced">هنوز همگام نشده</string>
     <string name="empty_not_synced_line">برای همگام‌سازی به پایین بکشید، یا منتظر بمانید تا نخستین همگام‌سازی تمام شود.</string>
+    <string name="empty_epics_all_closed">همهٔ اپیک‌ها بسته‌اند</string>
+    <plurals name="empty_epics_all_closed_line">
+        <item quantity="one">%1$d اپیک بسته در «بسته» جمع شده است.</item>
+        <item quantity="other">%1$d اپیک بسته در «بسته» جمع شده‌اند.</item>
+    </plurals>
+    <string name="empty_board_note">در %1$s کار بازی نیست</string>
+    <string name="empty_board_note_line">تخته فقط همین یادداشت را نشان می‌دهد.</string>
+    <string name="empty_board_nothing_open">چیزی باز نیست</string>
+    <string name="empty_board_nothing_open_line">همهٔ کارها انجام یا لغو شده‌اند.</string>
+    <string name="empty_board_no_tasks">کاری نیست</string>
+    <!-- A task line as it is written: the dash is Markdown, not punctuation. -->
+    <string name="empty_board_no_tasks_line" tools:ignore="TypographyDashes">کار سطری مانند - [ ] Call Sara 📅 2026-11-02 در هر یادداشتی است.</string>
+    <string name="empty_action_show_all_notes">نمایش همهٔ یادداشت‌ها</string>
+    <string name="empty_action_show_closed">نمایش بسته‌ها</string>
     <string name="empty_action_new_task">کار تازه</string>
     <string name="empty_action_show_upcoming">نمایش پیش رو</string>
     <string name="empty_action_new_epic_note">یادداشت اپیک تازه</string>

@@ -174,6 +174,20 @@ fun EpicsScreen(
             }
             return@Scaffold
         }
+        // Every epic closed, and Closed folded: nothing would show but the fold.
+        val closed = state.board.closed.sumOf { it.cards.size }
+        if (!state.unfolded && closed > 0 && state.board.columns.all { it.cards.isEmpty() }) {
+            Box(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyStateView(
+                    EmptyStates.epics(closed = closed, writable = state.canWrite),
+                    onAction = { if (it == EmptyAction.ShowClosed) viewModel.unfold(true) },
+                )
+            }
+            return@Scaffold
+        }
         EpicColumns(
             board = state.board,
             unfolded = state.unfolded,

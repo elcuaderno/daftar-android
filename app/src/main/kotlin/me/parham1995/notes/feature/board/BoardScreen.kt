@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.DropdownMenu
@@ -77,13 +78,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskMarks
+import me.parham1995.notes.data.WriteSettings
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.WorkTaskRow
+import me.parham1995.notes.feature.create.CreationViewModel
+import me.parham1995.notes.markdown.EmptyAction
+import me.parham1995.notes.markdown.EmptyState
+import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
@@ -119,6 +127,31 @@ fun BoardScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    // The empty board's New task: the creation commands' own form.
+    val creation: CreationViewModel = hiltViewModel()
+    val creating by creation.state.collectAsStateWithLifecycle()
+    val scheduledDays by creation.scheduledDays.collectAsStateWithLifecycle(WriteSettings.DEFAULT_SCHEDULED_DAYS)
+    var adding by remember { mutableStateOf(false) }
+    if (adding && state.sources.isNotEmpty()) {
+        AddTaskDialog(
+            files = state.sources.map { it.name to it.path },
+            initialPath = state.sources.first().path,
+            sectionsOf = { creating.sectionsByPath[it].orEmpty() },
+            onDismiss = { adding = false },
+            scheduledDays = scheduledDays,
+            onAdd = { path, section, text, created, scheduled ->
+                creation.addTask(path, section, text, created, scheduled)
+                adding = false
+            },
+        )
+    }
+    val added = creating.message?.text()
+    LaunchedEffect(added) {
+        added?.let {
+            snackbar.showSnackbar(it)
+            creation.dismissMessage()
+        }
+    }
 
     // Said once and cleared, as on the task list.
     val message = state.message?.text()
@@ -169,7 +202,24 @@ fun BoardScreen(
                 onGroup = viewModel::groupBy,
                 onAllClosed = viewModel::showAllClosed,
             )
-            if (!state.loading) {
+            val empty = if (state.loading) null else state.emptyState()
+            if (empty != null) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyStateView(
+                        empty,
+                        onAction = { action ->
+                            when (action) {
+                                EmptyAction.ShowAllNotes -> viewModel.filterBy(null)
+                                EmptyAction.NewTask -> adding = true
+                                else -> Unit
+                            }
+                        },
+                    )
+                }
+            } else if (!state.loading) {
                 BoardColumns(
                     columns = state.columns,
                     canWrite = state.canWrite,
@@ -801,3 +851,20 @@ internal fun BoardUiState.summary(): PageHeader.Page =
         allClosed = allClosed,
         note = selectedPath?.let { path -> sources.firstOrNull { it.path == path }?.name },
     )
+
+/**
+ * What the board says when no column has a card (`redesign.md`, section
+ * 11.2): the one note chosen has no open task, or the vault has tasks and
+ * none open, or none at all. Null while a column has one. The phone's board
+ * has no filter field and no checklist rule, so the states for those never
+ * come up here; New task is offered where a task file is there to add to.
+ */
+internal fun BoardUiState.emptyState(): EmptyState? {
+    if (columns.any { it.tasks.isNotEmpty() }) return null
+    return EmptyStates.board(
+        note = selectedPath?.let { path -> sources.firstOrNull { it.path == path }?.name ?: path },
+        anyTask = sources.isNotEmpty(),
+        anyOpen = open > 0,
+        writable = canWrite && sources.isNotEmpty(),
+    )
+}
