@@ -71,6 +71,9 @@ class BlockFlattener(
     /** The source, when it is to hand, is what front matter is read from. */
     private var source: String? = null
 
+    /** The source's lines, read once and only when a task needs its line as written. */
+    private val sourceLines: List<String>? by lazy { source?.split(LINE_BREAK) }
+
     fun flatten(
         document: Node,
         source: String? = null,
@@ -490,7 +493,7 @@ class BlockFlattener(
                 }
 
                 val meta = extractTaskMeta(item)
-                val (blocks, fields) = withoutFields(blocksOf(item.children()), state)
+                val (blocks, fields) = withoutFields(item, blocksOf(item.children()), state)
                 val built =
                     MdListItem(
                         blocks = blocks,
@@ -518,16 +521,59 @@ class BlockFlattener(
      * A task's blocks with its inline fields taken out of the first
      * paragraph, and the fields. Only a task's: a plain bullet with
      * `[reason:: …]` in it is prose, and stays as written.
+     *
+     * The fields are read from the line as written when the source is to
+     * hand, as Linux, the Mac and [TaskLine.fieldsOf] read them
+     * (`work-items.md`, section 3.1): a value is the text between the
+     * brackets, `_Bob_` and all, and a `]` in a code span closes it. The
+     * parsed inlines are cut the same way when every piece that is not text
+     * reads as one balanced piece in the line too; when one does not (a `]`
+     * or a field inside a code span or emphasis), the text is parsed again
+     * from the line without its fields.
      */
     private fun withoutFields(
+        item: ListItem,
         blocks: List<MdBlock>,
         state: TaskState,
     ): Pair<List<MdBlock>, Map<String, String>> {
         val first = blocks.firstOrNull() as? MdBlock.Paragraph
         if (state == TaskState.NONE || first == null) return blocks to emptyMap()
         val (inlines, fields) = InlineFields.extract(first.inlines)
-        if (inlines == first.inlines) return blocks to emptyMap()
-        return (listOf(first.copy(inlines = inlines)) + blocks.drop(1)) to fields
+        val written = writtenLine(item)?.let(TaskLine::fieldsOf)
+        if (written == null) {
+            if (inlines == first.inlines) return blocks to emptyMap()
+            return (listOf(first.copy(inlines = inlines)) + blocks.drop(1)) to fields
+        }
+        if (written.ranges.isEmpty() && inlines == first.inlines) return blocks to emptyMap()
+        val cut =
+            if (InlineFields.cutsAsWritten(first.inlines) && fields.keys == written.values.keys) {
+                inlines
+            } else {
+                reparsed(written.text) ?: inlines
+            }
+        return (listOf(first.copy(inlines = cut)) + blocks.drop(1)) to written.values
+    }
+
+    /**
+     * The task line [item] starts on, from its marker to the end of the
+     * line, or null without a source or when its first paragraph runs on
+     * past that line.
+     */
+    private fun writtenLine(item: ListItem): String? {
+        val lines = sourceLines ?: return null
+        val span = item.sourceSpans.firstOrNull() ?: return null
+        val paragraph = item.children().filterIsInstance<Paragraph>().firstOrNull() ?: return null
+        if (paragraph.sourceSpans.size != 1) return null
+        return lines.getOrNull(span.lineIndex)?.takeIf { span.columnIndex <= it.length }?.substring(span.columnIndex)
+    }
+
+    /** [text], a task's description as written, as the inlines of a paragraph. */
+    private fun reparsed(text: String): List<MdInline>? {
+        // Behind a task's marker, so a description that starts like a
+        // heading or a list is still read as the paragraph it is in a task.
+        val item = MarkdownParser.parse("- [ ] $text").firstChild?.firstChild as? ListItem ?: return null
+        val paragraph = item.children().filterIsInstance<Paragraph>().firstOrNull() ?: return null
+        return inlines(paragraph)
     }
 
     private fun findTaskMarker(item: ListItem): TaskListItemMarker? =
@@ -823,6 +869,9 @@ class BlockFlattener(
 
     private companion object {
         val BR = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
+
+        /** The line breaks commonmark counts lines by. */
+        val LINE_BREAK = Regex("""\r\n|\r|\n""")
 
         /** The formatting tags read as formatting; anything else is dropped. */
         val OPEN_TAG = Regex("""<(mark|b|strong|i|em|s|del|strike|code|kbd)(?:\s[^>]*)?>""", RegexOption.IGNORE_CASE)

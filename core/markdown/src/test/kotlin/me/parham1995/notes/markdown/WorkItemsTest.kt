@@ -245,6 +245,29 @@ class WorkItemsTest {
     }
 
     @Test
+    fun theIndexReadsTheFieldsAsWritten() {
+        // A value is the text between the brackets, its markup as written.
+        val bob = task("- [w] T [waiting:: _Bob_] ⏳ 2026-12-02")
+        assertThat(bob.waiting).isEqualTo("_Bob_")
+        assertThat(bob.text).isEqualTo("T")
+        assertThat(task("- [ ] T [epic:: [[E|_the_ epic]]] ^b1").epic).isEqualTo("[[E|_the_ epic]]")
+        assertThat(task("> - [ ] Q [reason:: *why* not]").reason).isEqualTo("*why* not")
+        // A `]` in a code span closes the field, as it does in the line.
+        val code = task("- [ ] T [reason:: see `a]b` first]")
+        assertThat(code.reason).isEqualTo("see `a")
+        assertThat(code.text).isEqualTo("T b` first]")
+        assertThat(TaskLine.fieldsOf("- [ ] T [reason:: see `a]b` first]")!!.reason).isEqualTo("see `a")
+        // A field inside emphasis is one in the line too.
+        val emphasis = task("- [ ] T _[waiting:: Bo]_")
+        assertThat(emphasis.waiting).isEqualTo("Bo")
+        assertThat(emphasis.text).isEqualTo("T _ _")
+        // And what reads as one in the parse alone is none in the line.
+        val open = task("- [ ] T [reason:: `[`")
+        assertThat(open.reason).isNull()
+        assertThat(open.text).isEqualTo("T [reason:: [")
+    }
+
+    @Test
     fun theEpicComesFromFieldParentHeadingOrNote() {
         val note =
             """

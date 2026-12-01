@@ -136,6 +136,18 @@ object InlineFields {
         return inlines(kept.trimmedPieces(end = false).trimmedPieces(end = true)) to values
     }
 
+    /**
+     * Whether [extract] cuts [inlines] where a scan of the line as written
+     * does: every inline that is not text has brackets that balance and no
+     * field's opening in it, so the scan of the line reads it as one
+     * balanced piece too. A `]` in a code span closes a field in the line,
+     * and a field inside emphasis is one there, and [extract] sees neither.
+     */
+    internal fun cutsAsWritten(inlines: List<MdInline>): Boolean =
+        inlines.all { node ->
+            node is MdInline.Text || source(node).let { balanced(it) && !OPENING.containsMatchIn(it) }
+        }
+
     /** One field found: its key, where it stands, and where its value starts. */
     private data class Found(
         val key: String,
