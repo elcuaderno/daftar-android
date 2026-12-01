@@ -111,6 +111,10 @@ internal fun annotate(
  * (`legibleOn`), because their colours were picked for the page, and on
  * paper orange bold on a red highlight read at 2.9:1. A link keeps its hue,
  * the fill gets no text colour of its own (`look.md`, Highlight).
+ *
+ * [coloured] is true inside bold, strike or a link, which give their words a
+ * colour of their own: the page's text colour is toned for a highlight only
+ * where nothing inside it has set one, or it would paint over bold's orange.
  */
 private fun appendInlines(
     builder: AnnotatedString.Builder,
@@ -120,6 +124,7 @@ private fun appendInlines(
     brokenLinks: Set<String>,
     formulas: MutableList<String>,
     marked: Color? = null,
+    coloured: Boolean = false,
 ) {
     fun own(color: Color): Color = marked?.let { color.legibleOn(it) } ?: color
 
@@ -128,10 +133,12 @@ private fun appendInlines(
             is MdInline.Text -> {
                 // The page's text inherits its colour, except on a highlight
                 // it does not read on (naz, soft's yellow): there it is toned.
-                val ink = marked?.let { colors.onBackground.legibleOn(it) }?.takeIf { it != colors.onBackground }
-                if (ink ==
-                    null
-                ) {
+                val ink =
+                    marked
+                        ?.takeUnless { coloured }
+                        ?.let { colors.onBackground.legibleOn(it) }
+                        ?.takeIf { it != colors.onBackground }
+                if (ink == null) {
                     builder.append(node.text)
                 } else {
                     builder.withStyle(SpanStyle(color = ink)) { append(node.text) }
@@ -155,13 +162,22 @@ private fun appendInlines(
             is MdInline.Emphasis ->
                 // Slanted, in the text's own colour (look.md in notes-linux's docs/specs).
                 builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
+                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked, coloured)
                 }
 
             // @markup.strong
             is MdInline.Strong ->
                 builder.withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = own(colors.markup.Strong))) {
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
+                    appendInlines(
+                        builder,
+                        node.children,
+                        colors,
+                        actions,
+                        brokenLinks,
+                        formulas,
+                        marked,
+                        coloured = true,
+                    )
                 }
 
             // @markup.strike
@@ -169,7 +185,16 @@ private fun appendInlines(
                 builder.withStyle(
                     SpanStyle(textDecoration = TextDecoration.LineThrough, color = own(colors.markup.Strike)),
                 ) {
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
+                    appendInlines(
+                        builder,
+                        node.children,
+                        colors,
+                        actions,
+                        brokenLinks,
+                        formulas,
+                        marked,
+                        coloured = true,
+                    )
                 }
 
             is MdInline.Highlight -> {
@@ -177,7 +202,7 @@ private fun appendInlines(
                 builder.withStyle(SpanStyle(background = fill.copy(alpha = ReaderTints.HIGHLIGHT))) {
                     // A highlight is a tint: what is inside keeps its own colours (look.md in notes-linux's docs/specs).
                     val seen = fill.washOver(colors.background, ReaderTints.HIGHLIGHT)
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, seen)
+                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, seen, coloured)
                 }
             }
 
@@ -199,7 +224,16 @@ private fun appendInlines(
                         }
                     }
                 builder.withLink(link) {
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked)
+                    appendInlines(
+                        builder,
+                        node.children,
+                        colors,
+                        actions,
+                        brokenLinks,
+                        formulas,
+                        marked,
+                        coloured = true,
+                    )
                 }
             }
 

@@ -5,11 +5,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.google.common.truth.Truth.assertThat
+import me.parham1995.notes.markdown.HighlightColor
 import me.parham1995.notes.markdown.MarkdownParser
 import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.ui.theme.Contrast
 import me.parham1995.notes.ui.theme.DaylightScheme
 import me.parham1995.notes.ui.theme.NazScheme
+import me.parham1995.notes.ui.theme.NazSoftScheme
 import me.parham1995.notes.ui.theme.ReaderTints
 import me.parham1995.notes.ui.theme.accents
 import me.parham1995.notes.ui.theme.legibleOn
@@ -57,6 +59,40 @@ class HighlightRenderingTest {
             assertThat(italic.item.color).isEqualTo(Color.Unspecified)
         }
     }
+
+    /**
+     * The words of bold or struck text are text nodes inside it; toning the
+     * page's text for a highlight must not paint over the colour the bold
+     * gave them. naz, soft's yellow is the fill where the page's text is toned.
+     */
+    @Test
+    fun `bold and struck words inside a highlight are drawn in their own toned colour`() {
+        for (colors in listOf(dark, NazSoftScheme, light)) {
+            for (color in listOf("") + HighlightColor.entries.map { it.emoji }) {
+                val text = annotated("==${color}a **bold** and ~~gone~~ word==", colors)
+                val fill =
+                    highlightFill(HighlightColor.entries.firstOrNull { it.emoji == color }, colors.accents)
+                        .washOver(colors.background, ReaderTints.HIGHLIGHT)
+                val bold = text.text.indexOf("bold")
+                val gone = text.text.indexOf("gone")
+                assertThat(text.colourAt(bold)).isEqualTo(colors.markup.Strong.legibleOn(fill))
+                assertThat(text.colourAt(gone)).isEqualTo(colors.markup.Strike.legibleOn(fill))
+            }
+        }
+    }
+
+    @Test
+    fun `a highlight inside bold leaves the words bold's colour`() {
+        for (colors in listOf(dark, NazSoftScheme, light)) {
+            val text = annotated("**a ==marked== word**", colors)
+            assertThat(text.colourAt(text.text.indexOf("marked"))).isEqualTo(colors.markup.Strong)
+        }
+    }
+
+    /** The colour the last span that sets one gives the character at [index], as the text is drawn. */
+    private fun AnnotatedString.colourAt(index: Int): Color =
+        spanStyles.lastOrNull { index in it.start until it.end && it.item.color != Color.Unspecified }?.item?.color
+            ?: Color.Unspecified
 
     @Test
     fun `outside a highlight they keep their own colours`() {
