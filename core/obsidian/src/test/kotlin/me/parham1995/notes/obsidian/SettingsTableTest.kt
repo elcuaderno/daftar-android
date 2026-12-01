@@ -47,6 +47,14 @@ class SettingsTableTest {
     }
 
     @Test
+    fun aSettingIsFoundByTheWordsThePhoneShowsItIn() {
+        val persian = mapOf("android.appearance.text_scale" to listOf("اندازهٔ متن"))
+        val found = SettingsTable.find("اندازه") { row -> persian[row.key].orEmpty() }
+        assertThat(found.map { it.key }).containsExactly("android.appearance.text_scale")
+        assertThat(SettingsTable.find("اندازه")).isEmpty()
+    }
+
+    @Test
     fun everySectionHasATitle() {
         assertThat(SettingsTable.ROWS.filter { it.section.isBlank() }).isEmpty()
         assertThat(SettingsTable.ROWS.map { it.key }).containsNoDuplicates()

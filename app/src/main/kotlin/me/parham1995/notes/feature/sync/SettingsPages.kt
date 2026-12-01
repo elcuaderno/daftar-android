@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -165,7 +166,18 @@ internal fun SettingsResults(
     query: String,
     onOpenPage: (SettingsPage, String?) -> Unit,
 ) {
-    val found = SettingsTable.find(query)
+    // The phone's words are searched too: a Persian phone types Persian.
+    val resources = LocalResources.current
+    val found =
+        remember(query, resources) {
+            SettingsTable.find(query) { row ->
+                listOfNotNull(
+                    SettingsWords.TITLES[row.key]?.let(resources::getString),
+                    SettingsWords.SECTIONS[row.section]?.let(resources::getString),
+                    resources.getString(row.page.label),
+                )
+            }
+        }
     if (found.isEmpty()) {
         EmptyStateView(EmptyStates.settingsSearch(query), onAction = {})
         return
@@ -174,8 +186,8 @@ internal fun SettingsResults(
         found.forEach { row ->
             ListItem(
                 onClick = { onOpenPage(row.page, row.key) },
-                supportingContent = { Text(stringResource(row.page.label) + " › " + row.section) },
-            ) { Text(row.title) }
+                supportingContent = { Text(stringResource(row.page.label) + " › " + shownSection(row.section)) },
+            ) { Text(row.shownTitle()) }
         }
     }
 }
@@ -262,7 +274,7 @@ fun SettingsPageScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        section,
+                        shownSection(section),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.semantics { heading() },
@@ -282,7 +294,7 @@ private fun VaultHeaderLine(
 ) {
     val vault = state.vaults.firstOrNull { it.id == places.vaultId } ?: state.vaults.firstOrNull() ?: return
     Text(
-        SettingsTable.vaultHeader(
+        vaultHeader(
             vault.label,
             readOnly = state.clones[vault.id]?.readOnly == true,
             hasFile = places.layout.hasFile,
@@ -306,7 +318,8 @@ private fun SectionContent(
 ) {
     val controls = rows.filter { it.key in READING_KEYS }
     if (controls.isNotEmpty()) {
-        SectionCard(controls.joinToString(" · ") { it.title }) {
+        val titles = controls.map { it.shownTitle() }
+        SectionCard(titles.joinToString(" · ")) {
             controls.forEach { ReadingControl(it.key, state, viewModel) }
         }
     }
@@ -428,7 +441,7 @@ private fun ListedRow(
         supportingContent = {
             Text(value?.ifEmpty { null } ?: stringResource(R.string.settings_listed, row.key))
         },
-    ) { Text(row.title) }
+    ) { Text(row.shownTitle()) }
 }
 
 @get:StringRes

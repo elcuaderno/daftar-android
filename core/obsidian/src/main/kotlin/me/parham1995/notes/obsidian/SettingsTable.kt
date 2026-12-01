@@ -498,9 +498,14 @@ object SettingsTable {
      * The rows [query] finds (section 14.4): every word of it, folded as
      * the vault search folds text, must be in the row's title, its
      * section's, its page's, its key (with `.` and `_` read as spaces) or
-     * its aliases. In the table's order; none for a blank query.
+     * its aliases, or in [also]'s words for it (the row's title, section and
+     * page in the phone's language). In the table's order; none for a blank
+     * query.
      */
-    fun find(query: String): List<SettingRow> {
+    fun find(
+        query: String,
+        also: (SettingRow) -> List<String> = { emptyList() },
+    ): List<SettingRow> {
         val words = SearchText.foldName(query).split(' ').filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()
         return ROWS.filter { row ->
@@ -514,7 +519,8 @@ object SettingsTable {
                             row.key,
                             row.key.replace('.', ' ').replace('_', ' '),
                         ) +
-                            row.aliases
+                            row.aliases +
+                            also(row)
                     ).joinToString(" "),
                 )
             words.all { it in said }
