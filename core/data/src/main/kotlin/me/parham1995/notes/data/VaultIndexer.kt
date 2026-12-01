@@ -440,8 +440,9 @@ class VaultIndexer
              *    note is an epic.
              * 18: a note's job search properties (`job_stage`, `job_next`,
              *    `job_next_step`), for Today's job part and the areas.
+             * 19: a task in a quote or a callout has no parent outside it.
              */
-            const val VERSION = 18
+            const val VERSION = 19
 
             /**
              * Large enough that commits are rare, small enough that a failure

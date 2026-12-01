@@ -145,8 +145,10 @@ object TaskExtractor {
                     item.blocks.forEach { collect(it, section, blockIndex, under, into) }
                 }
 
-            is MdBlock.Callout -> block.children.forEach { collect(it, section, blockIndex, parent, into) }
-            is MdBlock.Quote -> block.children.forEach { collect(it, section, blockIndex, parent, into) }
+            // A task in a quote or a callout is no sub-task of a task outside
+            // it, as Linux and the Mac read it: the quote starts a tree of its own.
+            is MdBlock.Callout -> block.children.forEach { collect(it, section, blockIndex, null, into) }
+            is MdBlock.Quote -> block.children.forEach { collect(it, section, blockIndex, null, into) }
             else -> Unit
         }
     }

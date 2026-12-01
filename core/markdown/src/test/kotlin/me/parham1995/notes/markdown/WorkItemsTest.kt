@@ -261,6 +261,23 @@ class WorkItemsTest {
     }
 
     @Test
+    fun aTaskInAQuoteIsNoSubTaskOfOneOutside() {
+        // Linux's case, and a quote and a callout nested under a task's item.
+        val note =
+            "- [x] Ship ✅ 2026-11-01\n\n> - [ ] Write the post\n>     - [ ] Draft\n- [ ] After\n    - [ ] Under\n" +
+                "    > - [ ] Quoted under After\n\n- [ ] Plan\n    > [!todo]\n    >\n    > - [ ] In a callout\n"
+        val tasks = TaskExtractor.extract(MarkdownParser.parseNote(note))
+        val byLine = tasks.associateBy { it.line }
+
+        fun parent(text: String) = tasks.single { it.text == text }.parentLine?.let { byLine.getValue(it).text }
+        assertThat(parent("Write the post")).isNull()
+        assertThat(parent("Draft")).isEqualTo("Write the post")
+        assertThat(parent("Under")).isEqualTo("After")
+        assertThat(parent("Quoted under After")).isNull()
+        assertThat(parent("In a callout")).isNull()
+    }
+
+    @Test
     fun aPlainListItemEndsATasksTree() {
         // Linux's case less `words of c`, which commonmark reads as the rest of d's paragraph.
         val note = "- [x] a\n- plain\n    - [ ] b\n- [ ] c\n    - plain under c\n        - [ ] d\n    - [ ] e\n"
