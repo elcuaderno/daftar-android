@@ -345,6 +345,9 @@ internal fun SwipeableTask(
     SwipeToDismissBox(
         state = state,
         backgroundContent = {
+            // Only while a row is being swiped: at rest the wash showed
+            // through every row, and its icon was read out with each one.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val toEnd = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             Row(
                 Modifier
@@ -378,7 +381,10 @@ internal fun SwipeableTask(
             }
             scope.launch { state.reset() }
         },
-    ) { content() }
+    ) {
+        // The row is opaque, so the swipe's wash is seen only where the row has moved off it.
+        Surface(color = MaterialTheme.colorScheme.background) { content() }
+    }
 }
 
 private const val SWIPE_WASH = 0.35f

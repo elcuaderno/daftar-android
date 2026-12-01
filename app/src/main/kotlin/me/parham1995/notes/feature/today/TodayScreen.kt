@@ -76,6 +76,7 @@ import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.theme.Accents
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
@@ -93,7 +94,11 @@ fun TodayScreen(
     onOpenNote: (Long) -> Unit,
     onOpenUpcoming: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
+    // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
+    reminders: ReminderViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
+    val scheduled = stringResource(R.string.reminder_scheduled)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -141,6 +146,10 @@ fun TodayScreen(
             onOpenPath = { viewModel.openPath(it, onOpenNote) },
             onFocus = viewModel::setFocus,
             onSwitchVault = viewModel::switchTo,
+            onRemind = { task, at ->
+                reminders.remind(task, at)
+                Toast.makeText(context, scheduled.format(at.forReading()), Toast.LENGTH_LONG).show()
+            },
         )
     }
 }
@@ -160,14 +169,13 @@ internal fun TodayPage(
     onFocus: (Focus?) -> Unit,
     modifier: Modifier = Modifier,
     onSwitchVault: (Long) -> Unit = {},
+    /** A reminder set from a held task's sheet, kept on the phone. */
+    onRemind: (TaskRow, LocalDateTime) -> Unit = { _, _ -> },
+    /** The day the page is of: today, but a test's picture is of one day. */
+    today: LocalDate = LocalDate.now(),
 ) {
-    val today = LocalDate.now()
     var held by remember { mutableStateOf<TaskRow?>(null) }
     val menu = TaskMenuWork(marks = state.marks)
-    // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
-    val reminders: ReminderViewModel = hiltViewModel()
-    val context = LocalContext.current
-    val scheduled = stringResource(R.string.reminder_scheduled)
     held?.let { row ->
         val slipped = row in state.slipped
         HeldTask(
@@ -176,10 +184,7 @@ internal fun TodayPage(
             state.canWrite,
             menu,
             onReschedule,
-            onRemind = { task, at ->
-                reminders.remind(task, at)
-                Toast.makeText(context, scheduled.format(at.forReading()), Toast.LENGTH_LONG).show()
-            },
+            onRemind = onRemind,
             onMoveToToday = onMoveToToday.takeIf { slipped },
         ) { held = null }
     }
@@ -223,7 +228,7 @@ internal fun TodayPage(
                     }
                 TodaySection.MEETINGS -> item(key = "meetings") { TodayCard(calendar, counts) }
                 TodaySection.DO_TODAY ->
-                    rows("do", R.string.today_do_today, state.doToday, state, onComplete, onOpen, onReschedule) {
+                    rows("do", R.string.today_do_today, state.doToday, state, today, onComplete, onOpen, onReschedule) {
                         held =
                             it
                     }
@@ -258,7 +263,7 @@ internal fun TodayPage(
                     val slipped = section != TodaySection.WAITING
                     val waiting = section != TodaySection.SLIPPED
                     if (slipped && state.slipped.isNotEmpty()) {
-                        folded("slipped", slippedTitle, state.slipped, state, onComplete, onOpen, onReschedule) {
+                        folded("slipped", slippedTitle, state.slipped, state, today, onComplete, onOpen, onReschedule) {
                             held =
                                 it
                         }
@@ -270,6 +275,7 @@ internal fun TodayPage(
                                 waitingTitle + " · " + (group.who ?: someone),
                                 group.rows,
                                 state,
+                                today,
                                 onComplete,
                                 onOpen,
                                 onReschedule,
@@ -285,6 +291,7 @@ internal fun TodayPage(
                             it.kind == DoTodayKind.OVERDUE
                         },
                         state,
+                        today,
                         onComplete,
                         onOpen,
                         onReschedule,
@@ -297,6 +304,7 @@ internal fun TodayPage(
                         R.string.today_due_title,
                         state.doToday.filter { it.kind == DoTodayKind.DUE },
                         state,
+                        today,
                         onComplete,
                         onOpen,
                         onReschedule,
@@ -309,6 +317,7 @@ internal fun TodayPage(
                         R.string.today_in_progress_title,
                         state.doToday.filter { it.kind == DoTodayKind.IN_PROGRESS },
                         state,
+                        today,
                         onComplete,
                         onOpen,
                         onReschedule,
@@ -353,6 +362,7 @@ private fun LazyListScope.rows(
     title: Int,
     items: List<DoTodayItem>,
     state: TodayUiState,
+    today: LocalDate,
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
     onReschedule: (TaskRow, LocalDate) -> Unit,
@@ -364,11 +374,11 @@ private fun LazyListScope.rows(
         SwipeableTask(
             enabled = state.canWrite,
             onComplete = { onComplete(item.row) },
-            onPush = { onReschedule(item.row, LocalDate.now().plusDays(1)) },
+            onPush = { onReschedule(item.row, today.plusDays(1)) },
         ) {
             TaskRowView(
                 row = item.row,
-                bucket = TaskBuckets.of(item.row.actionableOn, LocalDate.now()),
+                bucket = TaskBuckets.of(item.row.actionableOn, today),
                 onComplete = if (state.canWrite) ({ onComplete(item.row) }) else null,
                 onReschedule = { onHold(item.row) },
                 onClick = { onOpen(item.row) },
@@ -386,6 +396,7 @@ private fun LazyListScope.folded(
     title: String,
     rows: List<TaskRow>,
     state: TodayUiState,
+    today: LocalDate,
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
     onReschedule: (TaskRow, LocalDate) -> Unit,
@@ -399,11 +410,11 @@ private fun LazyListScope.folded(
                 SwipeableTask(
                     enabled = state.canWrite,
                     onComplete = { onComplete(row) },
-                    onPush = { onReschedule(row, LocalDate.now().plusDays(1)) },
+                    onPush = { onReschedule(row, today.plusDays(1)) },
                 ) {
                     TaskRowView(
                         row = row,
-                        bucket = TaskBuckets.of(row.actionableOn, LocalDate.now()),
+                        bucket = TaskBuckets.of(row.actionableOn, today),
                         onComplete = if (state.canWrite) ({ onComplete(row) }) else null,
                         onReschedule = { onHold(row) },
                         onClick = { onOpen(row) },
