@@ -344,11 +344,7 @@ internal fun BoardColumns(
     var asking by remember { mutableStateOf<Pair<QueryTaskRow, DropAsk>?>(null) }
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(drag.hovered) {
-        if (drag.hovered !=
-            null
-        ) {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        }
+        if (drag.hovered != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
     var board by remember { mutableStateOf(Rect.Zero) }
     val edge = with(LocalDensity.current) { DRAG_EDGE.toPx() }
