@@ -82,6 +82,29 @@ class WorkItemsTest {
     }
 
     @Test
+    fun aWriteOfAFieldRoundTripsPastASecondFieldWithItsKey() {
+        // A later field with a key is text when read, so a write takes it
+        // out: else it comes first and is read back as the value.
+        val line = "- [ ] A [waiting:: x] B [waiting:: y]"
+        val written = TaskLine.withFields(line, mapOf(InlineFields.WAITING to "Arian"))!!
+        assertThat(written).isEqualTo("- [ ] A B [waiting:: Arian]")
+        assertThat(task(written).waiting).isEqualTo("Arian")
+        val epics = "- [ ] T [epic:: [[Old]]] U [epic:: [[Other]]]"
+        assertThat(task(TaskLine.withFields(epics, mapOf(InlineFields.EPIC to "[[E]]"))!!).epic).isEqualTo("[[E]]")
+        // A field cleared takes its later copies with it.
+        val cleared = TaskLine.withFields(epics, mapOf(InlineFields.EPIC to null))!!
+        assertThat(cleared).isEqualTo("- [ ] T U")
+        assertThat(task(cleared).epic).isNull()
+        // A write of another key keeps the value read.
+        assertThat(task(TaskLine.withReason(line, "r")!!).waiting).isEqualTo("x")
+        // A status change takes every waiting and reason field out.
+        assertThat(TaskLine.toggled(line, day, statuses)).containsExactly("- [x] A B ✅ 2026-12-01")
+        assertThat(VaultEdits.setStatus(0, "A B [waiting:: y]", '/', day, statuses)(line)).isEqualTo("- [/] A B")
+        assertThat(TaskLine.withStatus("- [ ] A [reason:: r] [reason:: s] [epic:: E]", '-', day, statuses))
+            .containsExactly("- [-] A [epic:: E] ❌ 2026-12-01")
+    }
+
+    @Test
     fun aStatusChangeDropsWaitingButKeepsTheEpic() {
         val line = "- [w] T [waiting:: Arian] [epic:: [[E]]] ⏳ 2026-11-20"
         assertThat(VaultEdits.setStatus(0, "T", '/', day, statuses)(line))

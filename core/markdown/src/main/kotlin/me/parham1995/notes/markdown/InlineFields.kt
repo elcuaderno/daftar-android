@@ -85,7 +85,10 @@ object InlineFields {
      * [text] -- a task's description, no signifiers -- with the fields in
      * [changes] set (a null or blank value takes the field off) and the
      * others kept: every field is written after the text, one space apart,
-     * in the order of [KEYS], whatever order it was read in. [text] as it is
+     * in the order of [KEYS], whatever order it was read in. A later field
+     * with one of the keys, text when read, goes too: written after it the
+     * value would come second and the later one be read back, and with its
+     * key cleared the later one would be read as the value. [text] as it is
      * when it has no field and none is added.
      */
     fun written(
@@ -96,7 +99,19 @@ object InlineFields {
         val values = KEYS.associateWith { key -> if (key in changes) clean(changes[key]) else split.values[key] }
         if (split.ranges.isEmpty() && values.values.all { it == null }) return text
         val fields = KEYS.mapNotNull { key -> field(key, values[key]) }
-        return (listOf(split.text) + fields).filter { it.isNotEmpty() }.joinToString(" ")
+        return (listOf(stripped(split.text)) + fields).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    /** [text] with every field of the keys taken out, a later one with the same key too. */
+    private fun stripped(text: String): String {
+        val found = fieldRanges(text, every = true)
+        if (found.isEmpty()) return text
+        var out = text.substring(0, found.first().range.first)
+        found.forEachIndexed { index, field ->
+            val next = found.getOrNull(index + 1)?.range?.first ?: text.length
+            out = fold(out, text.substring(field.range.last + 1, next))
+        }
+        return out.trim()
     }
 
     /**
@@ -158,9 +173,12 @@ object InlineFields {
     /**
      * The fields to take out of [text], in order: for each key the first
      * that closes. A later field of a key already found, and whatever it
-     * holds, stays text.
+     * holds, stays text, unless [every] asks for those too.
      */
-    private fun fieldRanges(text: String): List<Found> {
+    private fun fieldRanges(
+        text: String,
+        every: Boolean = false,
+    ): List<Found> {
         val out = mutableListOf<Found>()
         val seen = mutableSetOf<String>()
         var from = 0
@@ -172,7 +190,7 @@ object InlineFields {
                 continue
             }
             val key = match.groupValues[1].lowercase()
-            if (seen.add(key)) out += Found(key, match.range.first..close, match.range.last + 1)
+            if (seen.add(key) || every) out += Found(key, match.range.first..close, match.range.last + 1)
             from = close + 1
         }
         return out
