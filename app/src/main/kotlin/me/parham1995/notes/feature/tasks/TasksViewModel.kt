@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,12 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
 import me.parham1995.notes.data.Rescheduling
 import me.parham1995.notes.data.SettingsStore
+import me.parham1995.notes.data.TaskAt
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.TaskForm
@@ -30,6 +33,7 @@ import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.work.TaskWorkController
+import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.ui.UiText
 import java.time.LocalDate
 import javax.inject.Inject
@@ -102,6 +106,10 @@ data class TasksUiState(
     val ready: List<WorkListGroup> = emptyList(),
     /** The Waiting list, by whom the tasks wait for. */
     val waitingOn: List<WorkListGroup> = emptyList(),
+    /** Whether the Ready and Waiting lists are still being worked out, and so not yet empty. */
+    val workLoading: Boolean = true,
+    /** The vault's statuses, which say what each row's status means. */
+    val statuses: TaskStatuses = TaskStatuses.DEFAULT,
     /** What each shown task's row says beyond its text, by its id. */
     val marks: Map<Long, TaskMarks> = emptyMap(),
     /** The task whose form is open, and whether it opened on Blocked by. */
@@ -122,15 +130,18 @@ class TasksViewModel
         settings: SettingsStore,
         workRepository: WorkRepository,
     ) : ViewModel() {
-        /** The active vault's work items: epics, dependencies, and who each task waits for. */
-        private val work: StateFlow<VaultWork> =
+        /**
+         * The active vault's work items: epics, dependencies, and who each
+         * task waits for; null until they are first built.
+         */
+        private val work: StateFlow<VaultWork?> =
             workRepository
                 .work(repository.activeVaultId)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), VaultWork())
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), null)
 
         /** What a task's form and menu write. */
         val taskWork =
-            TaskWorkController(viewModelScope, writes, workRepository, { work.value }) {
+            TaskWorkController(viewModelScope, writes, workRepository, { work.value ?: VaultWork() }) {
                 message.value = Notice(it.describe())
             }
 
@@ -140,14 +151,14 @@ class TasksViewModel
             savedState[KEY_VIEW] = chosen.name
         }
 
-        /** The task whose form is open, by its id, and whether it opened on Blocked by. */
-        private val editing = MutableStateFlow<Pair<Long, Boolean>?>(null)
+        /** The task whose form is open, by where it is, and whether it opened on Blocked by. */
+        private val editing = MutableStateFlow<Pair<TaskAt, Boolean>?>(null)
 
         fun edit(
             row: TaskRow,
             blocking: Boolean = false,
         ) {
-            editing.value = row.id to blocking
+            editing.value = TaskAt(row.vaultId, row.notePath, row.line, row.text) to blocking
         }
 
         fun closeForm() {
@@ -301,40 +312,28 @@ class TasksViewModel
                 }
             }.let { base ->
                 combine(base, work, view, editing) { ui, vault, chosen, open ->
-                    val today = LocalDate.now()
-                    val ready =
-                        vault.items.ready(today).map { group ->
-                            val rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() }
-                            WorkListGroup(
-                                key = "${group.path}#${group.heading}",
-                                title = rows.firstOrNull()?.noteTitle ?: group.path,
-                                subtitle = group.heading.ifBlank { null },
-                                rows = rows,
-                            )
-                        }
-                    val waitingOn =
-                        vault.items.waiting().map { group ->
-                            WorkListGroup(
-                                key = group.who?.lowercase() ?: "",
-                                title = group.who,
-                                rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() },
-                            )
-                        }
-                    val shown = ui.groups.flatMap { it.rows } + (ready + waitingOn).flatMap { it.rows }
+                    val lists = vault?.let { workLists(it, LocalDate.now(), ui.selectedPath) } ?: WorkLists()
+                    val shown = ui.groups.flatMap { it.rows } + (lists.ready + lists.waiting).flatMap { it.rows }
                     ui.copy(
                         view = TaskView.entries.firstOrNull { it.name == chosen } ?: TaskView.TODAY,
-                        ready = ready,
-                        waitingOn = waitingOn,
-                        marks = shown.mapNotNull { row -> vault.marks(row.id)?.let { row.id to it } }.toMap(),
-                        form = open?.let { vault.form(it.first) },
+                        ready = lists.ready,
+                        waitingOn = lists.waiting,
+                        workLoading = vault == null,
+                        statuses = vault?.items?.statuses ?: TaskStatuses.DEFAULT,
+                        marks = shown.mapNotNull { row -> vault?.marks(row.id)?.let { row.id to it } }.toMap(),
+                        form = open?.let { vault?.form(it.first) },
                         formBlocking = open?.second == true,
                     )
                 }
-            }.stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
-                initialValue = TasksUiState(),
-            )
+            }
+                // The lists, the marks and the groups are worked out over every
+                // task of the vault, again for each snackbar: not on the main thread.
+                .flowOn(Dispatchers.Default)
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS),
+                    initialValue = TasksUiState(),
+                )
 
         private companion object {
             const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
@@ -342,6 +341,47 @@ class TasksViewModel
             const val KEY_VIEW = "tasks_view"
         }
     }
+
+/** The Ready and the Waiting lists as the tasks screen shows them. */
+internal data class WorkLists(
+    val ready: List<WorkListGroup> = emptyList(),
+    val waiting: List<WorkListGroup> = emptyList(),
+)
+
+/**
+ * The Ready and the Waiting lists of [vault] on [today], of the file at
+ * [path] alone when the screen is filtered to one (null for all). A group's
+ * key is unique in its list: whom a group waits for is keyed apart from
+ * "Someone", the tasks that name no one, even when a name reads as nothing
+ * (`[[#Vendors]]`).
+ */
+internal fun workLists(
+    vault: VaultWork,
+    today: LocalDate,
+    path: String?,
+): WorkLists {
+    fun inFile(row: TaskRow) = path == null || row.notePath == path
+    val ready =
+        vault.items.ready(today).filter { path == null || it.path == path }.map { group ->
+            val rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() }
+            WorkListGroup(
+                key = "${group.path}#${group.heading}",
+                title = rows.firstOrNull()?.noteTitle ?: group.path,
+                subtitle = group.heading.ifBlank { null },
+                rows = rows,
+            )
+        }
+    val waiting =
+        vault.items.waiting().mapNotNull { group ->
+            val rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() }.filter(::inFile)
+            WorkListGroup(
+                key = group.who?.let { "who:" + it.lowercase() } ?: "someone",
+                title = group.who,
+                rows = rows,
+            ).takeIf { rows.isNotEmpty() }
+        }
+    return WorkLists(ready, waiting)
+}
 
 /**
  * Names the files in the filter, telling apart the ones that share a name.

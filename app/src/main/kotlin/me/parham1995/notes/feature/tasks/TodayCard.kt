@@ -40,7 +40,10 @@ import kotlinx.coroutines.delay
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.calendar.TodayCalendar
+import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskState
+import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.obsidian.CalendarWeeks
 import me.parham1995.notes.obsidian.WeekMeeting
 import me.parham1995.notes.ui.icon.LucideGlyph
@@ -61,12 +64,23 @@ internal data class TodayCounts(
     val coming: Int = 0,
 ) {
     companion object {
-        fun of(groups: List<TaskGroup>): TodayCounts {
+        /**
+         * The counts of [groups], whose statuses mean what [statuses] say: a
+         * status on hold is started but not under way (`work-items.md` in
+         * notes-linux's `docs/specs/`, section 2.1), so it is not in progress.
+         */
+        fun of(
+            groups: List<TaskGroup>,
+            statuses: TaskStatuses = TaskStatuses.DEFAULT,
+        ): TodayCounts {
             fun count(bucket: TaskBucket) = groups.firstOrNull { it.bucket == bucket }?.rows?.size ?: 0
+
+            fun underWay(row: TaskRow) =
+                row.state == TaskState.IN_PROGRESS.name && statuses.of(row.symbol).type != StatusType.ON_HOLD
             return TodayCounts(
                 overdue = count(TaskBucket.OVERDUE),
                 due = count(TaskBucket.TODAY),
-                inProgress = groups.sumOf { group -> group.rows.count { it.state == TaskState.IN_PROGRESS.name } },
+                inProgress = groups.sumOf { group -> group.rows.count(::underWay) },
                 coming = count(TaskBucket.TOMORROW) + count(TaskBucket.THIS_WEEK),
             )
         }

@@ -6,6 +6,10 @@ import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.markdown.StatusType
+import me.parham1995.notes.markdown.TaskCategory
+import me.parham1995.notes.markdown.TaskStatus
+import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.obsidian.WeekDay
 import me.parham1995.notes.obsidian.WeekMeeting
 import org.junit.Rule
@@ -69,6 +73,26 @@ class TodayCardTest {
                 ),
             )
         assertThat(counts).isEqualTo(TodayCounts(overdue = 2, due = 1, inProgress = 1, coming = 3))
+    }
+
+    @Test
+    fun `a task on hold is not counted as in progress`() {
+        val statuses =
+            TaskStatuses.of(
+                emptyList(),
+                listOf(TaskStatus('w', "Waiting", 'x', StatusType.ON_HOLD, TaskCategory.STARTED)),
+            )
+        val counts =
+            TodayCounts.of(
+                listOf(
+                    TaskGroup(
+                        TaskBucket.TODAY,
+                        listOf(row(1, "IN_PROGRESS").copy(status = "/"), row(2, "IN_PROGRESS").copy(status = "w")),
+                    ),
+                ),
+                statuses,
+            )
+        assertThat(counts.inProgress).isEqualTo(1)
     }
 
     @Test

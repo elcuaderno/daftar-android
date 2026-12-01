@@ -251,6 +251,7 @@ fun TasksScreen(
                 WorkTaskList(
                     groups = if (state.view == TaskView.READY) state.ready else state.waitingOn,
                     waiting = state.view == TaskView.WAITING,
+                    loading = state.workLoading,
                     canWrite = state.canWrite,
                     today = LocalDate.now(),
                     onComplete = { viewModel.complete(it) },
@@ -335,7 +336,7 @@ private fun ColumnScope.TodayList(
             if (state.selectedPath == null) {
                 {
                     Column {
-                        TodayCard(today, TodayCounts.of(state.groups))
+                        TodayCard(today, TodayCounts.of(state.groups, state.statuses))
                         TodayTimeline(
                             calendar = today,
                             tasks = state.groups.flatMap { it.rows },
@@ -408,7 +409,14 @@ internal fun WorkTaskList(
     modifier: Modifier = Modifier,
     menu: TaskMenuWork = TaskMenuWork(),
     onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
+    loading: Boolean = false,
 ) {
+    // Nothing is said until the lists are worked out: an empty list read
+    // first in a large vault is not true for the seconds it is on screen.
+    if (loading) {
+        Box(modifier.fillMaxSize())
+        return
+    }
     if (groups.isEmpty()) {
         Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
             Text(
