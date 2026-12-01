@@ -1563,11 +1563,10 @@ fun NoteScreen(
     }
 }
 
-/** How far the image viewer shrinks and fades at the end of a back gesture. */
-
 /** Room under a note's last line for the toolbar over it: its height and its margins. */
 private val TOOLBAR_ROOM = 88.dp
 
+/** How far the image viewer shrinks and fades at the end of a back gesture. */
 private const val BACK_SHRINK = 0.1f
 private const val BACK_FADE = 0.3f
 
