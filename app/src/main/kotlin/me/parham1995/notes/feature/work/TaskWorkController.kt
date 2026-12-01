@@ -31,9 +31,9 @@ class TaskWorkController(
         waiting: String,
         epic: String,
     ) {
-        scope.launch {
-            said(writes.setTaskFields(form.task, mapOf(InlineFields.WAITING to waiting, InlineFields.EPIC to epic)))
-        }
+        val fields = changes(form, waiting, epic)
+        if (fields.isEmpty()) return
+        scope.launch { said(writes.setTaskFields(form.task, fields)) }
     }
 
     override fun addId(form: TaskForm) = addId(form.task)
@@ -65,4 +65,22 @@ class TaskWorkController(
         form: TaskForm,
         query: String,
     ): List<WorkTaskRow> = current().candidates(form.task.id, query)
+
+    companion object {
+        /**
+         * The fields the form's Save writes: only those [waiting] and [epic]
+         * changed from what [form] showed. A field the person did not touch
+         * is left as the line writes it, not written again from the index's
+         * reading of it.
+         */
+        fun changes(
+            form: TaskForm,
+            waiting: String,
+            epic: String,
+        ): Map<String, String> =
+            buildMap {
+                if (waiting != form.waiting) put(InlineFields.WAITING, waiting)
+                if (epic != form.epic) put(InlineFields.EPIC, epic)
+            }
+    }
 }

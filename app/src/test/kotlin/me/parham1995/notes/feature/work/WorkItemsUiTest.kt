@@ -12,12 +12,15 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
+import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
+import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.WorkTaskRow
 import me.parham1995.notes.feature.board.BoardColumns
 import me.parham1995.notes.feature.board.BoardFixture
 import me.parham1995.notes.feature.board.facts
 import me.parham1995.notes.markdown.BlockedMark
+import me.parham1995.notes.markdown.InlineFields
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskCategory
@@ -25,7 +28,9 @@ import me.parham1995.notes.markdown.TaskStatus
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.markdown.WorkItems
 import me.parham1995.notes.markdown.WorkNote
+import me.parham1995.notes.ui.TaskWorkHandler
 import me.parham1995.notes.ui.TaskWorkLine
+import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.WaitingForField
 import org.junit.Rule
 import org.junit.Test
@@ -169,5 +174,15 @@ class WorkItemsUiTest {
         compose.onNodeWithText("Move to backlog").assertDoesNotExist()
         compose.onNodeWithText("Move to done").performClick()
         assertThat(moves).containsExactly("Alpha" to "done")
+    }
+
+    @Test
+    fun saveWritesOnlyTheFieldThatChanged() {
+        val task = TaskRow(7, 3, "T", "UNCHECKED", "", 0, 4, null, null, "Tasks/T.md", "T", 1, " ")
+        val form = TaskForm(task, waiting = "_Legal_ team", epic = "[[Old]]", id = null, blockers = emptyList())
+        assertThat(TaskWorkController.changes(form, "_Legal_ team", "[[New]]"))
+            .containsExactly(InlineFields.EPIC, "[[New]]")
+        assertThat(TaskWorkController.changes(form, "", "[[Old]]")).containsExactly(InlineFields.WAITING, "")
+        assertThat(TaskWorkController.changes(form, "_Legal_ team", "[[Old]]")).isEmpty()
     }
 }
