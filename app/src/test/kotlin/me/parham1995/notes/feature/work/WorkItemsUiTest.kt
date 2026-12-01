@@ -1,14 +1,23 @@
 package me.parham1995.notes.feature.work
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
@@ -20,7 +29,10 @@ import me.parham1995.notes.feature.board.BoardColumns
 import me.parham1995.notes.feature.board.BoardFixture
 import me.parham1995.notes.feature.board.facts
 import me.parham1995.notes.markdown.BlockedMark
+import me.parham1995.notes.markdown.Epic
+import me.parham1995.notes.markdown.EpicCard
 import me.parham1995.notes.markdown.InlineFields
+import me.parham1995.notes.markdown.Progress
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskCategory
@@ -226,5 +238,32 @@ class WorkItemsUiTest {
             .containsExactly(InlineFields.EPIC, "[[New]]")
         assertThat(TaskWorkController.changes(form, "", "[[Old]]")).containsExactly(InlineFields.WAITING, "")
         assertThat(TaskWorkController.changes(form, "_Legal_ team", "[[Old]]")).isEmpty()
+    }
+
+    @Test
+    fun aLargeEpicsPanelLeavesRoomForItsNote() {
+        val rows =
+            (0 until 40).map { n ->
+                TaskRow(n.toLong(), 3, "task $n", "UNCHECKED", "", 0, n, null, null, "Tasks/T.md", "T", 1, " ")
+            }
+        val panel =
+            EpicPanel(
+                card = EpicCard(Epic("E.md", "E", "active"), Progress(open = 40)),
+                groups = listOf(EpicPanelGroup("T", rows)),
+            )
+        compose.setContent {
+            Column(Modifier.fillMaxSize()) {
+                EpicPanelView(panel, folded = false, onFold = {}, onOpen = {})
+                Box(Modifier.fillMaxWidth().weight(1f).testTag("note"))
+            }
+        }
+        val note =
+            compose
+                .onNodeWithTag("note")
+                .fetchSemanticsNode()
+                .size.height
+        assertThat(note).isGreaterThan(0)
+        // The last task is still there, under the panel's own scroll.
+        compose.onNodeWithText("task 39").performScrollTo().assertIsDisplayed()
     }
 }

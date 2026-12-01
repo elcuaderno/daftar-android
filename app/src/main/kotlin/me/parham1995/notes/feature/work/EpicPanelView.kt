@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,16 +71,25 @@ fun EpicPanelView(
                 )
             }
             if (!folded) {
-                panel.groups.forEach { group ->
-                    Text(
-                        group.title,
-                        style = MaterialTheme.typography.labelMedium.inScript(),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    group.rows.forEach { row ->
-                        PanelTask(row, panel, onOpen, onComplete, onOpenBlocker)
+                // At most part of the window, scrolled inside: an epic with
+                // forty open tasks would otherwise push its note off the screen.
+                val window = LocalWindowInfo.current.containerSize.height
+                val most = with(LocalDensity.current) { (window * MAX_SHARE).toDp() }
+                Column(
+                    Modifier.heightIn(max = most).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    panel.groups.forEach { group ->
+                        Text(
+                            group.title,
+                            style = MaterialTheme.typography.labelMedium.inScript(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        group.rows.forEach { row ->
+                            PanelTask(row, panel, onOpen, onComplete, onOpenBlocker)
+                        }
                     }
                 }
             }
@@ -132,3 +146,6 @@ private fun summary(summary: EpicSummary): String =
         pluralStringResource(R.plurals.epics_waiting, summary.waiting, summary.waiting).takeIf { summary.waiting > 0 },
         summary.target?.let { stringResource(R.string.epics_target, it.toString()) },
     ).joinToString(" · ")
+
+/** The most of the window the panel's tasks take before they scroll. */
+private const val MAX_SHARE = 0.4f
