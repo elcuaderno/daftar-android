@@ -133,6 +133,10 @@ private fun title(state: EmptyState): String =
         EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks)
         EmptyKind.SEARCH -> stringResource(R.string.empty_search, state.name)
         EmptyKind.NOT_SYNCED -> stringResource(R.string.empty_not_synced)
+        EmptyKind.INBOX_ZERO -> stringResource(R.string.empty_inbox_zero)
+        EmptyKind.NO_INBOX -> stringResource(R.string.empty_no_inbox)
+        EmptyKind.NARROWED -> stringResource(R.string.empty_narrowed, state.name)
+        EmptyKind.SETTINGS_SEARCH -> stringResource(R.string.empty_settings_search, state.name)
         // Places the phone does not have: said in the spec's English, which
         // no screen here reaches.
         else -> state.title
@@ -163,6 +167,10 @@ private fun line(state: EmptyState): String =
         EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks_line)
         EmptyKind.SEARCH -> stringResource(R.string.empty_search_line)
         EmptyKind.NOT_SYNCED -> stringResource(R.string.empty_not_synced_line)
+        EmptyKind.INBOX_ZERO -> stringResource(R.string.empty_inbox_zero_line)
+        EmptyKind.NO_INBOX -> stringResource(R.string.empty_no_inbox_line, state.name)
+        EmptyKind.NARROWED -> stringResource(R.string.empty_narrowed_line, state.name)
+        EmptyKind.SETTINGS_SEARCH -> stringResource(R.string.empty_settings_search_line)
         else -> state.line
     }
 
@@ -175,6 +183,8 @@ private fun label(action: EmptyAction): String? =
         EmptyAction.NewEpicNote -> stringResource(R.string.empty_action_new_epic_note)
         EmptyAction.ShowAllNotes -> stringResource(R.string.empty_action_show_all_notes)
         EmptyAction.ShowClosed -> stringResource(R.string.empty_action_show_closed)
+        EmptyAction.Capture -> stringResource(R.string.fab_capture)
+        EmptyAction.ClearFocus -> stringResource(R.string.command_go_clear_focus)
         is EmptyAction.NewNote ->
             if (action.name.isNotEmpty()) {
                 stringResource(R.string.empty_action_new_note_named, action.name)

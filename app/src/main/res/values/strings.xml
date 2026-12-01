@@ -950,4 +950,12 @@
     <string name="settings_today_layout">Today: Show every section</string>
     <string name="help_today_layout">Every part of Today as a card of its own, as before. Written to the vault\'s [today], for every device.</string>
     <string name="settings_listed">Set in .daftar.toml as %1$s</string>
+    <string name="empty_inbox_zero">Inbox zero</string>
+    <string name="empty_inbox_zero_line">Everything you captured has found its note.</string>
+    <string name="empty_no_inbox">No inbox yet</string>
+    <string name="empty_no_inbox_line">Capture writes to %1$s, and each item waits here until it moves.</string>
+    <string name="empty_narrowed">Nothing in %1$s</string>
+    <string name="empty_narrowed_line">The focus shows %1$s only.</string>
+    <string name="empty_settings_search">No setting matches “%1$s”</string>
+    <string name="empty_settings_search_line">A key Daftar has no control for may still be set in .daftar.toml.</string>
 </resources>
