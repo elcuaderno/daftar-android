@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.database.VaultDao
 import me.parham1995.notes.obsidian.DaftarToml
 import me.parham1995.notes.obsidian.SettingsFromVault
+import me.parham1995.notes.obsidian.TomlValue
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -118,6 +119,24 @@ class SettingsWriter
 
         /** Whether a change can go to that vault now: it can be written, and is not read-only. */
         suspend fun writable(): Boolean = vaultId()?.let { it in writes.writable.first() } == true
+
+        /**
+         * Sets [key] of the vault's own tables, which have no setting on the
+         * device (`[today] layout`, `redesign.md` section 2.7), in the vault
+         * being read, where `vault-config.md` section 5 says: the platform's
+         * table when it has the key, else the shared section. Null when there
+         * is no vault, or the vault cannot hold the value.
+         */
+        suspend fun setInVault(
+            key: String,
+            value: TomlValue,
+        ): WriteResult? {
+            val id = vaultId() ?: return null
+            val file = vaultConfig.of(id)
+            val home = SettingsFromVault.home(file.text, key, value, writable = true, root = file.root)
+            val target = (home as? SettingsFromVault.Home.Vault)?.key ?: return null
+            return writes.setSetting(id, target, value).also { settings.vaultConfigChanged() }
+        }
 
         /** Changes [binding] to [value], and says where the change went. */
         suspend fun <T : Any> set(

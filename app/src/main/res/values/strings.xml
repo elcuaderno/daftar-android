@@ -270,10 +270,6 @@
     <string name="capture_locked_problem">This cannot be saved yet. Unlock the phone to see why.</string>
     <string name="settings_section_vaults">Vaults</string>
     <string name="settings_section_vaults_summary">The repositories you read, and how</string>
-    <string name="settings_section_reading">Reading</string>
-    <string name="settings_section_reading_summary">Text size, theme, where the app opens</string>
-    <string name="settings_section_writing">Writing</string>
-    <string name="settings_section_writing_summary">Who commits, and where a captured note lands</string>
     <string name="settings_section_sync">Sync</string>
     <string name="settings_section_sync_summary">When it refreshes, and what it fetches</string>
     <string name="settings_section_notifications">Notifications</string>
@@ -298,9 +294,9 @@
         <item quantity="one">%1$d in progress</item>
         <item quantity="other">%1$d in progress</item>
     </plurals>
-    <plurals name="today_coming">
-        <item quantity="one">%1$d this week</item>
-        <item quantity="other">%1$d this week</item>
+    <plurals name="today_slipped">
+        <item quantity="one">%1$d slipped</item>
+        <item quantity="other">%1$d slipped</item>
     </plurals>
     <string name="today_no_meetings">No meetings today.</string>
     <string name="today_no_week_note">There is no week note for today in %1$s/. Choose calendars in Settings and the phone writes it.</string>
@@ -335,8 +331,6 @@
     <string name="help_calendar_export">The chosen calendars are written into the vault as one note per week, Calendar/2026-W43.md, from last week to eight weeks out: a minute after a calendar changes, and at each sync. Each day says when it is free inside the working day, and which meetings overlap. A busy-only calendar gives the time and nothing else.</string>
     <string name="calendar_work_start">Working day starts</string>
     <string name="calendar_work_end">Working day ends</string>
-    <string name="settings_section_advanced">Advanced</string>
-    <string name="settings_section_advanced_summary">The journal, storage, and what this build is</string>
     <string name="card_status">Status</string>
     <string name="card_background_sync">Background sync</string>
     <string name="card_images">Images</string>
@@ -347,9 +341,6 @@
     <string name="card_commit_as">Commit as</string>
     <string name="card_scratchpad">Scratchpad</string>
     <string name="card_queued">Waiting to go up</string>
-    <string name="card_text">Text</string>
-    <string name="card_appearance">Appearance</string>
-    <string name="card_behaviour">Behaviour</string>
     <string name="card_token">Access token</string>
     <string name="card_transport">Sync method</string>
     <string name="label_notes">Notes</string>
@@ -901,4 +892,62 @@
         <item quantity="other">%1$s, %2$d tasks due</item>
     </plurals>
     <string name="search_no_match">Nothing matched.</string>
+    <string name="area_none">No area</string>
+    <string name="focus_chip">Focus: %1$s</string>
+    <string name="focus_clear">clears the focus</string>
+    <string name="inbox_open_scratchpad">Open scratchpad</string>
+    <string name="inbox_open_item">open it in the editor</string>
+    <string name="today_move_to_today">Move to today</string>
+    <string name="today_slipped_title">Slipped</string>
+    <string name="today_waiting_title">Waiting</string>
+    <string name="today_do_today">Do today</string>
+    <string name="today_overdue_title">Overdue</string>
+    <string name="today_due_title">Due today</string>
+    <string name="today_in_progress_title">In progress</string>
+    <string name="today_review_link">Weekly review · %1$s to %2$s</string>
+    <string name="today_show_all">Show all %1$d</string>
+    <string name="today_late">%1$dd late</string>
+    <string name="today_jobs_title">Next in the job search</string>
+    <string name="today_jobs_none">Nothing booked</string>
+    <string name="command_go_inbox">Go to inbox</string>
+    <string name="command_go_focus">Focus on area…</string>
+    <string name="command_go_clear_focus">Clear focus</string>
+    <plurals name="today_jobs_more">
+        <item quantity="one">%1$d more booked</item>
+        <item quantity="other">%1$d more booked</item>
+    </plurals>
+    <plurals name="today_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <plurals name="inbox_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="drawer_now">Now</string>
+    <string name="drawer_work">Work</string>
+    <string name="drawer_areas">Areas</string>
+    <string name="drawer_notes">Notes</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_vault">This Vault</string>
+    <string name="settings_page_general">General</string>
+    <string name="settings_page_appearance">Appearance</string>
+    <string name="settings_page_reading">Reading</string>
+    <string name="settings_page_editor">Editor</string>
+    <string name="settings_page_capture">Capture</string>
+    <string name="settings_page_files">Files</string>
+    <string name="settings_page_concepts">Concepts</string>
+    <string name="settings_page_general_summary">Where the app opens, tiles, the journal and this build</string>
+    <string name="settings_page_appearance_summary">Theme, text and the widgets</string>
+    <string name="settings_page_reading_summary">How a note reads, and the home picture</string>
+    <string name="settings_page_editor_summary">Live preview and the format bar</string>
+    <string name="settings_page_capture_summary">Where a captured note lands</string>
+    <string name="settings_page_tasks_summary">Statuses, Today, areas and the job search</string>
+    <string name="settings_page_files_summary">Hidden files and folder order</string>
+    <string name="settings_page_home_summary">The drawer\'s places</string>
+    <string name="settings_page_concepts_summary">Who verifies a concept</string>
+    <string name="settings_today_layout">Today: Show every section</string>
+    <string name="help_today_layout">Every part of Today as a card of its own, as before. Written to the vault\'s [today], for every device.</string>
+    <string name="settings_listed">Set in .daftar.toml as %1$s</string>
 </resources>

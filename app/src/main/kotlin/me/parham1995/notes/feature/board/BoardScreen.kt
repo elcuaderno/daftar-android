@@ -44,10 +44,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,6 +91,7 @@ import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
@@ -121,9 +120,12 @@ import kotlin.math.absoluteValue
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(
-    onBack: () -> Unit,
+    /** Back, when pushed over another screen; null in the Tasks tab, which is a place of its own. */
+    onBack: (() -> Unit)?,
     onOpenNote: (noteId: Long, heading: String?) -> Unit,
     viewModel: BoardViewModel = hiltViewModel(),
+    /** Drawn under the top bar: the Tasks segments and the focus, in the Tasks tab. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -153,22 +155,7 @@ fun BoardScreen(
         }
     }
 
-    // Said once and cleared, as on the task list.
-    val message = state.message?.text()
-    val undo = state.undo
-    val undoLabel = stringResource(R.string.action_undo)
-    LaunchedEffect(message, undo) {
-        message?.let {
-            val answer =
-                snackbar.showSnackbar(
-                    message = it,
-                    actionLabel = undo?.let { undoLabel },
-                    duration = SnackbarDuration.Short,
-                )
-            if (answer == SnackbarResult.ActionPerformed && undo != null) viewModel.undo(undo)
-            viewModel.dismissMessage()
-        }
-    }
+    SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismissMessage)
 
     state.form?.let { form ->
         TaskWorkSheet(form, viewModel.taskWork, onDismiss = viewModel::closeForm, blocking = state.formBlocking)
@@ -177,21 +164,31 @@ fun BoardScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            PageTopBar(
-                title = stringResource(R.string.board_title),
-                summary = if (state.loading) null else summaryOf(state.summary()),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                actions = {
-                    if (state.sources.size > 1) NoteFilter(state, viewModel::filterBy)
-                },
-            )
+            Column {
+                PageTopBar(
+                    title = stringResource(R.string.board_title),
+                    summary =
+                        if (state.loading) {
+                            null
+                        } else {
+                            listOfNotNull(summaryOf(state.summary()), state.places.focusName).joinToString(" · ")
+                        },
+                    navigationIcon = {
+                        onBack?.let { back ->
+                            IconButton(onClick = back) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.action_back),
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (state.sources.size > 1) NoteFilter(state, viewModel::filterBy)
+                    },
+                )
+                header?.invoke()
+            }
         },
     ) { padding ->
         // A column, not two things side by side in the scaffold's box.

@@ -41,7 +41,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +73,8 @@ import me.parham1995.notes.markdown.EpicColumn
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.Said
+import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.image.rememberVaultImage
 import me.parham1995.notes.ui.inScript
@@ -93,11 +94,14 @@ import java.time.LocalDate
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpicsScreen(
-    onBack: () -> Unit,
+    /** Back, when pushed over another screen; null in the Tasks tab, which is a place of its own. */
+    onBack: (() -> Unit)?,
     onOpenNote: (Long) -> Unit,
     /** A note just made from the empty state's New epic note, to open in the editor. */
     onOpenNew: (Long) -> Unit = onOpenNote,
     viewModel: EpicsViewModel = hiltViewModel(),
+    /** Drawn under the top bar: the Tasks segments and the focus, in the Tasks tab. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val creation: CreationViewModel = hiltViewModel()
@@ -115,50 +119,56 @@ fun EpicsScreen(
     }
     val snackbar = remember { SnackbarHostState() }
     val creating by creation.state.collectAsStateWithLifecycle()
-    val message = (state.message ?: creating.message)?.text()
-    LaunchedEffect(message) {
-        message?.let {
-            snackbar.showSnackbar(it)
+    SaidEffect(
+        said = state.said ?: creating.message?.let { Said(it) },
+        snackbar = snackbar,
+        onUndo = viewModel::undo,
+        onShown = {
             viewModel.dismissMessage()
             creation.dismissMessage()
-        }
-    }
+        },
+    )
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            PageTopBar(
-                title = stringResource(R.string.epics_title),
-                summary =
-                    if (state.loading) {
-                        null
-                    } else {
-                        summaryOf(
-                            PageHeader.Page.Epics(
-                                open = state.board.columns.sumOf { it.cards.size },
-                                closed = state.board.closed.sumOf { it.cards.size },
-                            ),
-                        )
+            Column {
+                PageTopBar(
+                    title = stringResource(R.string.epics_title),
+                    summary =
+                        if (state.loading) {
+                            null
+                        } else {
+                            summaryOf(
+                                PageHeader.Page.Epics(
+                                    open = state.board.columns.sumOf { it.cards.size },
+                                    closed = state.board.closed.sumOf { it.cards.size },
+                                ),
+                            )
+                        },
+                    navigationIcon = {
+                        onBack?.let { back ->
+                            IconButton(onClick = back) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.action_back),
+                                )
+                            }
+                        }
                     },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                actions = {
-                    if (state.board.closed.isNotEmpty()) {
-                        FilterChip(
-                            selected = state.unfolded,
-                            onClick = { viewModel.unfold(!state.unfolded) },
-                            label = { Text(stringResource(R.string.epics_closed)) },
-                            leadingIcon = { LucideGlyph("archive", size = 16.dp) },
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                    }
-                },
-            )
+                    actions = {
+                        if (state.board.closed.isNotEmpty()) {
+                            FilterChip(
+                                selected = state.unfolded,
+                                onClick = { viewModel.unfold(!state.unfolded) },
+                                label = { Text(stringResource(R.string.epics_closed)) },
+                                leadingIcon = { LucideGlyph("archive", size = 16.dp) },
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
+                        }
+                    },
+                )
+                header?.invoke()
+            }
         },
     ) { padding ->
         if (state.loading) return@Scaffold

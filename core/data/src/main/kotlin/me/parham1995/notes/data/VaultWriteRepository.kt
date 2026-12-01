@@ -12,6 +12,7 @@ import me.parham1995.notes.data.database.PendingEditEntity
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.VaultDao
 import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.markdown.EditUndo
 import me.parham1995.notes.markdown.IdTaken
 import me.parham1995.notes.markdown.InlineFields
 import me.parham1995.notes.markdown.NoteChanged
@@ -27,6 +28,7 @@ import me.parham1995.notes.markdown.TaskIds
 import me.parham1995.notes.markdown.TaskLine
 import me.parham1995.notes.markdown.TaskNotFound
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.TextMoved
 import me.parham1995.notes.markdown.VaultEdits
 import me.parham1995.notes.obsidian.DaftarToml
 import me.parham1995.notes.obsidian.SettingsFromVault
@@ -169,6 +171,15 @@ enum class EditKind {
      * a [PART] before each.
      */
     SET_EPIC_STATUS,
+
+    /**
+     * Take back an edit made outside an editor (`redesign.md` in
+     * notes-linux's `docs/specs/`, section 13.5). The anchor is the
+     * receipt's first line, then each line the edit wrote, a [PART] before
+     * each; the text is the lines as they were, a [PART] before each. Written
+     * only while those lines are still exactly there ([EditUndo.reverted]).
+     */
+    UNDO_LINES,
     ;
 
     companion object {
@@ -217,25 +228,6 @@ sealed interface WriteResult {
 }
 
 /**
- * What came of moving a task, and the move that would take it back.
- *
- * [undo] is there only when taking it back is exact: the dates that moved go
- * back by the same number of days, or the date that was added comes off
- * again. A line whose old value was not a date has no exact way back, so it
- * gets none.
- */
-data class Rescheduling(
-    val result: WriteResult,
-    val undo: Undo? = null,
-) {
-    /** Move [task] to [date], or take its scheduled date off when null. */
-    data class Undo(
-        val task: TaskRow,
-        val date: String?,
-    )
-}
-
-/**
  * The one place the app writes to a vault.
  *
  * Three rules hold everything here together:
@@ -274,6 +266,8 @@ class VaultWriteRepository
         private val readOnly: ReadOnlyRules = ReadOnlyRules.NEVER,
         /** Each vault's `.daftar.toml`, for the author it names when the app has none. */
         private val vaultConfig: VaultConfigSource = VaultConfigSource.NONE,
+        /** The receipts of the edits that can be taken back. */
+        val undos: EditUndos = EditUndos(),
     ) {
         /** How many edits have not reached the repository yet. */
         val queued: Flow<Int> = pending.count()
@@ -357,6 +351,7 @@ class VaultWriteRepository
                 anchor = task.text,
                 replacement = "$at $day $DONE",
                 summary = "docs(tasks): complete \"${task.text.take(SUBJECT)}\"$scheduled",
+                what = EditUndo.What.Tick,
             )
         }
 
@@ -370,46 +365,36 @@ class VaultWriteRepository
          * Found the way a tick finds it, and queued the same way. What is
          * stored is the task and the date rather than the line to write, so a
          * move queued offline still lands on the task if the line around it
-         * changed at the desk in the meantime.
+         * changed at the desk in the meantime. [what] is what the snackbar
+         * says it was: a postpone, or a card dropped on a day of the board.
          */
         suspend fun rescheduleTask(
             task: TaskRow,
             date: String?,
             undated: Boolean = false,
-        ): Rescheduling {
-            val vault = writableVault(task.vaultId) ?: return Rescheduling(refusal(task.vaultId))
+            what: EditUndo.What = EditUndo.What.Postpone,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
             val text =
                 files.readText(vault.id, task.notePath)
-                    ?: return Rescheduling(WriteResult.Refused("${task.notePath} is not on the device"))
-            val lines = text.lines()
+                    ?: return WriteResult.Refused("${task.notePath} is not on the device")
             val at =
-                TaskLine.locate(lines, task.line, task.text)
-                    ?: return Rescheduling(WriteResult.Refused(TaskNotFound(task.text).message.orEmpty()))
-            val found = task.copy(line = at)
-            val back =
-                date?.let { TaskLine.reschedule(lines[at], it) }?.let { moved ->
-                    when {
-                        moved.previous == null -> Rescheduling.Undo(found, null)
-                        isDate(moved.previous) -> Rescheduling.Undo(found, moved.previous)
-                        else -> null
-                    }
-                }
-            val result =
-                apply(
-                    vault = vault,
-                    path = task.notePath,
-                    kind = EditKind.RESCHEDULE,
-                    anchor = task.text,
-                    replacement = listOfNotNull("$at", date ?: EditKind.UNDATED.takeIf { undated }).joinToString(" "),
-                    summary =
-                        if (date == null) {
-                            "docs(tasks): ${if (undated) "undate" else "unschedule"} \"${task.text.take(SUBJECT)}\""
-                        } else {
-                            "docs(tasks): move \"${task.text.take(SUBJECT)}\" to $date"
-                        },
-                )
-            val landed = result == WriteResult.Pushed || result is WriteResult.Queued
-            return Rescheduling(result, back.takeIf { landed })
+                TaskLine.locate(text.lines(), task.line, task.text)
+                    ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.RESCHEDULE,
+                anchor = task.text,
+                replacement = listOfNotNull("$at", date ?: EditKind.UNDATED.takeIf { undated }).joinToString(" "),
+                summary =
+                    if (date == null) {
+                        "docs(tasks): ${if (undated) "undate" else "unschedule"} \"${task.text.take(SUBJECT)}\""
+                    } else {
+                        "docs(tasks): move \"${task.text.take(SUBJECT)}\" to $date"
+                    },
+                what = what,
+            )
         }
 
         /**
@@ -457,6 +442,7 @@ class VaultWriteRepository
                         reason?.let { ":" + said(it) }.orEmpty() +
                         waiting?.let { EditKind.PART + said(it) }.orEmpty(),
                 summary = "docs(tasks): $verb \"${task.text.take(SUBJECT)}\"",
+                what = EditUndo.What.Status,
             )
         }
 
@@ -513,6 +499,7 @@ class VaultWriteRepository
                 anchor = task.text,
                 replacement = "$at$pairs",
                 summary = "docs(tasks): set ${fields.keys.joinToString(" and ")} of \"${task.text.take(SUBJECT)}\"",
+                what = EditUndo.What.Form,
             )
         }
 
@@ -629,6 +616,7 @@ class VaultWriteRepository
                 anchor = from,
                 replacement = (listOf(to) + statuses).joinToString(EditKind.PART.toString()),
                 summary = "docs: move ${name.take(SUBJECT)} to $to",
+                what = EditUndo.What.EpicMove(name, to),
             )
         }
 
@@ -658,8 +646,6 @@ class VaultWriteRepository
         /** A value as an edit's text holds it: cleaned as a field is, and with none of the queue's separators. */
         private fun said(value: String?): String =
             InlineFields.clean(value).orEmpty().filterNot { it == EditKind.PART || it == EditKind.PAIR }
-
-        private fun isDate(value: String?): Boolean = value != null && runCatching { LocalDate.parse(value) }.isSuccess
 
         /**
          * Adds a task under [section] in [path], with this vault's own default
@@ -693,6 +679,7 @@ class VaultWriteRepository
                 anchor = section,
                 replacement = line,
                 summary = "docs(tasks): add \"${body.take(SUBJECT)}\"",
+                what = EditUndo.What.Added(path.substringAfterLast('/').removeSuffix(".md")),
             )
         }
 
@@ -789,6 +776,7 @@ class VaultWriteRepository
                 anchor = "",
                 replacement = "",
                 summary = "docs(tasks): sort ${name.take(SUBJECT)}",
+                what = EditUndo.What.Sorted(name),
             )
         }
 
@@ -979,6 +967,64 @@ class VaultWriteRepository
         suspend fun flush(): Int = gate.withVault { drain(automatic = false) }
 
         /**
+         * Takes back the newest edit made outside an editor in [vaultId]
+         * (`redesign.md`, section 13): its lines go back to the bytes they
+         * were, only while the lines it wrote are still exactly there. An
+         * edit still in the queue is taken out of it and the file written
+         * back on the device, so nothing is sent; one that was sent is
+         * undone by an edit of its own ([EditKind.UNDO_LINES]), which makes
+         * its own commit. Null when there is nothing to take back.
+         */
+        suspend fun undo(vaultId: Long): UndoOutcome? {
+            val entry = undos.pop(vaultId) ?: return null
+            val receipt = entry.receipt
+            val note = receipt.path.substringAfterLast('/').removeSuffix(".md")
+            val vault = writableVault(vaultId) ?: return UndoOutcome(describe(refusal(vaultId)), failed = true)
+            val text =
+                files.readText(vault.id, receipt.path) ?: run {
+                    undos.dropNote(vaultId, receipt.path)
+                    return UndoOutcome("$note is not there any more; nothing was undone.", failed = true)
+                }
+            try {
+                EditUndo.reverted(text, receipt)
+            } catch (moved: TextMoved) {
+                undos.dropNote(vaultId, receipt.path)
+                return UndoOutcome("$note changed since; nothing was undone.", failed = true)
+            }
+            val queued = pending.byId(entry.pendingId)
+            if (queued != null) {
+                val taken =
+                    gate.tryWithVault {
+                        pending.delete(queued.id)
+                        store(vault.id, receipt.path, EditUndo.reverted(text, receipt))
+                    }
+                if (taken != null) return UndoOutcome("Undid ${receipt.action}", failed = false)
+            }
+            val words = receipt.said.substringAfter(": ", "")
+            val result =
+                apply(
+                    vault = vault,
+                    path = receipt.path,
+                    kind = EditKind.UNDO_LINES,
+                    anchor = receipt.line.toString() + receipt.after.joinToString("") { EditKind.PART + it },
+                    replacement = receipt.before.joinToString("") { EditKind.PART + it },
+                    summary =
+                        if (receipt.action == "Move Epic") {
+                            "docs: undo move of ${note.take(SUBJECT)}"
+                        } else {
+                            "docs(tasks): undo \"${words.ifEmpty { note }.take(SUBJECT)}\""
+                        },
+                )
+            return when (result) {
+                WriteResult.Pushed, is WriteResult.Queued, WriteResult.Unchanged ->
+                    UndoOutcome("Undid ${receipt.action}", failed = false)
+                is WriteResult.Refused -> UndoOutcome(result.why, failed = true)
+            }
+        }
+
+        private fun describe(result: WriteResult): String = (result as? WriteResult.Refused)?.why.orEmpty()
+
+        /**
          * The unlocked form, for a caller that already holds the gate.
          *
          * A sync flushes the queue before it pulls, and it does that inside its
@@ -1038,6 +1084,8 @@ class VaultWriteRepository
             anchor: String,
             replacement: String,
             summary: String,
+            /** What the edit is, when it can be taken back: its receipt goes on [undos]. */
+            what: EditUndo.What? = null,
         ): WriteResult {
             val edit =
                 PendingEditEntity(
@@ -1079,10 +1127,16 @@ class VaultWriteRepository
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
                     } catch (refused: SelfBlock) {
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (moved: TextMoved) {
+                        undos.dropNote(vault.id, path)
+                        return@tryWithVault WriteResult.Refused(moved.message.orEmpty())
                     } ?: return@tryWithVault WriteResult.Unchanged
 
                 val id = pending.insert(edit)
                 store(vault.id, path, after)
+                what
+                    ?.let { EditUndo.receipt(path, before.orEmpty(), after, it, statuses) }
+                    ?.let { undos.push(UndoEntry(vault.id, it, id)) }
 
                 val stored = edit.copy(id = id)
                 val outcome =
@@ -1249,8 +1303,25 @@ class VaultWriteRepository
                         edit.text,
                     )
                 }
+                EditKind.UNDO_LINES -> undoLines(edit)
                 EditKind.APPEND, null -> VaultEdits.append(edit.text)
             }
+
+        /** The transform of an [EditKind.UNDO_LINES] edit: its receipt's lines back, behind the moved-line guard. */
+        private fun undoLines(edit: PendingEditEntity): (String?) -> String? {
+            val line = edit.anchor.substringBefore(EditKind.PART).toInt()
+            val after = edit.anchor.split(EditKind.PART).drop(1)
+            val before = edit.text.split(EditKind.PART).drop(1)
+            val note = edit.path.substringAfterLast('/').removeSuffix(".md")
+            return { current ->
+                val text = current ?: throw TextMoved("$note is not there any more; nothing was undone.")
+                try {
+                    EditUndo.reverted(text, line, before, after)
+                } catch (moved: TextMoved) {
+                    throw TextMoved("$note changed since; nothing was undone.")
+                }
+            }
+        }
 
         /**
          * Puts the new text on the device and back through the indexer.

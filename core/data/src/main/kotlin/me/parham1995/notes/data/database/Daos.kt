@@ -448,6 +448,9 @@ interface PendingEditDao {
     @Query("SELECT COUNT(*) FROM pending_edits")
     fun count(): Flow<Int>
 
+    @Query("SELECT * FROM pending_edits WHERE id = :id")
+    suspend fun byId(id: Long): PendingEditEntity?
+
     @Update
     suspend fun update(edit: PendingEditEntity)
 

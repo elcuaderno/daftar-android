@@ -3,13 +3,16 @@ package me.parham1995.notes.feature.tasks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.google.common.truth.Truth.assertThat
-import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.calendar.TodayCalendar
-import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.markdown.MarkdownParser
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskCategory
+import me.parham1995.notes.markdown.TaskExtractor
 import me.parham1995.notes.markdown.TaskStatus
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.TodayLists
+import me.parham1995.notes.markdown.WorkItems
+import me.parham1995.notes.markdown.WorkTask
 import me.parham1995.notes.obsidian.WeekDay
 import me.parham1995.notes.obsidian.WeekMeeting
 import org.junit.Rule
@@ -42,57 +45,24 @@ class TodayCardTest {
         .toInstant(ZoneOffset.UTC)
         .toEpochMilli()
 
-    private fun row(
-        id: Long,
-        state: String = "UNCHECKED",
-    ) = TaskRow(
-        id = id,
-        noteId = 1,
-        text = "task $id",
-        state = state,
-        section = "",
-        blockIndex = 0,
-        line = 0,
-        actionableOn = null,
-        recurring = null,
-        notePath = "Tasks.md",
-        noteTitle = "Tasks",
-        vaultId = 1,
-    )
-
+    /** The card's counts are Today's lists (`redesign.md`, section 7.4): a task on hold is not in progress. */
     @Test
-    fun `the counts come from the groups below`() {
-        val counts =
-            TodayCounts.of(
-                listOf(
-                    TaskGroup(TaskBucket.OVERDUE, listOf(row(1), row(2, "IN_PROGRESS"))),
-                    TaskGroup(TaskBucket.TODAY, listOf(row(3))),
-                    TaskGroup(TaskBucket.TOMORROW, listOf(row(4))),
-                    TaskGroup(TaskBucket.THIS_WEEK, listOf(row(5), row(6))),
-                    TaskGroup(TaskBucket.LATER, listOf(row(7))),
-                ),
-            )
-        assertThat(counts).isEqualTo(TodayCounts(overdue = 2, due = 1, inProgress = 1, coming = 3))
-    }
-
-    @Test
-    fun `a task on hold is not counted as in progress`() {
+    fun `the counts come from Today's lists`() {
         val statuses =
             TaskStatuses.of(
                 emptyList(),
                 listOf(TaskStatus('w', "Waiting", 'x', StatusType.ON_HOLD, TaskCategory.STARTED)),
             )
-        val counts =
-            TodayCounts.of(
-                listOf(
-                    TaskGroup(
-                        TaskBucket.TODAY,
-                        listOf(row(1, "IN_PROGRESS").copy(status = "/"), row(2, "IN_PROGRESS").copy(status = "w")),
-                    ),
-                ),
+        val text =
+            "- [ ] a 📅 2026-10-20\n- [/] b 📅 2026-10-21\n- [ ] c ⏳ 2026-10-26\n- [/] d\n- [w] e\n- [ ] f ⏳ 2026-10-29\n"
+        val items =
+            WorkItems(
+                TaskExtractor.extract(MarkdownParser.parseNote(text)).map { WorkTask.of("Tasks.md", it) },
+                emptyList(),
                 statuses,
             )
-        assertThat(counts.inProgress).isEqualTo(1)
+        val counts = TodayCounts.of(TodayLists.of(items, today))
+        assertThat(counts).isEqualTo(TodayCounts(overdue = 2, due = 1, inProgress = 1))
     }
 
     @Test

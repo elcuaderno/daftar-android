@@ -42,6 +42,8 @@ import me.parham1995.notes.data.database.SyncLogEntity
 import me.parham1995.notes.data.database.VaultEntity
 import me.parham1995.notes.data.git.SshKeyStore
 import me.parham1995.notes.obsidian.HiddenFiles
+import me.parham1995.notes.obsidian.TodayConfig
+import me.parham1995.notes.obsidian.TomlValue
 import me.parham1995.notes.ui.UiText
 import javax.inject.Inject
 
@@ -381,6 +383,15 @@ class SyncViewModel
         fun setTransport(transport: SyncTransport) = viewModelScope.launch { settingsStore.setTransport(transport) }
 
         fun setSshOverPort443(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.sshPort443, enabled) }
+
+        /** `Today: Show every section` (`redesign.md`, section 2.7), written to the vault's `[today]`. */
+        fun setTodayFull(full: Boolean) =
+            viewModelScope.launch {
+                writer.setInVault(
+                    TodayConfig.LAYOUT,
+                    TomlValue.Text(if (full) "full" else "short"),
+                )
+            }
 
         fun setImagePolicy(policy: ImagePolicy) = viewModelScope.launch { writer.set(VaultOverlay.imagePolicy, policy) }
 

@@ -21,7 +21,7 @@ import androidx.sqlite.execSQL
         TagEntity::class,
         AliasEntity::class,
     ],
-    version = 21,
+    version = 22,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -617,6 +617,16 @@ abstract class NotesDatabase : RoomDatabase() {
                 }
             }
 
+        /** The job search's properties on a note: `job_stage`, `job_next` and `job_next_step`. */
+        val MIGRATION_21_22 =
+            object : Migration(21, 22) {
+                override fun migrate(connection: SQLiteConnection) {
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `jobStage` TEXT")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `jobNext` TEXT")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `jobNextStep` TEXT")
+                }
+            }
+
         /** The tables derived from a note, exactly as the entities declare them. */
         private fun createNotes(connection: SQLiteConnection) {
             connection.execSQL(
@@ -712,6 +722,7 @@ abstract class NotesDatabase : RoomDatabase() {
                 MIGRATION_18_19,
                 MIGRATION_19_20,
                 MIGRATION_20_21,
+                MIGRATION_21_22,
             )
     }
 }

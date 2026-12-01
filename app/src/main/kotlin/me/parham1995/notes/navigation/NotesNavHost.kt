@@ -1,10 +1,12 @@
 package me.parham1995.notes.navigation
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -51,24 +53,31 @@ import me.parham1995.notes.data.StartScreen
 import me.parham1995.notes.feature.board.BoardScreen
 import me.parham1995.notes.feature.browser.BrowserScreen
 import me.parham1995.notes.feature.calendar.CalendarScreen
+import me.parham1995.notes.feature.capture.CaptureActivity
 import me.parham1995.notes.feature.graph.GraphScreen
 import me.parham1995.notes.feature.home.HomeActions
 import me.parham1995.notes.feature.home.HomeScreen
+import me.parham1995.notes.feature.inbox.InboxScreen
 import me.parham1995.notes.feature.note.NoteScreen
 import me.parham1995.notes.feature.search.SearchScreen
 import me.parham1995.notes.feature.ssh.SshScreen
 import me.parham1995.notes.feature.sync.SettingsHomeScreen
-import me.parham1995.notes.feature.sync.SettingsSection
-import me.parham1995.notes.feature.sync.SyncScreen
+import me.parham1995.notes.feature.sync.SettingsPageScreen
 import me.parham1995.notes.feature.tags.TagsScreen
 import me.parham1995.notes.feature.tags.TagsViewModel
+import me.parham1995.notes.feature.tasks.TaskView
 import me.parham1995.notes.feature.tasks.TasksScreen
+import me.parham1995.notes.feature.tasks.TasksSegments
+import me.parham1995.notes.feature.tasks.TasksViewModel
 import me.parham1995.notes.feature.tasks.UpcomingScreen
+import me.parham1995.notes.feature.today.TodayScreen
 import me.parham1995.notes.feature.work.EpicsScreen
 import me.parham1995.notes.obsidian.Period
 import me.parham1995.notes.obsidian.Place
 import me.parham1995.notes.obsidian.PlaceLink
 import me.parham1995.notes.obsidian.Places
+import me.parham1995.notes.obsidian.SettingsPage
+import me.parham1995.notes.ui.FocusChips
 import me.parham1995.notes.ui.FullScreen
 import me.parham1995.notes.ui.LocalFullScreen
 import me.parham1995.notes.ui.LocalNavAnimatedVisibilityScope
@@ -101,11 +110,19 @@ data class BrowseRoute(
 @Serializable
 object HomeRoute
 
-/** The Tasks tab, on [view] when a link names one (`today`, `ready`, `waiting`); empty keeps the last. */
+/** The Tasks tab, on [view] when a link names one (`ready`, `waiting`, `board`, `epics`); empty keeps the last. */
 @Serializable
 data class TasksRoute(
     val view: String = "",
 )
+
+/** Today (`redesign.md` in notes-linux's `docs/specs/`, section 7), pushed above what opened it. */
+@Serializable
+object TodayRoute
+
+/** The Inbox (`redesign.md`, section 3.4), pushed above what opened it. */
+@Serializable
+object InboxRoute
 
 /** The next seven days (`redesign.md` in notes-linux's `docs/specs/`, section 5), pushed above what opened it. */
 @Serializable
@@ -137,10 +154,14 @@ object SettingsRoute
 @Serializable
 object SshRoute
 
-/** One group of settings. Carried by name, which is stable across reordering. */
+/**
+ * One page of the settings (`redesign.md`, section 14), by its name, which is
+ * stable across reordering; [highlight] is the key of a row a search chose.
+ */
 @Serializable
-data class SettingsSectionRoute(
-    val section: String,
+data class SettingsPageRoute(
+    val page: String,
+    val highlight: String? = null,
 )
 
 /**
@@ -596,6 +617,9 @@ fun NotesNavHost(
                                         HomeActions(
                                             onOpenSettings = { inList { navController.navigate(SettingsRoute) } },
                                             onOpenUpcoming = { inList { navController.navigate(UpcomingRoute) } },
+                                            onOpenToday = { inList { navController.navigate(TodayRoute) } },
+                                            onOpenInbox = { inList { navController.navigate(InboxRoute) } },
+                                            onOpenPlace = { inList { navController.openPlaceRow(it) } },
                                             onOpenFolder = { inList { navController.navigate(BrowseRoute(it)) } },
                                             onOpenEpics = { inList { navController.navigate(EpicsRoute) } },
                                             onToday = { openToday() },
@@ -623,6 +647,8 @@ fun NotesNavHost(
                                         if (listShown) listHidden = true else inList {}
                                     },
                                     onOpenEpics = { inList { navController.navigate(EpicsRoute) } },
+                                    onOpenPlace = { inList { navController.openPlaceRow(it) } },
+                                    onOpenSettings = { inList { navController.navigate(SettingsRoute) } },
                                 )
                             }
                         }
@@ -679,9 +705,9 @@ private fun openPlace(
         is PlaceLink.Open -> {
             when (link.place) {
                 Place.UPCOMING -> navController.navigate(UpcomingRoute) { launchSingleTop = true }
-                Place.BOARD -> navController.navigate(BoardRoute) { launchSingleTop = true }
-                Place.EPICS -> navController.navigate(EpicsRoute) { launchSingleTop = true }
-                Place.TODAY, Place.READY, Place.WAITING ->
+                Place.TODAY -> navController.navigate(TodayRoute) { launchSingleTop = true }
+                Place.INBOX -> navController.navigate(InboxRoute) { launchSingleTop = true }
+                Place.READY, Place.WAITING, Place.BOARD, Place.EPICS ->
                     navController.switchTab(
                         TasksRoute(link.place.id),
                         restore = false,
@@ -691,11 +717,63 @@ private fun openPlace(
             null
         }
         is PlaceLink.NotBuilt -> {
-            navController.switchTab(TasksRoute(Place.TODAY.id), restore = false)
+            navController.navigate(TodayRoute) { launchSingleTop = true }
             resources.getString(R.string.place_not_built, resources.getString(link.place.label()))
         }
         is PlaceLink.Unknown -> resources.getString(R.string.place_unknown, link.id)
     }
+
+/**
+ * The Tasks tab: the view the segments chose (`redesign.md`, section 4.3),
+ * Ready and Waiting as lists, the board and the Epics board in place, each
+ * with the segments and the focus under its top bar.
+ */
+@Composable
+private fun TasksTab(
+    navController: NavController,
+    open: Opening,
+) {
+    val tasks: TasksViewModel = hiltViewModel()
+    val view by tasks.view.collectAsStateWithLifecycle()
+    val state by tasks.state.collectAsStateWithLifecycle()
+    val header: @Composable () -> Unit = {
+        Column {
+            TasksSegments(view, onShow = tasks::show)
+            FocusChips(state.places.areas.areas, state.places.focus, onFocus = tasks::setFocus)
+        }
+    }
+    when (view) {
+        TaskView.BOARD ->
+            BoardScreen(
+                onBack = null,
+                onOpenNote = { id, heading -> open.note(id, fresh = true, heading = heading) },
+                header = header,
+            )
+        TaskView.EPICS ->
+            EpicsScreen(
+                onBack = null,
+                onOpenNote = { open.note(it, fresh = true) },
+                onOpenNew = { open.note(it, fresh = true, edit = true) },
+                header = header,
+            )
+        TaskView.READY, TaskView.WAITING ->
+            TasksScreen(
+                onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+                onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+                viewModel = tasks,
+            )
+    }
+}
+
+/** A row of the drawer's places, by its id: its own screen, or the Tasks tab. */
+private fun NavController.openPlaceRow(id: String) {
+    when (id) {
+        Place.INBOX.id -> navigate(InboxRoute) { launchSingleTop = true }
+        Place.TODAY.id -> navigate(TodayRoute) { launchSingleTop = true }
+        Place.UPCOMING.id -> navigate(UpcomingRoute) { launchSingleTop = true }
+        else -> switchTab(TasksRoute(), restore = false)
+    }
+}
 
 /** A place's name, for a place the phone has not built yet. */
 @StringRes
@@ -744,7 +822,7 @@ private fun NavGraphBuilder.graph(
             onOpenNoteInNewTab = { open.note(it, newTab = true) },
             onOpenAdvancedSettings = {
                 navController.navigate(
-                    SettingsSectionRoute(SettingsSection.ADVANCED.name),
+                    SettingsPageRoute(SettingsPage.GENERAL.name),
                 )
             },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
@@ -766,6 +844,9 @@ private fun NavGraphBuilder.graph(
                     HomeActions(
                         onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
                         onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+                        onOpenToday = { navController.navigate(TodayRoute) { launchSingleTop = true } },
+                        onOpenInbox = { navController.navigate(InboxRoute) { launchSingleTop = true } },
+                        onOpenPlace = { navController.openPlaceRow(it) },
                         onOpenFolder = { navController.navigate(BrowseRoute(it)) },
                         onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
                         onToday = openToday,
@@ -784,13 +865,24 @@ private fun NavGraphBuilder.graph(
             onOpenNote = { open.note(it, fresh = true) },
         )
     }
-    screen<TasksRoute> {
-        TasksScreen(
-            onOpenNote = { open.note(it, fresh = true) },
-            onOpenBoard = { navController.navigate(BoardRoute) { launchSingleTop = true } },
+    screen<TasksRoute> { TasksTab(navController, open) }
+    screen<TodayRoute> {
+        TodayScreen(
+            onBack = { navController.popBackStack() },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
-            onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
+            onOpenNote = { open.note(it, fresh = true) },
             onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+        )
+    }
+    screen<InboxRoute> {
+        val context = LocalContext.current
+        InboxScreen(
+            onBack = { navController.popBackStack() },
+            onOpenNote = { open.note(it, fresh = true) },
+            onEditNote = { open.note(it, fresh = true, edit = true) },
+            onCapture = {
+                context.startActivity(Intent(context, CaptureActivity::class.java).setAction(Intent.ACTION_VIEW))
+            },
         )
     }
     screen<UpcomingRoute> {
@@ -817,7 +909,7 @@ private fun NavGraphBuilder.graph(
     screen<CalendarRoute> {
         CalendarScreen(
             onOpenNote = { open.note(it, fresh = true) },
-            onOpenSettings = { navController.navigate(SettingsSectionRoute(SettingsSection.CALENDAR.name)) },
+            onOpenSettings = { navController.navigate(SettingsPageRoute(SettingsPage.CALENDAR.name)) },
         )
     }
     screen<SearchRoute> { entry ->
@@ -830,16 +922,14 @@ private fun NavGraphBuilder.graph(
     }
     screen<SettingsRoute> {
         SettingsHomeScreen(
-            onOpenSection = { navController.navigate(SettingsSectionRoute(it.name)) },
+            onOpenPage = { page, key -> navController.navigate(SettingsPageRoute(page.name, key)) },
         )
     }
-    screen<SettingsSectionRoute> { entry ->
-        val section =
-            SettingsSection.entries
-                .firstOrNull { it.name == entry.toRoute<SettingsSectionRoute>().section }
-                ?: SettingsSection.REPOSITORIES
-        SyncScreen(
-            section = section,
+    screen<SettingsPageRoute> { entry ->
+        val route = entry.toRoute<SettingsPageRoute>()
+        SettingsPageScreen(
+            page = SettingsPage.entries.firstOrNull { it.name == route.page } ?: SettingsPage.GENERAL,
+            highlight = route.highlight,
             onBack = { navController.popBackStack() },
             onManageSshKeys = { navController.navigate(SshRoute) },
         )
@@ -869,6 +959,8 @@ private fun NavGraphBuilder.graph(
             onSearch = { navController.search(it) },
             onOpenTag = { vaultId, tag -> navController.navigate(TagsRoute(tag, vaultId)) },
             onOpenEpics = { navController.navigate(EpicsRoute) { launchSingleTop = true } },
+            onOpenPlace = { navController.openPlaceRow(it) },
+            onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
         )
     }
 }

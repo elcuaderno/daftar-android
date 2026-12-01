@@ -872,6 +872,34 @@ class SettingsStore
             }
         }
 
+        /**
+         * The focus of the vault [vaultId] as it was kept (`redesign.md` in
+         * notes-linux's `docs/specs/`, section 6.6): an area's id, `none`
+         * for No area, or null for no focus. One focus for the app, per
+         * vault, on the device and never in the vault; what it names is
+         * checked against the vault's areas where it is read
+         * ([me.parham1995.notes.markdown.Focus.read]).
+         */
+        fun focus(vaultId: Long): Flow<String?> = context.settingsDataStore.data.map { it[focusKey(vaultId)] }
+
+        suspend fun setFocus(
+            vaultId: Long,
+            said: String?,
+        ) {
+            context.settingsDataStore.edit {
+                if (said.isNullOrEmpty()) it.remove(focusKey(vaultId)) else it[focusKey(vaultId)] = said
+            }
+        }
+
+        private fun focusKey(vaultId: Long) = stringPreferencesKey("focus_$vaultId")
+
+        /** The Tasks screen's view, kept across launches: `READY`, `WAITING`, `BOARD` or `EPICS`; null before one was chosen. */
+        val tasksView: Flow<String?> = context.settingsDataStore.data.map { it[TASKS_VIEW] }
+
+        suspend fun setTasksView(view: String) {
+            context.settingsDataStore.edit { it[TASKS_VIEW] = view }
+        }
+
         /** The version whose changes were last shown; zero before anything was. */
         val seenVersion: Flow<Int> = context.settingsDataStore.data.map { it[SEEN_VERSION] ?: 0 }
 
@@ -954,5 +982,6 @@ class SettingsStore
             val OKF_ACTOR = stringPreferencesKey("okf_actor")
             val FOLLOW_VAULT = booleanPreferencesKey("vault_settings")
             val VAULT_DECLINED = stringSetPreferencesKey("vault_settings_declined")
+            val TASKS_VIEW = stringPreferencesKey("tasks_view")
         }
     }

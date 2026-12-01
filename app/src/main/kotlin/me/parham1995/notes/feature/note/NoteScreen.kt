@@ -121,6 +121,8 @@ import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.ReaderWork
 import me.parham1995.notes.ui.RescheduleSheet
+import me.parham1995.notes.ui.Said
+import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.TaskWorkChoices
 import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
@@ -171,6 +173,10 @@ fun NoteScreen(
     onToggleList: () -> Unit = {},
     /** The Epics board, from the drawer. */
     onOpenEpics: () -> Unit = {},
+    /** A place of the drawer by its id (`redesign.md`, section 4.3). */
+    onOpenPlace: (String) -> Unit = {},
+    /** Settings, the drawer's footer row. */
+    onOpenSettings: (() -> Unit)? = null,
     /** Open in the editor: a note just made from the creation menu. */
     startEditing: Boolean = false,
     viewModel: NoteViewModel = hiltViewModel(),
@@ -483,13 +489,12 @@ fun NoteScreen(
     // Whether the actions that write are offered at all: where they work, and
     // in a read-only vault, where they are shown but off.
     val offersWrites = state.writable || state.readOnly
-    val message = state.message?.text()
-    LaunchedEffect(message) {
-        message?.let {
-            snackbar.showSnackbar(it)
-            viewModel.dismissMessage()
-        }
-    }
+    SaidEffect(
+        said = state.message?.let { Said(it, undo = state.undo) },
+        snackbar = snackbar,
+        onUndo = viewModel::undo,
+        onShown = viewModel::dismissMessage,
+    )
 
     // A task being moved to another day, or given a reminder, by its source line.
     val reminders: ReminderViewModel = hiltViewModel()
@@ -796,6 +801,8 @@ fun NoteScreen(
                 onOpenNoteInNewTab = { id -> closeThen { viewModel.openTab(id, inNewTab = true) } },
                 onBrowseFolder = { path -> closeThen { onOpenFolder(path) } },
                 onOpenEpics = { closeThen(onOpenEpics) },
+                onOpenPlace = { id -> closeThen { onOpenPlace(id) } },
+                onOpenSettings = onOpenSettings?.let { settings -> { closeThen(settings) } },
                 onOpenFile = { path ->
                     closeThen {
                         val vault = drawerState.activeVaultId.takeIf { it != 0L }

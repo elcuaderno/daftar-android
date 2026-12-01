@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -18,17 +20,26 @@ import me.parham1995.notes.data.BaseAnswer
 import me.parham1995.notes.data.BaseRepository
 import me.parham1995.notes.data.IconStore
 import me.parham1995.notes.data.ObsidianConfigStore
+import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.VaultBookmarks
 import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultIcons
+import me.parham1995.notes.data.VaultPlaces
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.database.NoteEntity
 import me.parham1995.notes.feature.note.NoteTabs
 import me.parham1995.notes.feature.search.settledIn
 import me.parham1995.notes.icons.IconSpec
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.markdown.PlaceCounts
+import me.parham1995.notes.obsidian.DrawerGroup
+import me.parham1995.notes.obsidian.DrawerPlaces
+import me.parham1995.notes.obsidian.DrawerSection
 import me.parham1995.notes.ui.VaultRowItem
 import me.parham1995.notes.ui.folderListing
 import java.io.File
+import java.time.LocalDate
 import javax.inject.Inject
 
 /** The [paths] of bases with every word of [query] in them, in any order and any case. */
@@ -57,6 +68,18 @@ data class DrawerTab(
     val title: String,
     val active: Boolean,
 )
+
+/** The drawer's places: its sections' rows, their counts, and the areas they name. */
+data class DrawerPlacesState(
+    val groups: List<DrawerGroup> = emptyList(),
+    val counts: PlaceCounts = PlaceCounts(),
+    val places: VaultPlaces = VaultPlaces(),
+) {
+    /** Whether [section]'s rows are drawn at all: a section whose rows are all hidden is not. */
+    fun shows(section: DrawerSection): Boolean = groups.any { it.section == section }
+
+    fun rows(section: DrawerSection): List<String> = groups.firstOrNull { it.section == section }?.rows.orEmpty()
+}
 
 data class FileDrawerUiState(
     val vaultLabel: String = "",
@@ -100,7 +123,31 @@ class FileDrawerViewModel
         configs: ObsidianConfigStore,
         private val savedState: SavedStateHandle,
         private val bases: BaseRepository,
+        private val placesRepository: PlacesRepository,
+        work: WorkRepository,
     ) : ViewModel() {
+        /**
+         * The drawer's places (`redesign.md` in notes-linux's `docs/specs/`,
+         * section 4.3): its rows by section, each with its count, and the
+         * vault's areas, off the main thread.
+         */
+        val places: StateFlow<DrawerPlacesState> =
+            combine(
+                placesRepository.places(repository.activeVaultId),
+                work.work(repository.activeVaultId),
+            ) { places, vault ->
+                DrawerPlacesState(
+                    groups = DrawerPlaces.groups(places.areas.areas.map { it.id }, places.layout.sidebar.hidden),
+                    counts = PlaceCounts.of(vault.items, places.areas, LocalDate.now(), places.focus, places.inbox),
+                    places = places,
+                )
+            }.flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), DrawerPlacesState())
+
+        /** An area row: the focus set to it, as the chips set it. */
+        fun focus(focus: Focus?) =
+            viewModelScope.launch { placesRepository.setFocus(repository.activeVaultId.first(), focus) }
+
         /**
          * A file the drawer lists that is not a note -- a PDF, a picture --
          * fetched first if the device has only ever recorded it. In the vault

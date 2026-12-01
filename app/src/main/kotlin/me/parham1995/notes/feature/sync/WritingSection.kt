@@ -104,6 +104,32 @@ internal fun WritingCard(
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        state.vaults.forEach { vault ->
+            LabelledValue(
+                label = vault.label,
+                value =
+                    when {
+                        // A read-only clone, whatever its key may do.
+                        state.clones[vault.id]?.readOnly == true -> stringResource(R.string.read_only_badge)
+                        vault.canWrite -> stringResource(R.string.settings_can_write)
+                        else -> stringResource(R.string.settings_read_only)
+                    },
+            )
+        }
+        state.writeMessage?.let {
+            Text(it.text(), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+/** Who Mark as Verified names on a concept of the Open Knowledge Format: this device's own, never the vault's. */
+@Composable
+internal fun VerifierCard(
+    state: SyncUiState,
+    viewModel: SyncViewModel,
+) {
+    val stored = state.settings.write
+    SectionCard(stringResource(R.string.settings_okf_actor)) {
         // Who Mark as Verified names on a concept of the Open Knowledge Format.
         var actor by remember(stored.okfActor) { mutableStateOf(stored.okfActor) }
         OutlinedTextField(
@@ -130,23 +156,6 @@ internal fun WritingCard(
             enabled = actor.trim().removePrefix("human:").trim() != stored.okfActor,
         ) {
             Text(stringResource(R.string.settings_okf_actor) + ": " + stringResource(R.string.action_save))
-        }
-
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        state.vaults.forEach { vault ->
-            LabelledValue(
-                label = vault.label,
-                value =
-                    when {
-                        // A read-only clone, whatever its key may do.
-                        state.clones[vault.id]?.readOnly == true -> stringResource(R.string.read_only_badge)
-                        vault.canWrite -> stringResource(R.string.settings_can_write)
-                        else -> stringResource(R.string.settings_read_only)
-                    },
-            )
-        }
-        state.writeMessage?.let {
-            Text(it.text(), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }

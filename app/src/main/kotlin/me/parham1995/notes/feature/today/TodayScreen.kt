@@ -1,0 +1,489 @@
+package me.parham1995.notes.feature.today
+
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.parham1995.notes.R
+import me.parham1995.notes.data.TaskBuckets
+import me.parham1995.notes.data.calendar.TodayCalendar
+import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.feature.tasks.HeldTask
+import me.parham1995.notes.feature.tasks.TaskMenuWork
+import me.parham1995.notes.feature.tasks.TaskRowView
+import me.parham1995.notes.feature.tasks.TodayCard
+import me.parham1995.notes.feature.tasks.TodayCounts
+import me.parham1995.notes.feature.tasks.TodayTimeline
+import me.parham1995.notes.markdown.DoTodayKind
+import me.parham1995.notes.markdown.EmptyAction
+import me.parham1995.notes.markdown.EmptyStates
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.markdown.PageHeader
+import me.parham1995.notes.markdown.TodayChip
+import me.parham1995.notes.markdown.TodaySection
+import me.parham1995.notes.reminder.ReminderViewModel
+import me.parham1995.notes.reminder.forReading
+import me.parham1995.notes.ui.EmptyStateView
+import me.parham1995.notes.ui.FocusChip
+import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.SaidEffect
+import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.summaryOf
+import me.parham1995.notes.ui.theme.Accents
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/**
+ * Today on its own screen (`redesign.md` in notes-linux's `docs/specs/`,
+ * sections 4.3 and 7): the day's meetings and timeline, Do today, the job
+ * search's next event, the slipped and waiting tasks, and the links row,
+ * in that order; the full layout of `[today] layout = "full"` draws each
+ * part as a card of its own.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(
+    onBack: () -> Unit,
+    onOpenHeading: (Long, String?) -> Unit,
+    onOpenNote: (Long) -> Unit,
+    onOpenUpcoming: () -> Unit,
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val calendar by viewModel.calendar.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismiss)
+    val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val places = state.places
+    val summary =
+        summaryOf(
+            PageHeader.Page.Today(
+                date = LocalDate.now(),
+                meetings = calendar.today?.meetings?.size ?: 0,
+                overdue = state.lists.overdue,
+                due = state.lists.due,
+                free = calendar.today?.free?.takeIf { it != FREE_NONE },
+            ),
+        )
+    Scaffold(
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            PageTopBar(
+                title = stringResource(R.string.tasks_view_today),
+                summary = if (state.loading) null else listOfNotNull(summary, places.focusName).joinToString(" · "),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                scrollBehavior = bar,
+            )
+        },
+    ) { padding ->
+        TodayPage(
+            state = state,
+            calendar = calendar,
+            modifier = Modifier.fillMaxSize().padding(padding),
+            onComplete = viewModel::complete,
+            onReschedule = viewModel::reschedule,
+            onMoveToToday = viewModel::moveToToday,
+            onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
+            onOpenUpcoming = onOpenUpcoming,
+            onOpenPath = { viewModel.openPath(it, onOpenNote) },
+            onFocus = viewModel::setFocus,
+            onSwitchVault = viewModel::switchTo,
+        )
+    }
+}
+
+/** The page under the header, apart from the screen so a test can draw it from a state. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun TodayPage(
+    state: TodayUiState,
+    calendar: TodayCalendar,
+    onComplete: (TaskRow) -> Unit,
+    onReschedule: (TaskRow, LocalDate) -> Unit,
+    onMoveToToday: (TaskRow) -> Unit,
+    onOpen: (TaskRow) -> Unit,
+    onOpenUpcoming: () -> Unit,
+    onOpenPath: (String) -> Unit,
+    onFocus: (Focus?) -> Unit,
+    modifier: Modifier = Modifier,
+    onSwitchVault: (Long) -> Unit = {},
+) {
+    val today = LocalDate.now()
+    var held by remember { mutableStateOf<TaskRow?>(null) }
+    val menu = TaskMenuWork(marks = state.marks)
+    // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
+    val reminders: ReminderViewModel = hiltViewModel()
+    val context = LocalContext.current
+    val scheduled = stringResource(R.string.reminder_scheduled)
+    held?.let { row ->
+        val slipped = row in state.slipped
+        HeldTask(
+            row,
+            today,
+            state.canWrite,
+            menu,
+            onReschedule,
+            onRemind = { task, at ->
+                reminders.remind(task, at)
+                Toast.makeText(context, scheduled.format(at.forReading()), Toast.LENGTH_LONG).show()
+            },
+            onMoveToToday = onMoveToToday.takeIf { slipped },
+        ) { held = null }
+    }
+    val places = state.places
+    val slippedTitle = stringResource(R.string.today_slipped_title)
+    val waitingTitle = stringResource(R.string.today_waiting_title)
+    val someone = stringResource(R.string.tasks_waiting_someone)
+    LazyColumn(modifier.testTag(TODAY_PAGE_TAG)) {
+        item(key = "chips") {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                places.focus?.let { focus ->
+                    FocusChip(
+                        area = (focus as? Focus.On)?.let { places.areas.area(it.id) },
+                        name = places.areas.nameOf(focus),
+                        onClear = { onFocus(null) },
+                    )
+                }
+                state.lists.chips().forEach { (chip, count) ->
+                    AssistChip(onClick = {}, label = { Text(chipText(chip, count)) })
+                }
+            }
+        }
+        val counts = TodayCounts.of(state.lists)
+        state.sections.forEach { section ->
+            when (section) {
+                TodaySection.TIMELINE ->
+                    item(key = "timeline") {
+                        Column {
+                            TodayCard(calendar, counts)
+                            TodayTimeline(
+                                calendar = calendar,
+                                tasks = state.doToday.map { it.row },
+                                canWrite = state.canWrite,
+                                onComplete = onComplete,
+                                onOpen = onOpen,
+                            )
+                        }
+                    }
+                TodaySection.MEETINGS -> item(key = "meetings") { TodayCard(calendar, counts) }
+                TodaySection.DO_TODAY ->
+                    rows("do", R.string.today_do_today, state.doToday, state, onComplete, onOpen) { held = it }
+                TodaySection.CALM -> {
+                    item(key = "calm") {
+                        EmptyStateView(
+                            EmptyStates.doToday(state.nextDated?.first, state.nextDated?.second, today),
+                            onAction = { if (it == EmptyAction.ShowUpcoming) onOpenUpcoming() },
+                            compact = true,
+                        )
+                    }
+                    // Saying where the tasks are is what makes an empty day in one
+                    // vault useful: another vault's open tasks are offered under it.
+                    items(state.elsewhere, key = { "elsewhere-${it.id}" }) { other ->
+                        TextButton(
+                            onClick = { onSwitchVault(other.id) },
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        ) {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.tasks_open_in_vault,
+                                    other.count,
+                                    other.count,
+                                    other.label,
+                                ),
+                            )
+                        }
+                    }
+                }
+                TodaySection.JOBS -> item(key = "jobs") { JobPart(state) }
+                TodaySection.SLIPPED_WAITING, TodaySection.SLIPPED, TodaySection.WAITING -> {
+                    val slipped = section != TodaySection.WAITING
+                    val waiting = section != TodaySection.SLIPPED
+                    if (slipped && state.slipped.isNotEmpty()) {
+                        folded("slipped", slippedTitle, state.slipped, state, onComplete, onOpen) { held = it }
+                    }
+                    if (waiting) {
+                        state.waiting.forEach { group ->
+                            folded(
+                                "waiting-${group.who}",
+                                waitingTitle + " · " + (group.who ?: someone),
+                                group.rows,
+                                state,
+                                onComplete,
+                                onOpen,
+                            ) { held = it }
+                        }
+                    }
+                }
+                TodaySection.OVERDUE ->
+                    rows(
+                        "overdue",
+                        R.string.today_overdue_title,
+                        state.doToday.filter {
+                            it.kind == DoTodayKind.OVERDUE
+                        },
+                        state,
+                        onComplete,
+                        onOpen,
+                    ) {
+                        held = it
+                    }
+                TodaySection.DUE_TODAY ->
+                    rows(
+                        "due",
+                        R.string.today_due_title,
+                        state.doToday.filter { it.kind == DoTodayKind.DUE },
+                        state,
+                        onComplete,
+                        onOpen,
+                    ) {
+                        held = it
+                    }
+                TodaySection.IN_PROGRESS ->
+                    rows(
+                        "started",
+                        R.string.today_in_progress_title,
+                        state.doToday.filter { it.kind == DoTodayKind.IN_PROGRESS },
+                        state,
+                        onComplete,
+                        onOpen,
+                    ) { held = it }
+                TodaySection.UPCOMING ->
+                    item(key = "upcoming") {
+                        TextButton(onClick = onOpenUpcoming, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text(stringResource(R.string.upcoming_title))
+                        }
+                    }
+                TodaySection.LINKS, TodaySection.REVIEW ->
+                    places.review?.let { review ->
+                        item(key = "links") {
+                            val locale = LocalLocale.current.platformLocale
+                            val days = DateTimeFormatter.ofPattern("d MMM", locale)
+                            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                AssistChip(
+                                    onClick = { onOpenPath(review.path) },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.today_review_link,
+                                                review.from.dayOfMonth.toString(),
+                                                review.to.format(days),
+                                            ),
+                                        )
+                                    },
+                                    leadingIcon = { LucideGlyph("notebook-pen", size = 16.dp) },
+                                )
+                            }
+                        }
+                    }
+                TodaySection.HOLIDAYS -> Unit
+            }
+        }
+    }
+}
+
+/** Do today's rows (or a full layout's card of them) under a heading, each with its mark. */
+private fun LazyListScope.rows(
+    key: String,
+    title: Int,
+    items: List<DoTodayItem>,
+    state: TodayUiState,
+    onComplete: (TaskRow) -> Unit,
+    onOpen: (TaskRow) -> Unit,
+    onHold: (TaskRow) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "$key-title") { PartTitle(stringResource(title), items.size) }
+    items(items, key = { "$key-${it.row.id}" }) { item ->
+        TaskRowView(
+            row = item.row,
+            bucket = TaskBuckets.of(item.row.actionableOn, LocalDate.now()),
+            onComplete = if (state.canWrite) ({ onComplete(item.row) }) else null,
+            onReschedule = { onHold(item.row) },
+            onClick = { onOpen(item.row) },
+            marks = state.marks[item.row.id],
+            lead = { Mark(item) },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+    }
+}
+
+/** A group of Slipped and waiting: its first [SHOWN] rows and Show all, which opens the rest in place. */
+private fun LazyListScope.folded(
+    key: String,
+    title: String,
+    rows: List<TaskRow>,
+    state: TodayUiState,
+    onComplete: (TaskRow) -> Unit,
+    onOpen: (TaskRow) -> Unit,
+    onHold: (TaskRow) -> Unit,
+) {
+    item(key = "$key-group") {
+        var all by rememberSaveable(key) { mutableStateOf(false) }
+        Column {
+            PartTitle(title, rows.size)
+            (if (all) rows else rows.take(SHOWN)).forEach { row ->
+                TaskRowView(
+                    row = row,
+                    bucket = TaskBuckets.of(row.actionableOn, LocalDate.now()),
+                    onComplete = if (state.canWrite) ({ onComplete(row) }) else null,
+                    onReschedule = { onHold(row) },
+                    onClick = { onOpen(row) },
+                    marks = state.marks[row.id],
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            }
+            if (!all && rows.size > SHOWN) {
+                TextButton(onClick = { all = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.today_show_all, rows.size))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PartTitle(
+    title: String,
+    count: Int,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** An overdue row's `3d late` in red, an in-progress row's half circle; nothing for a row due today. */
+@Composable
+private fun Mark(item: DoTodayItem) {
+    when (item.kind) {
+        DoTodayKind.OVERDUE ->
+            Text(
+                stringResource(R.string.today_late, item.late),
+                style = MaterialTheme.typography.labelSmall,
+                color = Accents.red,
+            )
+        DoTodayKind.IN_PROGRESS -> LucideGlyph("contrast", size = 12.dp, tint = Accents.purple)
+        DoTodayKind.DUE -> Unit
+    }
+}
+
+/** The job search's next booked event, or `Nothing booked` when the vault has applications and none is booked. */
+@Composable
+private fun JobPart(state: TodayUiState) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.today_jobs_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        val next = state.job
+        if (next == null) {
+            Text(
+                stringResource(R.string.today_jobs_none),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        val locale = LocalLocale.current.platformLocale
+        val at =
+            next.event.at.format(
+                DateTimeFormatter.ofPattern(if (next.event.hasTime) "EEE d MMM, HH:mm" else "EEE d MMM", locale),
+            )
+        Text(
+            listOfNotNull(next.event.application.company, next.event.application.nextStep, at).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            pluralStringResource(R.plurals.today_jobs_more, next.more, next.more),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun chipText(
+    chip: TodayChip,
+    count: Int,
+): String =
+    when (chip) {
+        TodayChip.IN_PROGRESS -> pluralStringResource(R.plurals.today_in_progress, count, count)
+        TodayChip.SLIPPED -> pluralStringResource(R.plurals.today_slipped, count, count)
+        TodayChip.WAITING -> pluralStringResource(R.plurals.today_waiting, count, count)
+        TodayChip.CARDS_DUE -> count.toString()
+    }
+
+/** How many rows of a Slipped and waiting group show before Show all. */
+private const val SHOWN = 5
+
+/** The calendar's word for a day with no free time left. */
+private const val FREE_NONE = "none"
+
+const val TODAY_PAGE_TAG = "today-page"

@@ -49,6 +49,23 @@ interface NoteDao {
     )
     fun epics(vaultId: Long): Flow<List<EpicNoteRow>>
 
+    /**
+     * The applications of one vault's job search, shown ones only: every
+     * note with a `job_stage` (`job-board.md`, section 1).
+     */
+    @Query(
+        """
+        SELECT path, jobStage, jobNext, jobNextStep FROM notes
+        WHERE vaultId = :vaultId AND jobStage IS NOT NULL AND hidden = 0
+        ORDER BY path
+        """,
+    )
+    fun jobs(vaultId: Long): Flow<List<JobNoteRow>>
+
+    /** The paths of one vault's notes in `Reviews/`, for the newest weekly review (`weekly-review.md`). */
+    @Query("SELECT path FROM notes WHERE vaultId = :vaultId AND parent = 'Reviews' COLLATE NOCASE")
+    fun reviews(vaultId: Long): Flow<List<String>>
+
     /** The deprecated concepts of one vault, for whatever dims them in a list. */
     @Query("SELECT id FROM notes WHERE vaultId = :vaultId AND deprecated = 1")
     suspend fun deprecatedIds(vaultId: Long): List<Long>

@@ -237,7 +237,7 @@ class ReadOnlyVaultTest {
                     "a capture" to writes.capture("a thought"),
                     "a new task" to writes.addTask(vaultId, TASKS, "Alpha", "second"),
                     "a new note" to writes.createNote(vaultId, "New.md", "# New\n"),
-                    "a move" to writes.rescheduleTask(task, "2026-12-01").result,
+                    "a move" to writes.rescheduleTask(task, "2026-12-01"),
                     "a sort" to writes.sortTasks(vaultId, TASKS),
                     "a property" to
                         writes.setProperty(

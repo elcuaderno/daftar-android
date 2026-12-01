@@ -245,6 +245,16 @@ data class NoteEntity(
     val epicStatus: String? = null,
     val epicTarget: String? = null,
     val epicId: String? = null,
+    /**
+     * The job search's properties (`job-board.md` in notes-linux's
+     * `docs/specs/`, section 1): [jobStage] its `job_stage` in lower case,
+     * null for a note that is no application; [jobNext] its `job_next` and
+     * [jobNextStep] its `job_next_step`, as written. Read by Today's job part
+     * and by the areas' job search step (`redesign.md`, section 2.2).
+     */
+    val jobStage: String? = null,
+    val jobNext: String? = null,
+    val jobNextStep: String? = null,
 )
 
 /**
@@ -453,6 +463,14 @@ data class WorkTaskRow(
             reason = reason,
         )
 }
+
+/** An application of the job search as Today reads it: its note's path, stage, next event and step. */
+data class JobNoteRow(
+    val path: String,
+    val jobStage: String?,
+    val jobNext: String?,
+    val jobNextStep: String?,
+)
 
 /** An epic note as the work items read it: its path, name, properties and aliases are put together after. */
 data class EpicNoteRow(

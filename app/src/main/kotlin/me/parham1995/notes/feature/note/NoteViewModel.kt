@@ -77,10 +77,13 @@ import me.parham1995.notes.markdown.footnotes
 import me.parham1995.notes.markdown.plainText
 import me.parham1995.notes.obsidian.FolderDirection
 import me.parham1995.notes.obsidian.Templates
+import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.UiText
 import me.parham1995.notes.ui.VaultRowItem
 import me.parham1995.notes.ui.render.TasksQueryResult
 import me.parham1995.notes.ui.render.Transcluded
+import me.parham1995.notes.ui.undoSaid
+import me.parham1995.notes.ui.undoable
 import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
@@ -113,6 +116,8 @@ data class NoteUiState(
     val concept: ConceptNotice? = null,
     /** The last thing a write had to say, shown once and dismissed. */
     val message: UiText? = null,
+    /** Whether [message] offers Undo (`redesign.md`, section 13): it names an edit that can be taken back. */
+    val undo: Boolean = false,
     /** The journal either side, when this note is one of its vault's daily notes. */
     val periodic: PeriodNeighbours? = null,
     /**
@@ -299,9 +304,9 @@ class NoteViewModel
          * again after a write, as after a box ticked in the note.
          */
         val taskWork =
-            TaskWorkController(viewModelScope, writes, work, { openWork.value ?: VaultWork() }) { result ->
-                _state.update { it.copy(message = result.describe()) }
-                if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+            TaskWorkController(viewModelScope, writes, work, { openWork.value ?: VaultWork() }) { said ->
+                say(said)
+                if (!said.failure) reload()
             }
 
         /** The task whose form is open, by where it is, and whether it opened on Blocked by. */
@@ -344,9 +349,12 @@ class NoteViewModel
             row: TaskRow,
             date: java.time.LocalDate,
         ) = viewModelScope.launch {
-            val result = writes.rescheduleTask(row, date.toString()).result
-            _state.update { it.copy(message = result.describeMove(date.toString())) }
-            if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+            val said =
+                writes.undoable(
+                    { it.describeMove(date.toString()) },
+                ) { writes.rescheduleTask(row, date.toString()) }
+            say(said)
+            if (!said.failure) reload()
         }
 
         /** The epics whose panel is folded to its first line, by note, for this session. */
@@ -363,12 +371,24 @@ class NoteViewModel
         /** Ticks a task of the epic's panel, written wherever it is. */
         fun completeTask(row: TaskRow) =
             viewModelScope.launch {
-                _state.update { it.copy(message = writes.completeTask(row).describe()) }
+                say(writes.undoable({ it.describe() }) { writes.completeTask(row) })
             }
 
         fun dismissMessage() {
-            _state.update { it.copy(message = null) }
+            _state.update { it.copy(message = null, undo = false) }
         }
+
+        private fun say(said: Said) {
+            _state.update { it.copy(message = said.text, undo = said.undo) }
+        }
+
+        /** Takes back the newest edit, the one the snackbar named, and reads the note again. */
+        fun undo() =
+            viewModelScope.launch {
+                val vaultId = _state.value.note?.vaultId ?: return@launch
+                writes.undoSaid(vaultId)?.let(::say)
+                reload()
+            }
 
         /** Folds the section under the heading at [block], or opens it again. */
         fun toggleFold(block: Int) {
@@ -518,24 +538,20 @@ class NoteViewModel
                     _state.update { it.copy(message = UiText.Resource(R.string.task_not_indexed)) }
                     return@launch
                 }
-                val result = writes.completeTask(row)
                 // The task list's words for the same result, so the two say
-                // it alike and both in the phone's language.
-                _state.update { it.copy(message = result.describe()) }
+                // it alike, with the same Undo.
+                val said = writes.undoable({ it.describe() }) { writes.completeTask(row) }
+                say(said)
                 // The file on disk has changed, so what is on screen is one
                 // edit out of date. `load` refuses to reload the note it is
                 // already showing, which is what makes this necessary rather
                 // than tidy.
-                if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+                if (!said.failure) reload()
             }
 
         /**
          * Moves the task written on [line] to [date], found the way
-         * [completeTask] finds it.
-         *
-         * No undo here: the note is re-read after a move, and a snackbar
-         * action that edits the page underneath the reader is more than a
-         * long press on a box should set off. The task list has one.
+         * [completeTask] finds it, with Undo as on every task row.
          */
         fun rescheduleTask(
             line: Int,
@@ -547,9 +563,12 @@ class NoteViewModel
                 _state.update { it.copy(message = UiText.Resource(R.string.task_not_indexed)) }
                 return@launch
             }
-            val result = writes.rescheduleTask(row, date.toString()).result
-            _state.update { it.copy(message = result.describeMove(date.toString())) }
-            if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+            val said =
+                writes.undoable(
+                    { it.describeMove(date.toString()) },
+                ) { writes.rescheduleTask(row, date.toString()) }
+            say(said)
+            if (!said.failure) reload()
         }
 
         /**
@@ -583,9 +602,12 @@ class NoteViewModel
             scheduled: String?,
         ) = viewModelScope.launch {
             val note = _state.value.note ?: return@launch
-            val result = writes.addTask(note.vaultId, note.path, section, text, created, scheduled)
-            _state.update { it.copy(message = result.describe()) }
-            if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+            val said =
+                writes.undoable(
+                    { it.describe() },
+                ) { writes.addTask(note.vaultId, note.path, section, text, created, scheduled) }
+            say(said)
+            if (!said.failure) reload()
         }
 
         /**
@@ -595,18 +617,16 @@ class NoteViewModel
         fun sortTasks() =
             viewModelScope.launch {
                 val note = _state.value.note ?: return@launch
-                val result = writes.sortTasks(note.vaultId, note.path)
-                _state.update {
-                    it.copy(
-                        message =
-                            when (result) {
-                                WriteResult.Pushed -> UiText.Resource(R.string.note_tasks_sorted)
-                                WriteResult.Unchanged -> UiText.Resource(R.string.note_tasks_in_order)
-                                else -> result.describe()
-                            },
-                    )
-                }
-                if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+                val said =
+                    writes.undoable({ result ->
+                        when (result) {
+                            WriteResult.Pushed -> UiText.Resource(R.string.note_tasks_sorted)
+                            WriteResult.Unchanged -> UiText.Resource(R.string.note_tasks_in_order)
+                            else -> result.describe()
+                        }
+                    }) { writes.sortTasks(note.vaultId, note.path) }
+                say(said)
+                if (!said.failure) reload()
             }
 
         /**
@@ -1021,12 +1041,12 @@ class NoteViewModel
          */
         fun completeQueryTask(row: QueryTaskRow) =
             viewModelScope.launch {
-                val result = writes.completeTask(row.toTaskRow())
-                _state.update { it.copy(message = result.describe()) }
+                val said = writes.undoable({ it.describe() }) { writes.completeTask(row.toTaskRow()) }
+                say(said)
                 // Written in this note: the page under the list is now one
                 // edit out of date, as after a box ticked in the note itself.
                 val here = _state.value.note?.id == row.noteId
-                if (here && (result == WriteResult.Pushed || result is WriteResult.Queued)) reload()
+                if (here && !said.failure) reload()
             }
 
         /**

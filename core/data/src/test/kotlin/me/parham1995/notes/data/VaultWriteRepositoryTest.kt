@@ -460,7 +460,7 @@ class VaultWriteRepositoryTest {
 
             val moved = writes.rescheduleTask(task, "2026-10-05")
 
-            assertThat(moved.result).isEqualTo(WriteResult.Pushed)
+            assertThat(moved).isEqualTo(WriteResult.Pushed)
             assertThat(transport.content).isEqualTo("## Home\n\n- [ ] call the bank ➕ 2026-09-01 ⏳ 2026-10-05 ^bank\n")
             // Indexed as it was written, which is what moves it between groups
             // on the task screen without waiting for a sync.
@@ -472,9 +472,7 @@ class VaultWriteRepositoryTest {
                     .single()
             assertThat(after.actionableOn).isEqualTo("2026-10-05")
 
-            val undo = moved.undo!!
-            assertThat(undo.date).isNull()
-            assertThat(writes.rescheduleTask(undo.task, undo.date).result).isEqualTo(WriteResult.Pushed)
+            assertThat(writes.undo(vaultId)?.failed).isFalse()
             assertThat(transport.content).isEqualTo(original)
             assertThat(database.pendingEditDao().all()).isEmpty()
         }
@@ -488,8 +486,7 @@ class VaultWriteRepositoryTest {
 
             val moved = writes.rescheduleTask(task, "2026-10-05")
 
-            assertThat(moved.result).isInstanceOf(WriteResult.Queued::class.java)
-            assertThat(moved.undo?.date).isEqualTo("2026-09-10")
+            assertThat(moved).isInstanceOf(WriteResult.Queued::class.java)
             assertThat(files.readText(vaultId, path)).contains("⏳ 2026-10-05")
 
             transport.offline = false
@@ -509,8 +506,7 @@ class VaultWriteRepositoryTest {
 
             val moved = writes.rescheduleTask(task, "2026-10-05")
 
-            assertThat(moved.result).isInstanceOf(WriteResult.Refused::class.java)
-            assertThat(moved.undo).isNull()
+            assertThat(moved).isInstanceOf(WriteResult.Refused::class.java)
             assertThat(database.pendingEditDao().all()).isEmpty()
         }
 
@@ -598,7 +594,7 @@ class VaultWriteRepositoryTest {
 
             val moved = writes.rescheduleTask(task, null, undated = true)
 
-            assertThat(moved.result).isInstanceOf(WriteResult.Queued::class.java)
+            assertThat(moved).isInstanceOf(WriteResult.Queued::class.java)
             assertThat(files.readText(vaultId, path)).isEqualTo("- [ ] call the bank\n")
             assertThat(
                 database

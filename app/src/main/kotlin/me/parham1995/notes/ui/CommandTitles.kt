@@ -14,6 +14,7 @@ object CommandTitles {
     val all: Map<String, Int> =
         mapOf(
             "go.back" to R.string.command_go_back,
+            "go.inbox" to R.string.command_go_inbox,
             "go.today" to R.string.command_go_today,
             "go.upcoming" to R.string.command_go_upcoming,
             "go.tasks" to R.string.command_go_tasks,
@@ -21,6 +22,8 @@ object CommandTitles {
             "go.waiting" to R.string.command_go_waiting,
             "go.board" to R.string.command_go_board,
             "go.epics" to R.string.command_go_epics,
+            "go.focus" to R.string.command_go_focus,
+            "go.clear-focus" to R.string.command_go_clear_focus,
             "go.home" to R.string.command_go_home,
             "go.periodic-note" to R.string.command_go_periodic_note,
             "go.notes" to R.string.command_go_notes,

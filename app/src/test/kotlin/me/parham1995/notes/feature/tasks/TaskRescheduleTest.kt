@@ -7,7 +7,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
-import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.ui.RescheduleChoices
 import org.junit.Rule
@@ -58,8 +57,9 @@ class TaskRescheduleTest {
     ) {
         val rows = listOf(row(1, "call the bank", line = 4), row(2, "water the plants", line = 9))
         compose.setContent {
-            TaskList(
-                groups = listOf(TaskGroup(TaskBucket.OVERDUE, rows)),
+            WorkTaskList(
+                groups = listOf(WorkListGroup("Home", "Home", rows = rows)),
+                waiting = false,
                 canWrite = canWrite,
                 today = today,
                 onComplete = {},

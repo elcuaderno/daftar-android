@@ -269,10 +269,6 @@
     <string name="capture_locked_problem">فعلاً ذخیره نمی‌شود. برای دیدن دلیلش قفل گوشی را باز کنید.</string>
     <string name="settings_section_vaults">دفترها</string>
     <string name="settings_section_vaults_summary">مخزن‌هایی که می‌خوانید، و اینکه چطور</string>
-    <string name="settings_section_reading">خواندن</string>
-    <string name="settings_section_reading_summary">اندازهٔ متن، پوسته، و اینکه برنامه از کجا شروع شود</string>
-    <string name="settings_section_writing">نوشتن</string>
-    <string name="settings_section_writing_summary">چه کسی کامیت می‌کند، و یادداشت سریع کجا می‌نشیند</string>
     <string name="settings_section_sync">همگام‌سازی</string>
     <string name="settings_section_sync_summary">کی تازه می‌شود، و چه چیزی را می‌گیرد</string>
     <string name="settings_section_notifications">اعلان‌ها</string>
@@ -297,9 +293,9 @@
         <item quantity="one">%1$d در جریان</item>
         <item quantity="other">%1$d در جریان</item>
     </plurals>
-    <plurals name="today_coming">
-        <item quantity="one">%1$d این هفته</item>
-        <item quantity="other">%1$d این هفته</item>
+    <plurals name="today_slipped">
+        <item quantity="one">%1$d جامانده</item>
+        <item quantity="other">%1$d جامانده</item>
     </plurals>
     <string name="today_no_meetings">امروز جلسه‌ای نیست.</string>
     <string name="today_no_week_note">یادداشت هفتهٔ امروز در %1$s/ نیست. در تنظیمات تقویم‌ها را انتخاب کنید تا گوشی آن را بنویسد.</string>
@@ -334,8 +330,6 @@
     <string name="help_calendar_export">تقویم‌های انتخاب‌شده برای هر هفته یک یادداشت در مخزن نوشته می‌شوند، Calendar/2026-W43.md، از هفتهٔ پیش تا هشت هفته بعد: یک دقیقه پس از هر تغییر در تقویم، و در هر همگام‌سازی. هر روز می‌گوید در ساعت‌های کاری کی آزاد است و کدام جلسه‌ها هم‌زمان‌اند. تقویم «فقط مشغول» تنها زمان را می‌نویسد.</string>
     <string name="calendar_work_start">شروع روز کاری</string>
     <string name="calendar_work_end">پایان روز کاری</string>
-    <string name="settings_section_advanced">پیشرفته</string>
-    <string name="settings_section_advanced_summary">گزارش، فضای ذخیره، و مشخصات این نسخه</string>
     <string name="card_status">وضعیت</string>
     <string name="card_background_sync">همگام‌سازی در پس‌زمینه</string>
     <string name="card_images">تصویرها</string>
@@ -346,9 +340,6 @@
     <string name="card_commit_as">کامیت با نام</string>
     <string name="card_scratchpad">چرک‌نویس</string>
     <string name="card_queued">در انتظار ارسال</string>
-    <string name="card_text">متن</string>
-    <string name="card_appearance">ظاهر</string>
-    <string name="card_behaviour">رفتار</string>
     <string name="card_token">توکن دسترسی</string>
     <string name="card_transport">روش همگام‌سازی</string>
     <string name="label_notes">یادداشت‌ها</string>
@@ -899,4 +890,62 @@
         <item quantity="other">%1$s، %2$d کار سررسید</item>
     </plurals>
     <string name="search_no_match">چیزی پیدا نشد.</string>
+    <string name="area_none">بدون حوزه</string>
+    <string name="focus_chip">تمرکز: %1$s</string>
+    <string name="focus_clear">تمرکز را برمی‌دارد</string>
+    <string name="inbox_open_scratchpad">باز کردن چرک‌نویس</string>
+    <string name="inbox_open_item">باز کردن در ویرایشگر</string>
+    <string name="today_move_to_today">انتقال به امروز</string>
+    <string name="today_slipped_title">جامانده</string>
+    <string name="today_waiting_title">در انتظار</string>
+    <string name="today_do_today">کار امروز</string>
+    <string name="today_overdue_title">سررسید گذشته</string>
+    <string name="today_due_title">سررسید امروز</string>
+    <string name="today_in_progress_title">در جریان</string>
+    <string name="today_review_link">مرور هفتگی · %1$s تا %2$s</string>
+    <string name="today_show_all">نمایش هر %1$d</string>
+    <string name="today_late">%1$d روز دیر</string>
+    <string name="today_jobs_title">بعدی در جست‌وجوی کار</string>
+    <string name="today_jobs_none">چیزی رزرو نشده</string>
+    <string name="command_go_inbox">رفتن به صندوق</string>
+    <string name="command_go_focus">تمرکز بر یک حوزه…</string>
+    <string name="command_go_clear_focus">برداشتن تمرکز</string>
+    <plurals name="today_jobs_more">
+        <item quantity="one">%1$d رزرو دیگر</item>
+        <item quantity="other">%1$d رزرو دیگر</item>
+    </plurals>
+    <plurals name="today_waiting">
+        <item quantity="one">%1$d در انتظار</item>
+        <item quantity="other">%1$d در انتظار</item>
+    </plurals>
+    <plurals name="inbox_items">
+        <item quantity="one">%1$d مورد</item>
+        <item quantity="other">%1$d مورد</item>
+    </plurals>
+    <string name="drawer_now">اکنون</string>
+    <string name="drawer_work">کار</string>
+    <string name="drawer_areas">حوزه‌ها</string>
+    <string name="drawer_notes">یادداشت‌ها</string>
+    <string name="settings_search">جست‌وجو در تنظیمات</string>
+    <string name="settings_group_app">برنامه</string>
+    <string name="settings_group_vault">این مخزن</string>
+    <string name="settings_page_general">عمومی</string>
+    <string name="settings_page_appearance">ظاهر</string>
+    <string name="settings_page_reading">خواندن</string>
+    <string name="settings_page_editor">ویرایشگر</string>
+    <string name="settings_page_capture">ثبت سریع</string>
+    <string name="settings_page_files">پرونده‌ها</string>
+    <string name="settings_page_concepts">مفهوم‌ها</string>
+    <string name="settings_page_general_summary">جای باز شدن برنامه، کاشی‌ها، گزارش و این نسخه</string>
+    <string name="settings_page_appearance_summary">پوسته، متن و ابزارک‌ها</string>
+    <string name="settings_page_reading_summary">خواندن یادداشت و تصویر خانه</string>
+    <string name="settings_page_editor_summary">پیش‌نمایش زنده و نوار قالب‌بندی</string>
+    <string name="settings_page_capture_summary">جای یادداشت‌های ثبت‌شده</string>
+    <string name="settings_page_tasks_summary">وضعیت‌ها، امروز، حوزه‌ها و جست‌وجوی کار</string>
+    <string name="settings_page_files_summary">پرونده‌های پنهان و ترتیب پوشه‌ها</string>
+    <string name="settings_page_home_summary">جاهای کشو</string>
+    <string name="settings_page_concepts_summary">تأییدکنندهٔ مفهوم</string>
+    <string name="settings_today_layout">امروز: نمایش همهٔ بخش‌ها</string>
+    <string name="help_today_layout">هر بخش امروز در کارتی جدا، مانند پیش. در [today] مخزن نوشته می‌شود، برای همهٔ دستگاه‌ها.</string>
+    <string name="settings_listed">در .daftar.toml با کلید %1$s</string>
 </resources>

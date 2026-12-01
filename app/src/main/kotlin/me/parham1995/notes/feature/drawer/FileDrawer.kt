@@ -2,6 +2,8 @@ package me.parham1995.notes.feature.drawer
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
@@ -30,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,10 +42,17 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.VaultItem
+import me.parham1995.notes.markdown.Areas
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.markdown.PlaceCounts
+import me.parham1995.notes.obsidian.DrawerPlaces
+import me.parham1995.notes.obsidian.DrawerSection
+import me.parham1995.notes.obsidian.Place
 import me.parham1995.notes.ui.BookmarkActions
 import me.parham1995.notes.ui.ItemRow
 import me.parham1995.notes.ui.bookmarkItems
 import me.parham1995.notes.ui.bookmarkNodes
+import me.parham1995.notes.ui.glyphOf
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.render.Attachments
 
@@ -71,7 +83,12 @@ fun FileDrawerSheet(
     onOpenFile: (String) -> Unit = {},
     /** The Epics board (`work-items.md`, section 5.4). */
     onOpenEpics: () -> Unit = {},
+    /** A place by its id (`inbox`, `today`, `upcoming`, `tasks`), `redesign.md` section 3.1. */
+    onOpenPlace: (String) -> Unit = {},
+    /** Settings, the drawer's footer row; null draws none. */
+    onOpenSettings: (() -> Unit)? = null,
 ) {
+    val places by viewModel.places.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val noteMissing = stringResource(R.string.note_missing)
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
@@ -130,14 +147,9 @@ fun FileDrawerSheet(
                 return@LazyColumn
             }
 
-            item(key = "epics") {
-                ItemRow(
-                    title = stringResource(R.string.epics_title),
-                    icon = null,
-                    defaultIcon = "milestone",
-                    onClick = onOpenEpics,
-                )
-            }
+            placeRows(places, DrawerSection.NOW, onOpenPlace, onOpenEpics, viewModel::focus)
+            placeRows(places, DrawerSection.WORK, onOpenPlace, onOpenEpics, viewModel::focus)
+            placeRows(places, DrawerSection.AREAS, onOpenPlace, onOpenEpics, viewModel::focus)
 
             if (state.tabs.size > 1) {
                 item { SectionLabel(stringResource(R.string.drawer_open)) }
@@ -146,63 +158,192 @@ fun FileDrawerSheet(
                 }
             }
 
-            if (bookmarks.items.isNotEmpty()) {
+            if (bookmarks.items.isNotEmpty() && DrawerPlaces.BOOKMARKS in places.rows(DrawerSection.NOTES)) {
                 item { SectionLabel(stringResource(R.string.bookmarks_title)) }
                 bookmarkItems(bookmarkNodes(bookmarks, openGroups), openGroups, bookmarkActions)
             }
 
-            if (state.recent.isNotEmpty()) {
+            if (state.recent.isNotEmpty() && DrawerPlaces.RECENT in places.rows(DrawerSection.NOTES)) {
                 item { SectionLabel(stringResource(R.string.drawer_recent)) }
                 items(state.recent, key = { "recent-${it.id}" }) { note ->
                     NoteRow(note, onOpenNote, onOpenNoteInNewTab)
                 }
             }
 
-            item { SectionLabel(state.folder.ifEmpty { stringResource(R.string.drawer_root) }) }
-            state.parent?.let { up ->
-                item {
+            if (DrawerPlaces.FILES in places.rows(DrawerSection.NOTES)) {
+                folderRows(state, viewModel, onOpenNote, onOpenNoteInNewTab, onOpenFile)
+            }
+            onOpenSettings?.let { settings ->
+                item(key = "settings") {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                     ItemRow(
-                        title = up.substringAfterLast('/').ifEmpty { stringResource(R.string.drawer_root) },
+                        title = stringResource(R.string.command_app_settings),
                         icon = null,
-                        defaultIcon = "corner-left-up",
-                        onClick = { viewModel.openFolder(up) },
+                        defaultIcon = "settings",
+                        onClick = settings,
                     )
                 }
-            }
-            items(state.items, key = { "item-${it.item.path}" }) { row ->
-                val item = row.item
-                ItemRow(
-                    title = item.name,
-                    icon = row.icon,
-                    logo = row.logo,
-                    defaultIcon =
-                        when {
-                            item.isFolder -> "folder"
-                            item.isAttachment -> Attachments.iconOf(item.path)
-                            else -> "file-text"
-                        },
-                    // A folder opens in the drawer; its own note, when it has
-                    // one, is what holding it asks for. The browser is where
-                    // the whole tree lives, and it is one tap up in the header.
-                    onClick = {
-                        when (val tap = drawerTap(item)) {
-                            is DrawerTap.Folder -> viewModel.openFolder(tap.path)
-                            is DrawerTap.Note -> onOpenNote(tap.id)
-                            is DrawerTap.File -> onOpenFile(tap.path)
-                        }
-                    },
-                    onLongClick = {
-                        item.noteId?.let { if (item.isFolder) onOpenNote(it) else onOpenNoteInNewTab(it) }
-                    },
-                    underline = item.isFolder && item.noteId != null,
-                )
-            }
-            if (state.items.isEmpty()) {
-                item { Empty(stringResource(R.string.drawer_folder_empty)) }
             }
         }
     }
 }
+
+/** The folder being walked: its way up, its notes and folders, or that it is empty. */
+private fun LazyListScope.folderRows(
+    state: FileDrawerUiState,
+    viewModel: FileDrawerViewModel,
+    onOpenNote: (Long) -> Unit,
+    onOpenNoteInNewTab: (Long) -> Unit,
+    onOpenFile: (String) -> Unit,
+) {
+    item { SectionLabel(state.folder.ifEmpty { stringResource(R.string.drawer_root) }) }
+    state.parent?.let { up ->
+        item {
+            ItemRow(
+                title = up.substringAfterLast('/').ifEmpty { stringResource(R.string.drawer_root) },
+                icon = null,
+                defaultIcon = "corner-left-up",
+                onClick = { viewModel.openFolder(up) },
+            )
+        }
+    }
+    items(state.items, key = { "item-${it.item.path}" }) { row ->
+        val item = row.item
+        ItemRow(
+            title = item.name,
+            icon = row.icon,
+            logo = row.logo,
+            defaultIcon =
+                when {
+                    item.isFolder -> "folder"
+                    item.isAttachment -> Attachments.iconOf(item.path)
+                    else -> "file-text"
+                },
+            // A folder opens in the drawer; its own note, when it has
+            // one, is what holding it asks for. The browser is where
+            // the whole tree lives, and it is one tap up in the header.
+            onClick = {
+                when (val tap = drawerTap(item)) {
+                    is DrawerTap.Folder -> viewModel.openFolder(tap.path)
+                    is DrawerTap.Note -> onOpenNote(tap.id)
+                    is DrawerTap.File -> onOpenFile(tap.path)
+                }
+            },
+            onLongClick = {
+                item.noteId?.let { if (item.isFolder) onOpenNote(it) else onOpenNoteInNewTab(it) }
+            },
+            underline = item.isFolder && item.noteId != null,
+        )
+    }
+    if (state.items.isEmpty()) {
+        item { Empty(stringResource(R.string.drawer_folder_empty)) }
+    }
+}
+
+/**
+ * One section of the drawer's places, under its label: a row a place, with
+ * its icon and its count (0 draws nothing); an area's row sets the focus to
+ * it and shows Tasks, as the chips do.
+ */
+private fun LazyListScope.placeRows(
+    places: DrawerPlacesState,
+    section: DrawerSection,
+    onOpenPlace: (String) -> Unit,
+    onOpenEpics: () -> Unit,
+    onFocus: (Focus?) -> Unit,
+) {
+    val rows = places.rows(section)
+    if (rows.isEmpty()) return
+    item(key = "section-${section.name}") { SectionLabel(stringResource(section.title)) }
+    items(rows, key = { "place-$it" }) { id ->
+        val area = DrawerPlaces.areaOf(id)
+        val counts = places.counts
+        val focus = area?.let { if (it == Areas.NONE) Focus.NoArea else Focus.On(it) }
+        val selected = focus != null && focus == places.places.focus
+        ItemRow(
+            title =
+                when {
+                    area == Areas.NONE -> stringResource(R.string.area_none)
+                    area != null ->
+                        places.places.areas
+                            .area(area)
+                            ?.name ?: area
+                    else -> stringResource(placeTitle(id))
+                },
+            icon = null,
+            defaultIcon =
+                if (area != null) {
+                    places.places.areas
+                        .area(area)
+                        ?.icon ?: "dot"
+                } else {
+                    placeIcon(id)
+                },
+            onClick = {
+                when {
+                    // A second tap on the focused area clears the focus (section 3.2).
+                    focus != null -> {
+                        onFocus(if (selected) null else focus)
+                        onOpenPlace(Place.TASKS.id)
+                    }
+                    id == Place.EPICS.id -> onOpenEpics()
+                    else -> onOpenPlace(id)
+                }
+            },
+            trailing =
+                (if (area != null) counts.areas[area] else countOf(id, counts))
+                    ?.takeIf { it > 0 }
+                    ?.let { n -> { Text("$n", style = MaterialTheme.typography.labelMedium) } },
+            modifier =
+                if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier,
+        )
+    }
+}
+
+/** The count a place's row shows (section 3.2); null for a place that counts nothing. */
+private fun countOf(
+    id: String,
+    counts: PlaceCounts,
+): Int? =
+    when (id) {
+        Place.INBOX.id -> counts.inbox
+        Place.TODAY.id -> counts.today
+        Place.TASKS.id -> counts.tasks
+        else -> null
+    }
+
+@StringRes
+private fun placeTitle(id: String): Int =
+    when (id) {
+        Place.INBOX.id -> R.string.place_inbox
+        Place.TODAY.id -> R.string.tasks_view_today
+        Place.UPCOMING.id -> R.string.upcoming_title
+        Place.TASKS.id -> R.string.tasks_title
+        Place.EPICS.id -> R.string.epics_title
+        Place.JOB_SEARCH.id -> R.string.place_job_search
+        else -> R.string.place_review
+    }
+
+/** A place's icon (`redesign.md`, section 11.3), as the empty states draw it. */
+private fun placeIcon(id: String): String =
+    when (id) {
+        Place.INBOX.id -> glyphOf("inbox")
+        Place.TODAY.id -> glyphOf("today")
+        Place.UPCOMING.id -> glyphOf("upcoming")
+        Place.TASKS.id -> glyphOf("ready")
+        Place.EPICS.id -> glyphOf("epics")
+        Place.JOB_SEARCH.id -> glyphOf("jobs")
+        else -> glyphOf("cards")
+    }
+
+private val DrawerSection.title: Int
+    @StringRes get() =
+        when (this) {
+            DrawerSection.NOW -> R.string.drawer_now
+            DrawerSection.WORK -> R.string.drawer_work
+            DrawerSection.AREAS -> R.string.drawer_areas
+            DrawerSection.NOTES -> R.string.drawer_notes
+        }
 
 /** Which vault this is, and a way into the browser for the whole tree. */
 @Composable
@@ -261,7 +402,11 @@ private fun SectionLabel(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
+                .semantics { heading() },
     )
 }
 

@@ -17,35 +17,34 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
-import me.parham1995.notes.data.Rescheduling
+import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.TaskAt
-import me.parham1995.notes.data.TaskBucket
-import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
+import me.parham1995.notes.data.VaultPlaces
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.WriteResult
-import me.parham1995.notes.data.calendar.TodayCalendar
-import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.work.TaskWorkController
+import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.TaskStatuses
-import me.parham1995.notes.markdown.WorkItems
+import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.undoSaid
+import me.parham1995.notes.ui.undoable
 import java.time.LocalDate
 import javax.inject.Inject
 
-data class TaskGroup(
-    val bucket: TaskBucket,
-    val rows: List<TaskRow>,
-)
-
-/** The three lists of the tasks screen: by day, ready to do now, and waiting on someone. */
-enum class TaskView { TODAY, READY, WAITING }
+/**
+ * The Tasks views (`redesign.md` in notes-linux's `docs/specs/`, section
+ * 4.3), one segmented control: what can be done now, what waits on someone,
+ * the board and the epics. Today is a screen of its own.
+ */
+enum class TaskView { READY, WAITING, BOARD, EPICS }
 
 /**
  * A group of the Ready or the Waiting list (`work-items.md` in notes-linux's
@@ -66,22 +65,9 @@ data class TaskSource(
     val count: Int,
 )
 
-/** A vault that has open tasks, for offering to switch to it. */
-data class VaultTasks(
-    val id: Long,
-    val label: String,
-    val count: Int,
-)
-
 data class TasksUiState(
-    val groups: List<TaskGroup> = emptyList(),
-    val total: Int = 0,
     val loading: Boolean = true,
-    /** The vault being read, so an empty list can say which one it means. */
-    val vaultLabel: String = "",
-    /** Vaults that do have open tasks, when this one has none. */
-    val elsewhere: List<VaultTasks> = emptyList(),
-    /** Every file holding an open task, for the filter. */
+    /** Every file holding an open task in the focus, for the filter. */
     val sources: List<TaskSource> = emptyList(),
     /** The file being filtered to, or null for all of them. */
     val selectedPath: String? = null,
@@ -89,10 +75,8 @@ data class TasksUiState(
     val canWrite: Boolean = false,
     /** The headings each file already uses, so a new task can join one. */
     val sectionsByPath: Map<String, List<String>> = emptyMap(),
-    /** The last thing a write had to say, shown once and dismissed. */
-    val message: UiText? = null,
-    /** How to take back the move [message] is about, when that can be exact. */
-    val undo: Rescheduling.Undo? = null,
+    /** What the last write has to say, shown once and dismissed. */
+    val said: Said? = null,
     /**
      * Edits made here that have not reached the repository.
      *
@@ -102,7 +86,7 @@ data class TasksUiState(
      * not.
      */
     val waiting: Int = 0,
-    val view: TaskView = TaskView.TODAY,
+    val view: TaskView = TaskView.READY,
     /** The Ready list, by note and heading. */
     val ready: List<WorkListGroup> = emptyList(),
     /** The Waiting list, by whom the tasks wait for. */
@@ -118,11 +102,11 @@ data class TasksUiState(
     val formBlocking: Boolean = false,
     /** The earliest day after today an open task not on hold starts or is scheduled on, for an empty Ready. */
     val nextStart: LocalDate? = null,
-    /** The next open task with a day after today, and that day, for an empty Today. */
-    val nextDated: Pair<String, LocalDate>? = null,
-) {
-    val overdue: Int get() = groups.firstOrNull { it.bucket == TaskBucket.OVERDUE }?.rows?.size ?: 0
-}
+    /** The vault's areas and the focus. */
+    val places: VaultPlaces = VaultPlaces(),
+    /** Whether the list shown would be empty without the focus too, so an empty one says its own state. */
+    val emptyUnfocused: Boolean = true,
+)
 
 @HiltViewModel
 class TasksViewModel
@@ -131,8 +115,8 @@ class TasksViewModel
         private val repository: VaultRepository,
         private val writes: VaultWriteRepository,
         private val savedState: SavedStateHandle,
-        todayCalendar: TodayCalendarSource,
-        settings: SettingsStore,
+        private val settings: SettingsStore,
+        private val placesRepository: PlacesRepository,
         workRepository: WorkRepository,
     ) : ViewModel() {
         /**
@@ -144,20 +128,29 @@ class TasksViewModel
                 .work(repository.activeVaultId)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), null)
 
+        private val places: StateFlow<VaultPlaces> =
+            placesRepository
+                .places(repository.activeVaultId)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), VaultPlaces())
+
         /** What a task's form and menu write. */
         val taskWork =
             TaskWorkController(viewModelScope, writes, workRepository, { work.value ?: VaultWork() }) {
-                message.value = Notice(it.describe())
+                said.value = it
             }
 
-        private val view: StateFlow<String> = savedState.getStateFlow(KEY_VIEW, TaskView.TODAY.name)
+        /** The view on screen, kept across launches; Ready the first time. */
+        val view: StateFlow<TaskView> =
+            settings.tasksView
+                .map { said -> TaskView.entries.firstOrNull { it.name == said } ?: TaskView.READY }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, TaskView.READY)
 
         fun show(chosen: TaskView) {
-            savedState[KEY_VIEW] = chosen.name
+            viewModelScope.launch { settings.setTasksView(chosen.name) }
         }
 
         init {
-            // A link to a view (`daftar://open?path=ready`) names it in the route.
+            // A link to a view (`daftar://open?path=board`) names it in the route.
             savedState
                 .get<String>(KEY_ROUTE_VIEW)
                 ?.let { asked -> TaskView.entries.firstOrNull { it.name.equals(asked, ignoreCase = true) } }
@@ -181,26 +174,15 @@ class TasksViewModel
         /** How many days after today a new task's ⏳ starts at (`tasks.default_scheduled`). */
         val scheduledDays: Flow<Int> = settings.settings.map { it.write.scheduledDays }.distinctUntilChanged()
 
-        /** Today's meetings and free time, for the card at the top of the list. */
-        val today: StateFlow<TodayCalendar> =
-            todayCalendar
-                .observe(repository.activeVaultId)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MS), TodayCalendar())
-
-        /** A message, and the undo that goes with it when there is one. */
-        private data class Notice(
-            val text: UiText,
-            val undo: Rescheduling.Undo? = null,
-        )
-
-        private val message = MutableStateFlow<Notice?>(null)
+        private val said = MutableStateFlow<Said?>(null)
 
         fun dismissMessage() {
-            message.value = null
+            said.value = null
         }
 
         /**
-         * Ticks a task and sends it, reporting what happened either way.
+         * Ticks a task and sends it, reporting what happened either way, with
+         * Undo (`redesign.md`, section 13).
          *
          * Reported rather than assumed: the same tap can land in the repository,
          * sit in a queue with no signal, or be refused outright because the task
@@ -208,12 +190,11 @@ class TasksViewModel
          */
         fun complete(row: TaskRow) =
             viewModelScope.launch {
-                message.value = Notice(writes.completeTask(row).describe())
+                said.value = writes.undoable({ it.describe() }) { writes.completeTask(row) }
             }
 
         /**
-         * Pushes a task to [date], with an undo when it can be taken back
-         * exactly.
+         * Pushes a task to [date], with Undo.
          *
          * The task changes group as soon as this returns, pushed or not: the
          * move is written and indexed on the device before it is sent, which
@@ -224,13 +205,14 @@ class TasksViewModel
             row: TaskRow,
             date: LocalDate,
         ) = viewModelScope.launch {
-            val moved = writes.rescheduleTask(row, date.toString())
-            message.value = Notice(moved.result.describeMove(date.toString()), moved.undo)
+            said.value =
+                writes.undoable({ it.describeMove(date.toString()) }) { writes.rescheduleTask(row, date.toString()) }
         }
 
-        fun undo(undo: Rescheduling.Undo) =
+        /** Takes back the newest edit, the one the snackbar named. */
+        fun undo() =
             viewModelScope.launch {
-                message.value = Notice(writes.rescheduleTask(undo.task, undo.date).result.describe())
+                said.value = writes.undoSaid(repository.activeVaultId.first())
             }
 
         fun addTask(
@@ -241,12 +223,17 @@ class TasksViewModel
             scheduled: String?,
         ) = viewModelScope.launch {
             val vaultId = repository.activeVaultId.first()
-            message.value = Notice(writes.addTask(vaultId, path, section, text, created, scheduled).describe())
+            said.value =
+                writes.undoable({ it.describe() }) { writes.addTask(vaultId, path, section, text, created, scheduled) }
         }
 
-        fun switchTo(vaultId: Long) {
-            viewModelScope.launch { repository.setActiveVault(vaultId) }
-        }
+        /** Sets the focus, or clears it with null (`redesign.md`, section 6). */
+        fun setFocus(focus: Focus?) =
+            viewModelScope.launch {
+                placesRepository.setFocus(repository.activeVaultId.first(), focus)
+                // A file outside the new focus is no filter any more.
+                savedState[KEY_FILE] = null
+            }
 
         /**
          * Which file's tasks to show, or null for all of them.
@@ -264,31 +251,17 @@ class TasksViewModel
         val state: StateFlow<TasksUiState> =
             combine(
                 repository.openTasks(),
-                repository.vaults(),
-                repository.activeVaultId,
-                repository.openTaskCounts(),
+                places,
                 selected,
-            ) { rows, vaults, activeId, counts, chosen ->
-                // The day is read here rather than held, so leaving the app
-                // open overnight does not leave yesterday's "Today" on
-                // screen for the whole of the next day.
-                val today = LocalDate.now()
-                // Built from the unfiltered rows: a filter assembled from what
-                // it already filtered would leave one file to choose from.
-                val sources = taskSources(rows.groupingBy { it.notePath }.eachCount())
+            ) { rows, places, chosen ->
+                // Built from the rows of the focus: the filter lists only the focused area's notes.
+                val inFocus = rows.filter { places.areas.shows(places.focus, it.notePath) }
+                val sources = taskSources(inFocus.groupingBy { it.notePath }.eachCount())
                 // A file whose last task is ticked off stops being a filter
                 // anyone can act on, and leaving it selected is an empty
                 // screen with nothing saying why.
                 val chosenPath = chosen?.takeIf { path -> sources.any { it.path == path } }
-                val visible = chosenPath?.let { path -> rows.filter { it.notePath == path } } ?: rows
-                val grouped = visible.groupBy { TaskBuckets.of(it.actionableOn, today) }
                 TasksUiState(
-                    groups =
-                        TaskBucket.entries
-                            .mapNotNull { bucket ->
-                                grouped[bucket]?.takeIf { it.isNotEmpty() }?.let { TaskGroup(bucket, it) }
-                            },
-                    total = visible.size,
                     loading = false,
                     sources = sources,
                     sectionsByPath =
@@ -298,37 +271,27 @@ class TasksViewModel
                                 theirs.map { it.section }.filter { it.isNotBlank() }.distinct()
                             },
                     selectedPath = chosenPath,
-                    vaultLabel = vaults.firstOrNull { it.id == activeId }?.label.orEmpty(),
-                    elsewhere =
-                        vaults
-                            .filter { it.id != activeId }
-                            .mapNotNull { vault ->
-                                counts[vault.id]?.takeIf { it > 0 }?.let { VaultTasks(vault.id, vault.label, it) }
-                            },
+                    places = places,
                 )
             }.let { base ->
-                // Nested rather than more arguments: `combine` is typed up to
-                // five and the vararg form loses every type in the lambda.
                 combine(
                     base,
                     writes.writable,
                     repository.activeVaultId,
-                    message,
+                    said,
                     writes.queued,
                 ) { ui, writable, activeId, said, queued ->
-                    ui.copy(
-                        canWrite = activeId in writable,
-                        message = said?.text,
-                        undo = said?.undo,
-                        waiting = queued,
-                    )
+                    ui.copy(canWrite = activeId in writable, said = said, waiting = queued)
                 }
             }.let { base ->
                 combine(base, work, view, editing) { ui, vault, chosen, open ->
-                    val lists = vault?.let { workLists(it, LocalDate.now(), ui.selectedPath) } ?: WorkLists()
-                    val shown = ui.groups.flatMap { it.rows } + (lists.ready + lists.waiting).flatMap { it.rows }
+                    val today = LocalDate.now()
+                    val keep = { path: String -> ui.places.areas.shows(ui.places.focus, path) }
+                    val lists = vault?.let { workLists(it, today, ui.selectedPath, keep) } ?: WorkLists()
+                    val all = vault?.let { workLists(it, today, null) } ?: WorkLists()
+                    val shown = (lists.ready + lists.waiting).flatMap { it.rows }
                     ui.copy(
-                        view = TaskView.entries.firstOrNull { it.name == chosen } ?: TaskView.TODAY,
+                        view = chosen,
                         ready = lists.ready,
                         waitingOn = lists.waiting,
                         workLoading = vault == null,
@@ -336,8 +299,8 @@ class TasksViewModel
                         marks = shown.mapNotNull { row -> vault?.marks(row.id)?.let { row.id to it } }.toMap(),
                         form = open?.let { vault?.form(it.first) },
                         formBlocking = open?.second == true,
-                        nextStart = vault?.items?.nextStart(LocalDate.now()),
-                        nextDated = vault?.items?.let { nextDated(it, LocalDate.now()) },
+                        nextStart = vault?.items?.nextStart(today),
+                        emptyUnfocused = (if (chosen == TaskView.WAITING) all.waiting else all.ready).isEmpty(),
                     )
                 }
             }
@@ -353,26 +316,11 @@ class TasksViewModel
         private companion object {
             const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
             const val KEY_FILE = "tasks_file"
-            const val KEY_VIEW = "tasks_view"
 
             /** `TasksRoute.view`, as the navigation hands it over. */
             const val KEY_ROUTE_VIEW = "view"
         }
     }
-
-/** The open task with the earliest day after [today] (its `📅`, else its `⏳`), and that day. */
-internal fun nextDated(
-    items: WorkItems,
-    today: LocalDate,
-): Pair<String, LocalDate>? =
-    items.tasks.indices
-        .filter(items::isOpen)
-        .mapNotNull { i ->
-            WorkItems.dayOf(items.tasks[i])?.takeIf { it.isAfter(today) }?.let {
-                items.tasks[i].text to
-                    it
-            }
-        }.minByOrNull { it.second }
 
 /** The Ready and the Waiting lists as the tasks screen shows them. */
 internal data class WorkLists(
@@ -382,7 +330,8 @@ internal data class WorkLists(
 
 /**
  * The Ready and the Waiting lists of [vault] on [today], of the file at
- * [path] alone when the screen is filtered to one (null for all). A group's
+ * [path] alone when the screen is filtered to one (null for all), and of
+ * the notes [keep] keeps, the focus's (`redesign.md`, section 6.2). A group's
  * key is unique in its list: whom a group waits for is keyed apart from
  * "Someone", the tasks that name no one, even when a name reads as nothing
  * (`[[#Vendors]]`).
@@ -391,10 +340,12 @@ internal fun workLists(
     vault: VaultWork,
     today: LocalDate,
     path: String?,
+    /** Whether the note at a path is in the focus; every note with no focus. */
+    keep: (String) -> Boolean = { true },
 ): WorkLists {
-    fun inFile(row: TaskRow) = path == null || row.notePath == path
+    fun inFile(row: TaskRow) = (path == null || row.notePath == path) && keep(row.notePath)
     val ready =
-        vault.items.ready(today).filter { path == null || it.path == path }.map { group ->
+        vault.items.ready(today).filter { (path == null || it.path == path) && keep(it.path) }.map { group ->
             val rows = group.tasks.mapNotNull { vault.row(it)?.toTaskRow() }
             WorkListGroup(
                 key = "${group.path}#${group.heading}",

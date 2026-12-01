@@ -9,28 +9,35 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.ObsidianConfigStore
-import me.parham1995.notes.data.Rescheduling
+import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.TaskAt
 import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
+import me.parham1995.notes.data.VaultPlaces
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.WorkRepository
+import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.feature.tasks.TaskSource
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.describeMove
 import me.parham1995.notes.feature.tasks.taskSources
 import me.parham1995.notes.feature.work.TaskWorkController
+import me.parham1995.notes.markdown.EditUndo
+import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskState
 import me.parham1995.notes.markdown.TaskStatuses
-import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.Said
+import me.parham1995.notes.ui.undoSaid
+import me.parham1995.notes.ui.undoable
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -47,8 +54,10 @@ data class BoardUiState(
     /** Whether this vault's credential can push, and an author is set. */
     val canWrite: Boolean = false,
     val loading: Boolean = true,
-    val message: UiText? = null,
-    val undo: Rescheduling.Undo? = null,
+    /** What the last write has to say, with Undo where it can be taken back. */
+    val said: Said? = null,
+    /** The vault's areas and the focus, which narrows the board (`redesign.md`, section 6.2). */
+    val places: VaultPlaces = VaultPlaces(),
     /** The vault's task statuses, from its Tasks plugin settings. */
     val statuses: TaskStatuses = TaskStatuses.DEFAULT,
     /** What each card shows beyond its text, by its task's id. */
@@ -91,6 +100,7 @@ class BoardViewModel
         private val savedState: SavedStateHandle,
         config: ObsidianConfigStore,
         workRepository: WorkRepository,
+        private val placesRepository: PlacesRepository,
     ) : ViewModel() {
         private val work: StateFlow<VaultWork> =
             workRepository
@@ -100,7 +110,7 @@ class BoardViewModel
         /** What a card's form and menu write. */
         val taskWork =
             TaskWorkController(viewModelScope, writes, workRepository, { work.value }) {
-                message.value = Notice(it.describe())
+                message.value = it
             }
 
         private val editing = MutableStateFlow<Pair<TaskAt, Boolean>?>(null)
@@ -122,20 +132,28 @@ class BoardViewModel
             status: Char,
             who: String,
         ) = viewModelScope.launch {
-            message.value = Notice(writes.setTaskStatus(row.toTaskRow(), status, waiting = who).describe())
+            message.value =
+                writes.undoable({ it.describe() }) { writes.setTaskStatus(row.toTaskRow(), status, waiting = who) }
         }
+
+        private val places: StateFlow<VaultPlaces> =
+            placesRepository
+                .places(repository.activeVaultId)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, VaultPlaces())
+
+        /** Sets the focus, or clears it with null. */
+        fun setFocus(focus: Focus?) =
+            viewModelScope.launch {
+                placesRepository.setFocus(repository.activeVaultId.first(), focus)
+                savedState[KEY_FILE] = null
+            }
 
         private val statuses: StateFlow<TaskStatuses> =
             config
                 .taskStatuses(repository.activeVaultId)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, TaskStatuses.DEFAULT)
 
-        private data class Notice(
-            val text: UiText,
-            val undo: Rescheduling.Undo? = null,
-        )
-
-        private val message = MutableStateFlow<Notice?>(null)
+        private val message = MutableStateFlow<Said?>(null)
 
         fun dismissMessage() {
             message.value = null
@@ -171,15 +189,19 @@ class BoardViewModel
                     is TaskBoard.Drop.Status -> {
                         val status =
                             TaskBoard.statusFor(row.facts(statuses.value), drop, statuses.value) ?: return@launch
-                        Notice(writes.setTaskStatus(task, status, reason).describe())
+                        writes.undoable({ it.describe() }) { writes.setTaskStatus(task, status, reason) }
                     }
                     is TaskBoard.Drop.Day -> {
                         val date = drop.date
+                        val what = EditUndo.What.Move(date)
                         if (date == null) {
-                            Notice(writes.rescheduleTask(task, null, undated = true).result.describe())
+                            writes.undoable(
+                                { it.describe() },
+                            ) { writes.rescheduleTask(task, null, undated = true, what = what) }
                         } else {
-                            val moved = writes.rescheduleTask(task, date)
-                            Notice(moved.result.describeMove(date), moved.undo)
+                            writes.undoable(
+                                { it.describeMove(date) },
+                            ) { writes.rescheduleTask(task, date, what = what) }
                         }
                     }
                 }
@@ -189,9 +211,18 @@ class BoardViewModel
         fun toggle(row: QueryTaskRow) =
             viewModelScope.launch {
                 val task = row.toTaskRow()
-                val result =
-                    if (row.facts(statuses.value).isOpen) writes.completeTask(task) else writes.setTaskStatus(task, ' ')
-                message.value = Notice(result.describe())
+                message.value =
+                    writes.undoable({ it.describe() }) {
+                        if (row
+                                .facts(
+                                    statuses.value,
+                                ).isOpen
+                        ) {
+                            writes.completeTask(task)
+                        } else {
+                            writes.setTaskStatus(task, ' ')
+                        }
+                    }
             }
 
         /** [row] set to [status] from the card's menu, with the reason a cancel asked for. */
@@ -200,7 +231,7 @@ class BoardViewModel
             status: Char,
             reason: String?,
         ) = viewModelScope.launch {
-            message.value = Notice(writes.setTaskStatus(row.toTaskRow(), status, reason).describe())
+            message.value = writes.undoable({ it.describe() }) { writes.setTaskStatus(row.toTaskRow(), status, reason) }
         }
 
         /** [row]'s reason written, changed, or cleared when blank. */
@@ -208,22 +239,29 @@ class BoardViewModel
             row: QueryTaskRow,
             reason: String,
         ) = viewModelScope.launch {
-            message.value = Notice(writes.setTaskReason(row.toTaskRow(), reason).describe())
+            val result = writes.setTaskReason(row.toTaskRow(), reason)
+            message.value = Said(result.describe(), failure = result is WriteResult.Refused)
         }
 
-        fun undo(undo: Rescheduling.Undo) =
+        /** Takes back the newest edit, the one the snackbar named. */
+        fun undo() =
             viewModelScope.launch {
-                message.value = Notice(writes.rescheduleTask(undo.task, undo.date).result.describe())
+                message.value = writes.undoSaid(repository.activeVaultId.first())
             }
 
         val state: StateFlow<BoardUiState> =
             combine(
-                repository.activeVaultId.flatMapLatest { repository.queryableTasks(it) },
+                combine(
+                    repository.activeVaultId.flatMapLatest { repository.queryableTasks(it) },
+                    places,
+                ) { rows, places ->
+                    rows.filter { places.areas.shows(places.focus, it.notePath) } to places
+                },
                 grouping,
                 allClosed,
                 selected,
                 statuses,
-            ) { rows, by, all, chosen, known ->
+            ) { (rows, places), by, all, chosen, known ->
                 // Read here, not held: a board left open overnight moves on.
                 val today = LocalDate.now()
                 val grouped = TaskBoard.Grouping.entries.firstOrNull { it.name == by } ?: TaskBoard.Grouping.STATUS
@@ -251,10 +289,11 @@ class BoardViewModel
                     open = visible.count { it.facts(known).isOpen },
                     loading = false,
                     statuses = known,
+                    places = places,
                 )
             }.let { base ->
                 combine(base, writes.writable, repository.activeVaultId, message) { ui, writable, activeId, said ->
-                    ui.copy(canWrite = activeId in writable, message = said?.text, undo = said?.undo)
+                    ui.copy(canWrite = activeId in writable, said = said)
                 }
             }.let { base ->
                 combine(base, work, editing) { ui, vault, open ->

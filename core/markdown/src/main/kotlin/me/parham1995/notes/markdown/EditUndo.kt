@@ -5,7 +5,9 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** An undo refused: the lines the edit wrote are not exactly where it wrote them. */
-class TextMoved : Exception("the lines the edit wrote are not there any more")
+class TextMoved(
+    message: String = "the lines the edit wrote are not there any more",
+) : Exception(message)
 
 /**
  * What an edit made outside an editor wrote, kept so it can be taken back

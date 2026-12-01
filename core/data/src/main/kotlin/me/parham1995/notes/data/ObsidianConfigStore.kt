@@ -5,13 +5,17 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import me.parham1995.notes.data.database.NoteDao
 import me.parham1995.notes.data.database.SyncStateDao
+import me.parham1995.notes.markdown.Area
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.TodayLayout
 import me.parham1995.notes.markdown.WorkSettings
+import me.parham1995.notes.obsidian.AreaConfig
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Bookmark
 import me.parham1995.notes.obsidian.Bookmarks
@@ -20,11 +24,26 @@ import me.parham1995.notes.obsidian.DaftarPlaces
 import me.parham1995.notes.obsidian.DailyNotes
 import me.parham1995.notes.obsidian.FolderRules
 import me.parham1995.notes.obsidian.SettingsFromVault
+import me.parham1995.notes.obsidian.SidebarConfig
 import me.parham1995.notes.obsidian.Templates
+import me.parham1995.notes.obsidian.TodayConfig
 import me.parham1995.notes.obsidian.WorkConfig
 import me.parham1995.notes.sync.VaultFilter
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * What a vault's `.daftar.toml` says of the redesign's places: its [areas]
+ * in their order, its `[sidebar]` and its Today layout. [hasFile] is
+ * whether the vault has the file at all, which Settings' header says.
+ */
+data class VaultLayout(
+    val vaultId: Long = 0,
+    val areas: List<Area> = emptyList(),
+    val sidebar: SidebarConfig = SidebarConfig(),
+    val today: TodayLayout = TodayLayout.SHORT,
+    val hasFile: Boolean = false,
+)
 
 /**
  * One vault's bookmarks, with the notes they name already looked up.
@@ -169,6 +188,36 @@ class ObsidianConfigStore
          */
         suspend fun work(vaultId: Long): WorkSettings =
             WorkConfig.of(SettingsFromVault.resolved(files.readText(vaultId, VaultFilter.DAFTAR)))
+
+        /**
+         * The redesign's tables of whichever vault [vault] names, kept
+         * current across syncs: its areas, its `[sidebar]` and its Today
+         * layout (`redesign.md`, sections 2.1, 2.6 and 2.7). [changed]
+         * says the file may have changed outside a sync: a setting written
+         * from the phone ([SettingsStore.settings] does, as it reads it again).
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun layout(
+            vault: Flow<Long>,
+            changed: Flow<Any?> = flowOf(Unit),
+        ): Flow<VaultLayout> =
+            combine(vault, synced, changed) { id, _, _ -> id }
+                .mapLatest { layout(it) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.IO)
+
+        /** [layout] of [vaultId] as it is now. */
+        suspend fun layout(vaultId: Long): VaultLayout {
+            val text = files.readText(vaultId, VaultFilter.DAFTAR)
+            val resolved = SettingsFromVault.resolved(text)
+            return VaultLayout(
+                vaultId = vaultId,
+                areas = runCatching { AreaConfig.read(text) }.getOrDefault(emptyList()),
+                sidebar = SidebarConfig.of(resolved),
+                today = TodayConfig.layout(resolved),
+                hasFile = text != null,
+            )
+        }
 
         /**
          * The Tasks plugin's statuses for [vaultId]: the four defaults when it

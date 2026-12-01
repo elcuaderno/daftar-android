@@ -38,12 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.parham1995.notes.R
-import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.calendar.TodayCalendar
-import me.parham1995.notes.data.database.TaskRow
-import me.parham1995.notes.markdown.StatusType
-import me.parham1995.notes.markdown.TaskState
-import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.TodayLists
 import me.parham1995.notes.obsidian.CalendarWeeks
 import me.parham1995.notes.obsidian.WeekMeeting
 import me.parham1995.notes.ui.icon.LucideGlyph
@@ -55,35 +51,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** What the day holds in numbers, from the task groups the list below already has. */
+/** What the day holds in numbers: Today's lists counted (`redesign.md`, section 7.4). */
 internal data class TodayCounts(
     val overdue: Int = 0,
     val due: Int = 0,
     val inProgress: Int = 0,
-    /** Tomorrow and the rest of the week. */
-    val coming: Int = 0,
 ) {
     companion object {
-        /**
-         * The counts of [groups], whose statuses mean what [statuses] say: a
-         * status on hold is started but not under way (`work-items.md` in
-         * notes-linux's `docs/specs/`, section 2.1), so it is not in progress.
-         */
-        fun of(
-            groups: List<TaskGroup>,
-            statuses: TaskStatuses = TaskStatuses.DEFAULT,
-        ): TodayCounts {
-            fun count(bucket: TaskBucket) = groups.firstOrNull { it.bucket == bucket }?.rows?.size ?: 0
-
-            fun underWay(row: TaskRow) =
-                row.state == TaskState.IN_PROGRESS.name && statuses.of(row.symbol).type != StatusType.ON_HOLD
-            return TodayCounts(
-                overdue = count(TaskBucket.OVERDUE),
-                due = count(TaskBucket.TODAY),
-                inProgress = groups.sumOf { group -> group.rows.count(::underWay) },
-                coming = count(TaskBucket.TOMORROW) + count(TaskBucket.THIS_WEEK),
-            )
-        }
+        fun of(lists: TodayLists): TodayCounts = TodayCounts(lists.overdue, lists.due, lists.inProgress)
     }
 }
 
@@ -161,13 +136,6 @@ internal fun TodayCard(
                     pluralStringResource(R.plurals.today_in_progress, counts.inProgress, counts.inProgress),
                     "circle-dot",
                     Accents.purple,
-                )
-            }
-            if (counts.coming > 0) {
-                Chip(
-                    pluralStringResource(R.plurals.today_coming, counts.coming, counts.coming),
-                    "calendar-clock",
-                    Accents.aqua,
                 )
             }
         }

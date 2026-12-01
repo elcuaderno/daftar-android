@@ -185,6 +185,15 @@ class VaultIndexer
                     ?.trim()
                     ?.ifEmpty { null }
 
+            /** A front-matter value by its key in any case, whole: a step may hold a comma. */
+            fun whole(key: String): String? =
+                note.frontMatter.entries
+                    .firstOrNull { it.key.trim().equals(key, ignoreCase = true) }
+                    ?.value
+                    ?.trim()
+                    ?.trim('"', '\'')
+                    ?.ifEmpty { null }
+
             val epic: Boolean get() = Epics.isEpic(property("type"))
         }
 
@@ -248,6 +257,15 @@ class VaultIndexer
                                 epicStatus = indexed.property("status").takeIf { indexed.epic },
                                 epicTarget = indexed.property("target").takeIf { indexed.epic },
                                 epicId = indexed.property("id").takeIf { indexed.epic },
+                                jobStage =
+                                    indexed
+                                        .property(
+                                            "job_stage",
+                                        )?.trim('"', '\'')
+                                        ?.lowercase()
+                                        ?.ifEmpty { null },
+                                jobNext = indexed.whole("job_next"),
+                                jobNextStep = indexed.whole("job_next_step"),
                             ),
                         headings =
                             indexed.note.headings.mapIndexed { ordinal, heading ->
@@ -420,8 +438,10 @@ class VaultIndexer
              *    `[waiting:: …]` and `[epic:: …]` (which its text is now
              *    without), its parent and its headings' epics, and whether a
              *    note is an epic.
+             * 18: a note's job search properties (`job_stage`, `job_next`,
+             *    `job_next_step`), for Today's job part and the areas.
              */
-            const val VERSION = 17
+            const val VERSION = 18
 
             /**
              * Large enough that commits are rare, small enough that a failure

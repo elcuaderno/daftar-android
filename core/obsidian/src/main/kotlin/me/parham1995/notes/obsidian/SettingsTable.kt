@@ -269,7 +269,7 @@ object SettingsTable {
             ),
             // App › Capture
             SettingRow(SettingsPage.CAPTURE, "Capture", "capture.target", "Capture to", listOf("quick capture", "jot")),
-            SettingRow(SettingsPage.CAPTURE, "Scratchpad", "scratchpad.note", "Scratchpad", listOf("inbox")),
+            SettingRow(SettingsPage.CAPTURE, "Capture", "scratchpad.note", "Scratchpad", listOf("inbox")),
             // App › Privacy
             SettingRow(
                 SettingsPage.PRIVACY,

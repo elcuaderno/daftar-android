@@ -70,15 +70,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.data.calendar.TodayCalendar
+import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.create.CreateActions
 import me.parham1995.notes.feature.create.CreationViewModel
 import me.parham1995.notes.feature.drawer.FileDrawerSheet
 import me.parham1995.notes.feature.drawer.FileDrawerViewModel
+import me.parham1995.notes.feature.today.TodayUiState
+import me.parham1995.notes.feature.today.TodayViewModel
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.markdown.Inbox
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Home
 import me.parham1995.notes.obsidian.PartOfDay
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.summaryOf
@@ -92,6 +99,10 @@ import java.time.temporal.ChronoUnit
 class HomeActions(
     val onOpenSettings: () -> Unit,
     val onOpenUpcoming: () -> Unit,
+    val onOpenToday: () -> Unit,
+    val onOpenInbox: () -> Unit,
+    /** A place of the drawer by its id (`redesign.md`, section 4.3). */
+    val onOpenPlace: (String) -> Unit,
     val onOpenFolder: (String) -> Unit,
     val onOpenEpics: () -> Unit,
     val onToday: () -> Unit,
@@ -130,6 +141,11 @@ fun HomeScreen(
             creation.dismissMessage()
         }
     }
+    // The Today card's ticks, with Undo (`redesign.md`, section 7.8).
+    val todayModel: TodayViewModel = hiltViewModel()
+    val today by todayModel.state.collectAsStateWithLifecycle()
+    val calendar by todayModel.calendar.collectAsStateWithLifecycle()
+    SaidEffect(today.said, snackbar, onUndo = todayModel::undo, onShown = todayModel::dismiss)
 
     fun closeThen(action: () -> Unit) {
         scope.launch { drawer.close() }
@@ -151,6 +167,8 @@ fun HomeScreen(
                 onOpenHeading = { id, heading -> closeThen { onOpenNote(id, heading) } },
                 onSearch = { query -> closeThen { onSearch(query) } },
                 onOpenEpics = { closeThen(actions.onOpenEpics) },
+                onOpenPlace = { id -> closeThen { actions.onOpenPlace(id) } },
+                onOpenSettings = { closeThen(actions.onOpenSettings) },
             )
         },
     ) {
@@ -164,6 +182,15 @@ fun HomeScreen(
                 onOpenDrawer = { scope.launch { drawer.open() } },
                 onOpenSettings = actions.onOpenSettings,
                 onOpenUpcoming = actions.onOpenUpcoming,
+                cards =
+                    HomeTodayCards(
+                        today = today,
+                        calendar = calendar,
+                        onOpenToday = actions.onOpenToday,
+                        onOpenInbox = actions.onOpenInbox,
+                        onComplete = todayModel::complete,
+                        onFocus = todayModel::setFocus,
+                    ),
             )
             CreateActions(
                 state = creating,
@@ -203,6 +230,8 @@ internal fun HomePage(
     /** Settings' gear at the end of the bar; null draws none. */
     onOpenSettings: (() -> Unit)? = null,
     onOpenUpcoming: () -> Unit = {},
+    /** The Inbox and Today cards above Upcoming; null draws neither. */
+    cards: HomeTodayCards? = null,
 ) {
     val settings = state.settings
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(HOME_TAG)) {
@@ -271,6 +300,27 @@ internal fun HomePage(
                     } else {
                         lists.forEach { NoteCard(it, Modifier.fillMaxWidth()) }
                     }
+                    cards?.let { home ->
+                        val inbox =
+                            home.today.places.inbox
+                                ?.let(Inbox::items)
+                        if (!inbox.isNullOrEmpty()) {
+                            InboxCard(
+                                HomeInbox(inbox.size, inbox.take(INBOX_SHOWN)),
+                                home.onOpenInbox,
+                            )
+                        }
+                        if (!home.today.loading) {
+                            TodayHomeCard(
+                                state = home.today,
+                                calendar = home.calendar,
+                                now = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                                onOpen = home.onOpenToday,
+                                onComplete = home.onComplete,
+                                onFocus = home.onFocus,
+                            )
+                        }
+                    }
                     state.upcoming?.let { UpcomingCard(it, onOpenUpcoming) }
                     state.quote?.let { QuoteCard(it) }
                 }
@@ -304,6 +354,19 @@ internal fun HomePage(
         }
     }
 }
+
+/** What Home's Inbox and Today cards show, and where they go. */
+class HomeTodayCards(
+    val today: TodayUiState,
+    val calendar: TodayCalendar,
+    val onOpenToday: () -> Unit,
+    val onOpenInbox: () -> Unit,
+    val onComplete: (TaskRow) -> Unit,
+    val onFocus: (Focus?) -> Unit,
+)
+
+/** How many of the inbox's items its card shows. */
+private const val INBOX_SHOWN = 3
 
 /** What the next seven days hold, one line; a tap opens Upcoming. */
 @Composable
@@ -582,7 +645,7 @@ private val PartOfDay.word: Int
 private val WIDE = 600.dp
 
 /** The cards let the picture through, a little. */
-private const val CARD_ALPHA = 0.82f
+internal const val CARD_ALPHA = 0.82f
 
 internal const val HOME_TAG = "home"
 internal const val PICTURE_TAG = "home-picture"
