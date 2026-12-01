@@ -132,7 +132,7 @@ internal fun ReferenceRow(
             text = path,
             style = MaterialTheme.typography.labelSmall,
             fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     HorizontalDivider()

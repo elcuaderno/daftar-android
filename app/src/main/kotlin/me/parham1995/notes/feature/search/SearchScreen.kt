@@ -131,8 +131,8 @@ fun SearchScreen(
             // Jumping straight to a note by name is what most searches want,
             // so it sits above the full-text results rather than below them.
             if (state.quick.isNotEmpty()) {
-                item { Label(stringResource(R.string.label_notes)) }
-                items(state.quick, key = { "q-${it.note.id}" }) { row ->
+                item(key = "notes", contentType = "label") { Label(stringResource(R.string.label_notes)) }
+                items(state.quick, key = { "q-${it.note.id}" }, contentType = { "note" }) { row ->
                     ResultRow(
                         icon = row.icon,
                         onClick = { onOpenNote(row.note.id) },
@@ -148,7 +148,7 @@ fun SearchScreen(
                             row.note.path,
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -158,8 +158,8 @@ fun SearchScreen(
             }
 
             if (state.hits.isNotEmpty()) {
-                item { Label(stringResource(R.string.search_full_text)) }
-                items(state.hits, key = { "h-${it.hit.noteId}" }) { row ->
+                item(key = "hits", contentType = "label") { Label(stringResource(R.string.search_full_text)) }
+                items(state.hits, key = { "h-${it.hit.noteId}" }, contentType = { "hit" }) { row ->
                     ResultRow(
                         icon = row.icon,
                         onClick = { onOpenNote(row.hit.noteId) },
@@ -175,7 +175,7 @@ fun SearchScreen(
                                 row.hit.path,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

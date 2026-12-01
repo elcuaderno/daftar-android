@@ -143,7 +143,7 @@ internal fun LogCard(viewModel: SyncViewModel) {
                     text = time.format(Date(entry.at)),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = entry.message,

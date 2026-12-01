@@ -344,7 +344,7 @@ fun TaskWorkSheet(
                         Text(
                             blocker.id,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     IconButton(onClick = { handler.removeBlocker(form, blocker.id) }) {
