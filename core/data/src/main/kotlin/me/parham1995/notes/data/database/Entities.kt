@@ -234,6 +234,17 @@ data class NoteEntity(
      * by the indexer from the note's front matter, with the note.
      */
     val deprecated: Boolean = false,
+    /**
+     * An epic of the work items: its front matter says `type: epic`
+     * (`work-items.md` in notes-linux's `docs/specs/`). [epicStatus],
+     * [epicTarget] and [epicId] are its `status`, `target` and `id` as
+     * written; what they mean is the vault's settings' to say. Written by
+     * the indexer with the note.
+     */
+    val epic: Boolean = false,
+    val epicStatus: String? = null,
+    val epicTarget: String? = null,
+    val epicId: String? = null,
 )
 
 /**
@@ -373,6 +384,84 @@ data class TaskEntity(
     val status: String = " ",
     /** Its `[reason:: …]`, which [text] is without; null for none. */
     val reason: String? = null,
+    /** Its `🛫` start date, which the Ready list waits for. */
+    val start: String? = null,
+    /** Its `🆔`, when what follows that is an ID. */
+    val taskId: String? = null,
+    /** The IDs of its `⛔`, joined by commas; empty for none. */
+    val dependsOn: String = "",
+    /** Its `[waiting:: …]`, which [text] is without; null for none. */
+    val waiting: String? = null,
+    /** Its `[epic:: …]` as written, which [text] is without; null for none. */
+    val epic: String? = null,
+    /** The line of the task it is a sub-task of; null for none. */
+    val parentLine: Int? = null,
+    /**
+     * The link targets of the headings above it that are one wikilink and
+     * nothing else, nearest first, one to a line: where its epic may come
+     * from. Empty for none.
+     */
+    val headingLinks: String = "",
+)
+
+/**
+ * A task as the work items read it ([me.parham1995.notes.markdown.WorkItems]):
+ * a [TaskRow] and the fields that tie it to others.
+ */
+data class WorkTaskRow(
+    val id: Long,
+    val noteId: Long,
+    val text: String,
+    val state: String,
+    val section: String,
+    val blockIndex: Int,
+    val line: Int,
+    val actionableOn: String?,
+    val recurring: String?,
+    val notePath: String,
+    val noteTitle: String,
+    val vaultId: Long,
+    val status: String,
+    val reason: String?,
+    val start: String?,
+    val scheduled: String?,
+    val due: String?,
+    val priority: String?,
+    val taskId: String?,
+    val dependsOn: String,
+    val waiting: String?,
+    val epic: String?,
+    val parentLine: Int?,
+    val headingLinks: String,
+) {
+    /** The row the write path takes, to change this task. */
+    fun toTaskRow(): TaskRow =
+        TaskRow(
+            id = id,
+            noteId = noteId,
+            text = text,
+            state = state,
+            section = section,
+            blockIndex = blockIndex,
+            line = line,
+            actionableOn = actionableOn,
+            recurring = recurring,
+            notePath = notePath,
+            noteTitle = noteTitle,
+            vaultId = vaultId,
+            status = status,
+            reason = reason,
+        )
+}
+
+/** An epic note as the work items read it: its path, name, properties and aliases are put together after. */
+data class EpicNoteRow(
+    val id: Long,
+    val path: String,
+    val title: String,
+    val epicStatus: String?,
+    val epicTarget: String?,
+    val epicId: String?,
 )
 
 /** A task with the note it lives in, which is what a list actually shows. */

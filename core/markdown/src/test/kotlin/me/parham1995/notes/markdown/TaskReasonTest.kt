@@ -53,10 +53,10 @@ class TaskReasonTest {
 
     @Test
     fun `the key is any case, with space around the colons, and only the first field counts`() {
-        assertThat(TaskReason.split("Call [Reason ::x] the [reason:: y] bank"))
-            .isEqualTo(TaskReason.Split("Call the [reason:: y] bank", "x", 5..16))
-        assertThat(TaskReason.split("Call [reason:: ] the bank").reason).isNull()
-        assertThat(TaskReason.split("Call [reason:: never closes").reason).isNull()
+        assertThat(InlineFields.split("Call [Reason ::x] the [reason:: y] bank"))
+            .isEqualTo(InlineFields.Split("Call the [reason:: y] bank", mapOf("reason" to "x"), listOf(5..16)))
+        assertThat(InlineFields.split("Call [reason:: ] the bank").reason).isNull()
+        assertThat(InlineFields.split("Call [reason:: never closes").reason).isNull()
     }
 
     @Test

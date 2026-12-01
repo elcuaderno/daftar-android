@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.parham1995.notes.markdown.StatusType
+import me.parham1995.notes.markdown.TaskCategory
 import me.parham1995.notes.markdown.TaskStatus
 import me.parham1995.notes.markdown.TaskStatuses
 import java.io.File
@@ -100,6 +101,7 @@ class DaftarPlaces(
                     name = section["name"]?.trim()?.ifEmpty { null } ?: known?.name ?: "[$symbol]",
                     next = section["next"]?.singleOrNull() ?: known?.next ?: ' ',
                     type = type,
+                    writtenCategory = section["category"]?.let(TaskCategory::parse),
                 )
             if (known != null) core += status else custom += status
         }

@@ -43,6 +43,17 @@ class TaskExpression private constructor(
                 "status.name" -> { t -> t.status.name }
                 "status.symbol" -> { t -> t.status.symbol.toString() }
                 "reason" -> { t -> t.reason }
+                "status.category" -> { t ->
+                    t.status.category
+                        ?.id
+                        .orEmpty()
+                }
+                "id" -> { t -> t.id }
+                "dependsOn" -> { t -> t.dependsOn }
+                "isBlocked" -> { t -> t.blocked }
+                "isBlocking" -> { t -> t.blocking }
+                "waiting" -> { t -> t.waiting }
+                "epic" -> { t -> t.epic }
                 "description" -> { t -> t.text }
                 "heading" -> { t -> t.section.ifBlank { null } }
                 "hasHeading" -> { t -> t.section.isNotBlank() }

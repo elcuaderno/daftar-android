@@ -21,7 +21,7 @@ import androidx.sqlite.execSQL
         TagEntity::class,
         AliasEntity::class,
     ],
-    version = 20,
+    version = 21,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -592,6 +592,31 @@ abstract class NotesDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * 20 -> 21: the work items (`work-items.md` in notes-linux's
+         * `docs/specs/`). A task's start date, ID, what it waits on, whom it
+         * waits for, its epic field, its parent and the epics its headings
+         * link; whether a note is an epic, and its status, target and id.
+         * Empty until the indexer has read the notes again, which the move of
+         * [me.parham1995.notes.data.VaultIndexer.VERSION] asks for.
+         */
+        val MIGRATION_20_21 =
+            object : Migration(20, 21) {
+                override fun migrate(connection: SQLiteConnection) {
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `start` TEXT")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `taskId` TEXT")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `dependsOn` TEXT NOT NULL DEFAULT ''")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `waiting` TEXT")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `epic` TEXT")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `parentLine` INTEGER")
+                    connection.execSQL("ALTER TABLE `tasks` ADD COLUMN `headingLinks` TEXT NOT NULL DEFAULT ''")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `epic` INTEGER NOT NULL DEFAULT 0")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `epicStatus` TEXT")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `epicTarget` TEXT")
+                    connection.execSQL("ALTER TABLE `notes` ADD COLUMN `epicId` TEXT")
+                }
+            }
+
         /** The tables derived from a note, exactly as the entities declare them. */
         private fun createNotes(connection: SQLiteConnection) {
             connection.execSQL(
@@ -686,6 +711,7 @@ abstract class NotesDatabase : RoomDatabase() {
                 MIGRATION_17_18,
                 MIGRATION_18_19,
                 MIGRATION_19_20,
+                MIGRATION_20_21,
             )
     }
 }

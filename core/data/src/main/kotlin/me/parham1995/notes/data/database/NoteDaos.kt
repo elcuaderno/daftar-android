@@ -39,6 +39,16 @@ interface NoteDao {
     @Query("SELECT id, path FROM notes WHERE vaultId = :vaultId")
     suspend fun allIds(vaultId: Long): List<NoteRef>
 
+    /** The epics of one vault (`type: epic`), shown ones only, as the Epics board lists them. */
+    @Query(
+        """
+        SELECT id, path, title, epicStatus, epicTarget, epicId FROM notes
+        WHERE vaultId = :vaultId AND epic = 1 AND hidden = 0
+        ORDER BY path
+        """,
+    )
+    fun epics(vaultId: Long): Flow<List<EpicNoteRow>>
+
     /** The deprecated concepts of one vault, for whatever dims them in a list. */
     @Query("SELECT id FROM notes WHERE vaultId = :vaultId AND deprecated = 1")
     suspend fun deprecatedIds(vaultId: Long): List<Long>

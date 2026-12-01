@@ -192,10 +192,14 @@ data class MdListItem(
      */
     val status: Char = ' ',
     /**
-     * A task's `[reason:: …]` ([TaskReason]), taken out of its text and drawn
-     * after it; null when it gives none.
+     * A task's `[reason:: …]` ([InlineFields]), taken out of its text and
+     * drawn after it; null when it gives none.
      */
     val reason: String? = null,
+    /** A task's `[waiting:: …]`: who owes the next step, drawn after it; null for none. */
+    val waiting: String? = null,
+    /** A task's `[epic:: …]`, as written; null for none. */
+    val epic: String? = null,
 )
 
 /** Text direction, detected per block from its first strong character. */

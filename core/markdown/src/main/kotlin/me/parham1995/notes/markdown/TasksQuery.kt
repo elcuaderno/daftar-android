@@ -26,6 +26,18 @@ data class QueryTask(
     val status: TaskStatus = TaskStatuses.DEFAULT.of(state.symbol),
     /** Its `[reason:: …]`, which [text] is without. */
     val reason: String? = null,
+    /** Its `🆔`, when that is an ID. */
+    val id: String? = null,
+    /** The IDs of its `⛔`. */
+    val dependsOn: List<String> = emptyList(),
+    /** Open, and waiting on an open task ([WorkItems.isBlocked]). */
+    val blocked: Boolean = false,
+    /** Open, and an open task waits on it ([WorkItems.isBlocking]). */
+    val blocking: Boolean = false,
+    /** Its `[waiting:: …]`: who owes the next step. */
+    val waiting: String? = null,
+    /** The name of the epic note it belongs to ([WorkItems.epic]). */
+    val epic: String? = null,
 )
 
 /**
@@ -165,6 +177,7 @@ class TasksQuery private constructor(
          * read by [TaskExpression].
          */
         private fun group(spec: String): ((QueryTask) -> String)? {
+            WORK_GROUPS[spec.trim().lowercase(Locale.ROOT)]?.let { return it }
             val source =
                 if (spec.lowercase(Locale.ROOT).startsWith("function ")) {
                     spec.substring("function ".length)
@@ -191,6 +204,18 @@ class TasksQuery private constructor(
                 "status" to "task.status.name",
                 "status.name" to "task.status.name",
                 "status.type" to "task.status.type",
+                "status.category" to "task.status.category",
+            )
+
+        /**
+         * The named groups that are not one expression: the epic's name and
+         * whom a task waits for, each with the name of the group of those
+         * that have none.
+         */
+        private val WORK_GROUPS: Map<String, (QueryTask) -> String> =
+            mapOf(
+                "epic" to { task -> task.epic ?: "No epic" },
+                "waiting" to { task -> task.waiting?.let(WorkItems::waitingName) ?: "Someone" },
             )
 
         /** Fills in `{{query.file.*}}`, or null when one cannot be filled. */
@@ -245,10 +270,23 @@ class TasksQuery private constructor(
                 "no reason" -> Filter { t, _ -> t.reason == null }
                 "is recurring" -> Filter { t, _ -> t.recurring != null }
                 "is not recurring" -> Filter { t, _ -> t.recurring == null }
+                "is blocked" -> Filter { t, _ -> t.blocked }
+                "is not blocked" -> Filter { t, _ -> !t.blocked }
+                "is blocking" -> Filter { t, _ -> t.blocking }
+                "is not blocking" -> Filter { t, _ -> !t.blocking }
+                "has id" -> Filter { t, _ -> t.id != null }
+                "no id" -> Filter { t, _ -> t.id == null }
+                "has waiting" -> Filter { t, _ -> t.waiting != null }
+                "no waiting" -> Filter { t, _ -> t.waiting == null }
+                "has epic" -> Filter { t, _ -> t.epic != null }
+                "no epic" -> Filter { t, _ -> t.epic == null }
                 else ->
                     STATUS_TYPE.groups()?.let(::statusType)
+                        ?: STATUS_CATEGORY.groups()?.let(::statusCategory)
                         ?: STATUS_NAME.groups()?.let(::statusName)
                         ?: REASON.groups()?.let(::reason)
+                        ?: ID.groups()?.let(::id)
+                        ?: FIELD.groups()?.let(::field)
                         ?: HAS_DATE.groups()?.let(::hasDate)
                         ?: DATE.groups()?.let(::date)
                         ?: TEXT.groups()?.let(::textFilter)
@@ -262,6 +300,33 @@ class TasksQuery private constructor(
             val wanted = StatusType.parse(groups[2]) ?: return null
             val negate = groups[1].isNotBlank()
             return Filter { t, _ -> (t.status.type == wanted) != negate }
+        }
+
+        /** `status.category is started`, `status.category is not backlog`. */
+        private fun statusCategory(groups: List<String>): Filter? {
+            val wanted = TaskCategory.parse(groups[2]) ?: return null
+            val negate = groups[1].isNotBlank()
+            return Filter { t, _ -> (t.status.category == wanted) != negate }
+        }
+
+        /** `id is a1`, exactly; `id includes hu-`, a part of it. A task with no ID is neither. */
+        private fun id(groups: List<String>): Filter {
+            val exact = groups[1].equals("is", ignoreCase = true)
+            val value = groups[2]
+            return Filter { t, _ ->
+                val id = t.id ?: return@Filter false
+                if (exact) id.equals(value, ignoreCase = true) else id.contains(value, ignoreCase = true)
+            }
+        }
+
+        /** `waiting includes …`, `epic does not include …`: a part of whom it waits for, or of its epic's name. */
+        private fun field(groups: List<String>): Filter {
+            val of: (
+                QueryTask,
+            ) -> String? = if (groups[1].equals("waiting", ignoreCase = true)) QueryTask::waiting else QueryTask::epic
+            val negate = groups[2].lowercase(Locale.ROOT).startsWith("does not")
+            val value = groups[3]
+            return Filter { t, _ -> of(t).orEmpty().contains(value, ignoreCase = true) != negate }
         }
 
         /** `status.name is In Review`, `status.name includes review`, and their negations. */
@@ -382,7 +447,14 @@ class TasksQuery private constructor(
         private val LIMIT = Regex("""^limit (?:to )?(\d+)(?: tasks?)?$""")
         private val IGNORE_CASE = setOf(RegexOption.IGNORE_CASE)
         private val STATUS_TYPE =
-            Regex("""status\.type is( not)? (todo|in[_ ]progress|done|cancelled|non[_ ]task)""", IGNORE_CASE)
+            Regex(
+                """status\.type is( not)? (todo|in[_ ]progress|on[_ ]hold|done|cancelled|non[_ ]task)""",
+                IGNORE_CASE,
+            )
+        private val STATUS_CATEGORY =
+            Regex("""status\.category is( not)? (backlog|unstarted|started|completed|canceled)""", IGNORE_CASE)
+        private val ID = Regex("""id (is|includes)\s+(.+)""", IGNORE_CASE)
+        private val FIELD = Regex("""(waiting|epic) (includes|does not include)\s+(.+)""", IGNORE_CASE)
         private val STATUS_NAME =
             Regex("""status\.name (is not|is|includes|does not include)\s+(.+)""", IGNORE_CASE)
         private val REASON = Regex("""reason (includes|does not include)\s+(.+)""", IGNORE_CASE)

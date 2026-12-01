@@ -63,6 +63,7 @@ object TaskSymbols {
             StatusType.TODO -> TaskSymbol("square", TaskTint.LIST_MARKER, "unchecked")
             StatusType.DONE -> TaskSymbol("square-check-big", TaskTint.DONE, "checked")
             StatusType.IN_PROGRESS -> TaskSymbol("square-dot", TaskTint.ACCENT, "in progress")
+            StatusType.ON_HOLD -> TaskSymbol("square-pause", TaskTint.ACCENT, "on hold")
             StatusType.CANCELLED -> TaskSymbol("square-x", TaskTint.DONE, "cancelled")
             StatusType.NON_TASK -> TaskSymbol("square-dashed", TaskTint.LIST_MARKER, "not a task")
         }
@@ -103,8 +104,8 @@ object EditorTasks {
 
     /**
      * A due date is late when its day is before [today] and the task is
-     * open: to do, or under way. A task due today is not late, and no other
-     * date is ever late.
+     * open: to do, under way, or on hold. A task due today is not late, and
+     * no other date is ever late.
      */
     fun isLate(
         chip: EditorChip,
@@ -113,8 +114,7 @@ object EditorTasks {
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
     ): Boolean {
         if (chip.kind != EditorChipKind.DUE || chip.day == null || !chip.day.isBefore(today)) return false
-        val type = statuses.of(status).type
-        return type == StatusType.TODO || type == StatusType.IN_PROGRESS
+        return statuses.of(status).isOpen
     }
 
     /** Whether a caret or a selection from [start] to [end] of the line touches [range], both ends counted. */

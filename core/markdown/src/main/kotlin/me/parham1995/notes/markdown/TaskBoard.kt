@@ -19,7 +19,7 @@ object TaskBoard {
 
     /** What a column writes on a task moved to it. */
     sealed interface Drop {
-        /** The status character: ` `, `/`, `x` or `-`. */
+        /** The status character: ` `, `/`, the vault's first on-hold one, `x` or `-`. */
         data class Status(
             val status: Char,
         ) : Drop
@@ -50,7 +50,7 @@ object TaskBoard {
     }
 
     data class Column<T>(
-        /** `todo`, `doing`, `done`, `cancelled`; `overdue` … `none`; or a note's path. */
+        /** `todo`, `doing`, `waiting`, `done`, `cancelled`; `overdue` … `none`; or a note's path. */
         val id: String,
         /** In English for the fixed columns -- the app names them -- and the note's title for a file. */
         val title: String,
@@ -65,13 +65,17 @@ object TaskBoard {
     /**
      * The board of [tasks]. Done and cancelled tasks are shown when they
      * closed -- by their `✅` and `❌` dates -- within [closedWithin] days of
-     * [today], or all of them when it is null.
+     * [today], or all of them when it is null. By status, a Waiting column
+     * stands between In Progress and Done when [statuses] has an on-hold
+     * status; a drop on it sets the first of them (`work-items.md` in
+     * notes-linux's `docs/specs/`, section 2.1).
      */
     fun <T> columns(
         tasks: List<T>,
         by: Grouping,
         today: LocalDate,
         closedWithin: Int? = CLOSED_WITHIN,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
         facts: (T) -> Facts,
     ): List<Column<T>> {
         val known = tasks.map { it to facts(it) }
@@ -110,9 +114,17 @@ object TaskBoard {
                         byType[StatusType.IN_PROGRESS].orEmpty().sortedOpen(),
                         Drop.Status('/'),
                     ),
+                    statuses.onHold?.let { onHold ->
+                        Column(
+                            "waiting",
+                            "Waiting",
+                            byType[StatusType.ON_HOLD].orEmpty().sortedOpen(),
+                            Drop.Status(onHold.symbol),
+                        )
+                    },
                     Column("done", "Done", closed(StatusType.DONE) { it.done }, Drop.Status('x')),
                     Column("cancelled", "Cancelled", closed(StatusType.CANCELLED) { it.cancelled }, Drop.Status('-')),
-                )
+                ).filterNotNull()
             }
 
             Grouping.DAY -> {
@@ -184,7 +196,9 @@ object TaskBoard {
     fun drops(
         by: Grouping,
         today: LocalDate,
-    ): List<Column<Nothing>> = columns(emptyList<Nothing>(), by, today) { error("no tasks") }.filter { it.drop != null }
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): List<Column<Nothing>> =
+        columns(emptyList<Nothing>(), by, today, statuses = statuses) { error("no tasks") }.filter { it.drop != null }
 
     private fun String.toDateOrNull(): LocalDate? = runCatching { LocalDate.parse(trim()) }.getOrNull()
 

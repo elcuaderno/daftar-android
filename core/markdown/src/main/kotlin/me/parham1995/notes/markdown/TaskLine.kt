@@ -41,11 +41,23 @@ object TaskLine {
             ?.get(2)
             ?.single()
 
-    /** The task's reason ([TaskReason]), or null when it gives none. */
-    fun reasonOf(raw: String): String? {
+    /** The task's reason ([InlineFields]), or null when it gives none. */
+    fun reasonOf(raw: String): String? = fieldsOf(raw)?.reason
+
+    /** The task's inline fields ([InlineFields]), or null when [raw] is not a task. */
+    fun fieldsOf(raw: String): InlineFields.Split? {
         val parts = parts(raw) ?: return null
-        return TaskReason.split(TaskMetadata.split(parts.rest).text).reason
+        return InlineFields.split(TaskMetadata.split(parts.rest).text)
     }
+
+    /** The task's `🆔`, or null when it has none or what follows `🆔` is no ID ([TaskIds.isId]). */
+    fun idOf(raw: String): String? = idField(raw)?.takeIf(TaskIds::isId)
+
+    /** What follows the task's `🆔`, an ID or not; null when it has no `🆔`. */
+    fun idField(raw: String): String? = parts(raw)?.value(ID)
+
+    /** The IDs of the task's `⛔`, in order: commas between them, spaces ignored, empty entries skipped. */
+    fun dependsOnOf(raw: String): List<String> = TaskIds.list(parts(raw)?.value(BLOCKED))
 
     /** Whether completing it would drop a repeat rule the app cannot re-create. */
     fun isRecurring(raw: String): Boolean =
@@ -74,7 +86,7 @@ object TaskLine {
         if (whole.contains(DONE)) return null
         // A block id stays the line's last word: that is what makes it one.
         val (body, id) = splitBlockId(whole)
-        return "$prefix[x] ${reasonSetIn(body, null).trimEnd()} $DONE $today$id"
+        return "$prefix[x] ${fieldsSetIn(body, LEAVE_STATUS).trimEnd()} $DONE $today$id"
     }
 
     /**
@@ -106,22 +118,29 @@ object TaskLine {
         if (!statuses.isOpen(state.single())) return null
         // The block id names the line that was there, which is the one being
         // finished; the next occurrence is a new line and gets none, since
-        // two lines cannot answer to one id. Neither keeps a reason: the next
-        // one has not been given any, and the finished one changed status.
+        // two lines cannot answer to one id. Neither keeps a reason or whom
+        // it waited for: the next one has not been given any, and the
+        // finished one changed status. Its epic stays on both.
         val (written, id) = splitBlockId(whole)
-        val body = reasonSetIn(written, null)
+        val body = fieldsSetIn(written, LEAVE_STATUS)
 
         val split = TaskMetadata.split(body)
         val rule = split.meta.firstOrNull { it.emoji == RECUR }?.value ?: return null
         val now = today.toDateOrNull() ?: return null
-        val done = prefix + "[x] " + body.trimEnd() + " " + DONE + " " + today + id
+        val alone = prefix + "[x] " + body.trimEnd() + " " + DONE + " " + today + id
+        // The task's `🆔` and `⛔` go on with the work still to do, so links
+        // point at it and the ID stays the vault's only one of it
+        // (`work-items.md`, section 3.2); a task finished with no next
+        // occurrence keeps them.
+        val finished = listOf(BLOCKED, ID).fold(body) { text, emoji -> withoutField(text, emoji) ?: text }
+        val done = prefix + "[x] " + finished.trimEnd() + " " + DONE + " " + today + id
 
-        val recurrence = TaskRecurrence.parse(rule) ?: return listOf(done)
+        val recurrence = TaskRecurrence.parse(rule) ?: return listOf(alone)
         val dates = split.meta.mapNotNull { meta -> meta.date()?.let { meta.emoji to it } }.toMap()
-        val leading = MOVED.firstNotNullOfOrNull { dates[it] } ?: return listOf(done)
+        val leading = MOVED.firstNotNullOfOrNull { dates[it] } ?: return listOf(alone)
 
         val from = if (recurrence.whenDone) now else leading
-        val nextDate = TaskRecurrence.next(from, recurrence, now) ?: return listOf(done)
+        val nextDate = TaskRecurrence.next(from, recurrence, now) ?: return listOf(alone)
         val shift = ChronoUnit.DAYS.between(leading, nextDate)
 
         val moved =
@@ -168,10 +187,11 @@ object TaskLine {
      * dated [today] when it becomes so, and taken off when it does not stay
      * so; `❌` likewise for cancelled. A block id stays last.
      *
-     * A reason belongs to the status it was given with, so any change of
-     * status takes the old one off, and puts [reason] on when one is given.
-     * Asked for the status the task already has, only a given [reason]
-     * changes anything.
+     * A reason and whom the task waits for belong to the status they were
+     * given with, so any change of status takes the old ones off, and puts
+     * [reason] and [waiting] on when they are given; its epic stays. Asked
+     * for the status the task already has, only a given [reason] or
+     * [waiting] changes anything.
      */
     fun withStatus(
         raw: String,
@@ -179,14 +199,17 @@ object TaskLine {
         today: String,
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
         reason: String? = null,
+        waiting: String? = null,
     ): List<String>? {
         val match = LINE.find(raw) ?: return null
         val current = match.groupValues[2].single()
+        val given = mapOf(InlineFields.REASON to reason, InlineFields.WAITING to waiting)
         // `[X]` is done as `[x]` is; written by hand, it is not rewritten.
         if (current == status ||
             (status == 'x' && current == 'X')
         ) {
-            return reason?.let { withReason(raw, it) }?.let(::listOf)
+            val changes = given.filterValues { it != null }
+            return changes.takeIf { it.isNotEmpty() }?.let { withFields(raw, it) }?.let(::listOf)
         }
         val was = statuses.of(current).type
         val becomes = statuses.of(status).type
@@ -199,11 +222,11 @@ object TaskLine {
             // The finished line is the last; the tick wrote `[x]` where the
             // status was, so the same place takes [status].
             val done = ticked.last().replaceRange(at, at + 1, status.toString())
-            return ticked.dropLast(1) + (reason?.let { withReason(done, it) } ?: done)
+            return ticked.dropLast(1) + (withFields(done, given) ?: done)
         }
         val parts = parts(raw) ?: return null
         val head = parts.head.replaceRange(at, at + 1, status.toString())
-        var rest = reasonSetIn(parts.rest, reason)
+        var rest = fieldsSetIn(parts.rest, given)
         for ((emoji, type) in listOf(DONE to StatusType.DONE, CANCELLED to StatusType.CANCELLED)) {
             if (was == type && becomes == type) continue
             rest = withoutField(rest, emoji) ?: rest
@@ -214,38 +237,113 @@ object TaskLine {
 
     /**
      * The line with its reason set to [reason] -- written as
-     * [TaskReason.field] says, one space after the text and before the
+     * [InlineFields.written] says, one space after the text and before the
      * emoji -- or taken off when [reason] is blank; null when that is what it
      * already says, or it is not a task. The status and every date stay.
      */
     fun withReason(
         raw: String,
         reason: String?,
+    ): String? = withFields(raw, mapOf(InlineFields.REASON to reason))
+
+    /**
+     * The line with the inline fields in [changes] set, each by its key
+     * (`reason`, `waiting`, `epic`; a null or blank value takes it off), and
+     * the others kept, all written after the text in their order; null when
+     * that is what it already says, or it is not a task. The status and
+     * every date stay.
+     */
+    fun withFields(
+        raw: String,
+        changes: Map<String, String?>,
     ): String? {
         val parts = parts(raw) ?: return null
-        val line = parts.head + reasonSetIn(parts.rest, reason) + parts.tail
+        val line = parts.head + fieldsSetIn(parts.rest, changes) + parts.tail
         return line.takeIf { it != raw }
     }
 
     /**
-     * [rest] -- a task's text and metadata, no block id -- with its reason
-     * replaced by [reason], or taken off when that is null or blank.
+     * [rest] -- a task's text and metadata, no block id -- with its inline
+     * fields set by [changes] ([InlineFields.written]).
      */
-    private fun reasonSetIn(
+    private fun fieldsSetIn(
         rest: String,
-        reason: String?,
+        changes: Map<String, String?>,
     ): String {
         val text = TaskMetadata.split(rest).text
         val signifiers = rest.substring(text.length)
-        val split = TaskReason.split(text)
-        val field = TaskReason.field(reason)
+        val written = InlineFields.written(text, changes)
         // A line with no field and none to add is left exactly as written.
-        if (split.range == null && field == null) return rest
-        val without =
-            split.range?.let { TaskReason.fold(text.substring(0, it.first), text.substring(it.last + 1)) }
-                ?: text.trimEnd()
-        val body = if (field == null) without else listOf(without, field).filter { it.isNotEmpty() }.joinToString(" ")
-        return body + signifiers
+        if (written == text) return rest
+        return written.trimEnd() + signifiers
+    }
+
+    /**
+     * The line with the `🆔` [id] among its signifiers, after the rule and
+     * the `⛔` and before the dates; null when it has a `🆔` already -- an
+     * ID, or something that is none and is never written over -- or is not
+     * a task (`work-items.md`, section 3.2).
+     */
+    fun withId(
+        raw: String,
+        id: String,
+    ): String? {
+        require(TaskIds.isId(id)) { "not an ID: $id" }
+        val parts = parts(raw) ?: return null
+        if (parts.has(ID)) return null
+        return parts.head + parts.inserted("$ID $id", parts.firstDate()) + parts.tail
+    }
+
+    /**
+     * The line with [id] added to its `⛔` list, or a `⛔` of it put before
+     * the `🆔` (else the dates) when it has none; null when the list holds
+     * it already, or it is not a task (`work-items.md`, section 3.3).
+     */
+    fun withDependency(
+        raw: String,
+        id: String,
+    ): String? {
+        require(TaskIds.isId(id)) { "not an ID: $id" }
+        val parts = parts(raw) ?: return null
+        val written = parts.find(BLOCKED)
+        if (written == null) {
+            val before = parts.start(ID) ?: parts.firstDate()
+            return parts.head + parts.inserted("$BLOCKED $id", before) + parts.tail
+        }
+        val (_, range) = written
+        val value = parts.rest.substring(range.first, range.last + 1)
+        if (id in TaskIds.list(value)) return null
+        val listed = if (value.isBlank()) id else value.trimEnd().trimEnd(',') + "," + id
+        val rest =
+            if (range.isEmpty()) {
+                parts.rest.substring(0, range.first) + " " + listed + parts.rest.substring(range.first)
+            } else {
+                parts.rest.replaceRange(range.first, range.last + 1, listed)
+            }
+        return parts.head + rest + parts.tail
+    }
+
+    /**
+     * The line with [id] taken out of its `⛔` list, and the `⛔` itself when
+     * the list is then empty; null when the list does not hold it, or it is
+     * not a task. The blocker keeps its ID.
+     */
+    fun withoutDependency(
+        raw: String,
+        id: String,
+    ): String? {
+        val parts = parts(raw) ?: return null
+        val (_, range) = parts.find(BLOCKED) ?: return null
+        val listed = TaskIds.list(parts.rest.substring(range.first, range.last + 1))
+        if (id !in listed) return null
+        val left = listed.filter { it != id }
+        val rest =
+            if (left.isEmpty()) {
+                withoutField(parts.rest, BLOCKED) ?: return null
+            } else {
+                parts.rest.replaceRange(range.first, range.last + 1, left.joinToString(","))
+            }
+        return parts.head + rest + parts.tail
     }
 
     /** The task's text and metadata, and its trailing ` ^block-id` or nothing. */
@@ -402,6 +500,37 @@ object TaskLine {
          * line has no such field. The metadata is a suffix, so the search
          * starts where the sentence ends: an emoji in the prose is prose.
          */
+        fun has(emoji: String): Boolean = metadata.meta.any { it.emoji == emoji }
+
+        /** The value of the [emoji] field as written, trimmed; null when there is none. */
+        fun value(emoji: String): String? = find(emoji)?.let { (_, at) -> rest.substring(at.first, at.last + 1) }
+
+        /** Where the [emoji] signifier itself stands in [rest], or null. */
+        fun start(emoji: String): Int? {
+            var cursor = metadata.text.length
+            metadata.meta.forEach { meta ->
+                val at = rest.indexOf(meta.emoji, cursor)
+                if (at < 0) return null
+                if (meta.emoji == emoji) return at
+                cursor = at + meta.emoji.length
+            }
+            return null
+        }
+
+        /** Where the first date of the metadata stands in [rest], or null when it has none. */
+        fun firstDate(): Int? = metadata.meta.firstOrNull { it.emoji in DATES }?.let { start(it.emoji) }
+
+        /** [rest] with [field] put before the signifier at [before], or at its end when that is null. */
+        fun inserted(
+            field: String,
+            before: Int?,
+        ): String =
+            if (before == null) {
+                rest.trimEnd() + " " + field + rest.substring(rest.trimEnd().length)
+            } else {
+                rest.substring(0, before).trimEnd() + " " + field + " " + rest.substring(before)
+            }
+
         fun find(emoji: String): Pair<String, IntRange>? {
             if (metadata.meta.none { it.emoji == emoji }) return null
             var cursor = metadata.text.length
@@ -486,6 +615,8 @@ object TaskLine {
     private const val DONE = "✅"
     private const val CANCELLED = "❌"
     private const val RECUR = "🔁"
+    private const val ID = "🆔"
+    private const val BLOCKED = "⛔"
     private const val SCHEDULED = "⏳"
     private const val DUE = "📅"
 
@@ -497,6 +628,12 @@ object TaskLine {
 
     /** The dates that describe when a task happens, and so travel with it. */
     private val MOVED = listOf("📅", "⏳", "🛫")
+
+    /** Every date a task line carries, which the `🆔` and the `⛔` go before. */
+    private val DATES = setOf("➕", "🛫", "⏳", "📅", "✅", "❌")
+
+    /** What a change of status takes off: the reason and whom it waited for, given with the old status. */
+    private val LEAVE_STATUS = mapOf<String, String?>(InlineFields.REASON to null, InlineFields.WAITING to null)
 }
 
 /**

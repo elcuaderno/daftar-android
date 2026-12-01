@@ -1,0 +1,108 @@
+package me.parham1995.notes.data
+
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import me.parham1995.notes.data.database.NotesDatabase
+import me.parham1995.notes.data.database.VaultEntity
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+import kotlin.random.Random
+
+/**
+ * A vault's work items as the index gives them: the tasks with their epics
+ * and dependencies, the vault's own statuses and `[work]` settings, and a new
+ * ID that no task of the vault has.
+ */
+@RunWith(RobolectricTestRunner::class)
+class WorkRepositoryTest {
+    private lateinit var database: NotesDatabase
+    private lateinit var files: VaultFileStore
+    private lateinit var indexer: VaultIndexer
+    private lateinit var work: WorkRepository
+
+    private val vaultId = 1L
+
+    @Before
+    fun setUp() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+            database = testDatabase()
+            files = VaultFileStore(context)
+            val config =
+                ObsidianConfigStore(files, database.noteDao(), database.syncStateDao(), SyncLog(database.syncLogDao()))
+            indexer =
+                VaultIndexer(
+                    files = files,
+                    notes = database.noteDao(),
+                    links = database.linkDao(),
+                    headings = database.headingDao(),
+                    tasks = database.taskDao(),
+                    index = database.indexDao(),
+                    search = SearchIndex(database),
+                    aliases = database.aliasDao(),
+                    statusRules = config,
+                )
+            work = WorkRepository(database.taskDao(), database.noteDao(), database.aliasDao(), config, files)
+            database.vaultDao().insert(VaultEntity(id = vaultId, owner = "someone", repo = "vault", name = "vault"))
+        }
+
+    @After
+    fun tearDown() =
+        runTest {
+            database.close()
+            files.clear()
+        }
+
+    private suspend fun seed(vararg notes: Pair<String, String>) {
+        notes.forEach { (path, text) -> files.write(vaultId, path, text.toByteArray()) }
+        val markdown = notes.map { it.first }.filter { it.endsWith(".md") }
+        indexer.indexAll(vaultId, markdown.map { PathAndSha(it, "sha-$it") })
+    }
+
+    @Test
+    fun theWorkOfAVaultComesFromItsIndexStatusesAndSettings() =
+        runTest {
+            seed(
+                ".daftar.toml" to
+                    "[tasks.statuses.waiting]\nsymbol = \"w\"\nname = \"Waiting\"\ntype = \"ON_HOLD\"\n\n" +
+                    "[work]\nepic_statuses = [\"idea\", \"doing\", \"shipped\"]\nepic_closed = [\"shipped\"]\n",
+                "Epics/Launch.md" to "---\ntype: epic\nstatus: doing\ntarget: 2026-12-20\naliases: [Go Live]\n---\n",
+                "Tasks/Work.md" to
+                    "---\nprefix: WK\n---\n## [[Launch]]\n\n- [ ] write the post 🆔 wk-a1\n    - [ ] pick a title\n" +
+                    "- [w] get the logo [waiting:: Amir]\n\n## Other\n\n- [ ] publish [epic:: Go Live] ⛔ wk-a1\n",
+            )
+            val vault = work.work(vaultId)
+            val items = vault.items
+
+            fun named(text: String) = items.tasks.indexOfFirst { it.text == text }
+
+            assertThat(items.epics.keys).containsExactly("Epics/Launch.md")
+            val launch = items.epics.getValue("Epics/Launch.md")
+            assertThat(launch.status).isEqualTo("doing")
+            assertThat(launch.target).isEqualTo(LocalDate.of(2026, 12, 20))
+            assertThat(
+                listOf("write the post", "pick a title", "get the logo", "publish").map { items.epic(named(it))?.name },
+            ).containsExactly("Launch", "Launch", "Launch", "Launch")
+            assertThat(items.isBlocked(named("publish"))).isTrue()
+            assertThat(items.progress("Epics/Launch.md").waiting).isEqualTo(1)
+            assertThat(items.board().closed.map { it.status }).containsExactly("shipped")
+            assertThat(items.waiting().single().who).isEqualTo("Amir")
+            assertThat(vault.row(named("publish"))?.notePath).isEqualTo("Tasks/Work.md")
+            assertThat(vault.noteIds.keys).containsExactly("Epics/Launch.md")
+
+            // A new ID takes the note's prefix and is none a task has.
+            val draws = ArrayDeque(listOf(0, 1, 2, 3))
+            val random =
+                object : Random() {
+                    override fun nextBits(bitCount: Int) = 0
+
+                    override fun nextInt(until: Int) = draws.removeFirstOrNull() ?: 4
+                }
+            assertThat(work.newId(vaultId, "Tasks/Work.md", random)).isEqualTo("wk-2345")
+        }
+}

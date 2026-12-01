@@ -490,7 +490,7 @@ class BlockFlattener(
                 }
 
                 val meta = extractTaskMeta(item)
-                val (blocks, reason) = withoutReason(blocksOf(item.children()), state)
+                val (blocks, fields) = withoutFields(blocksOf(item.children()), state)
                 val built =
                     MdListItem(
                         blocks = blocks,
@@ -498,7 +498,9 @@ class BlockFlattener(
                         taskMeta = meta,
                         line = item.sourceSpans.firstOrNull()?.lineIndex ?: -1,
                         status = status,
-                        reason = reason,
+                        reason = fields[InlineFields.REASON],
+                        waiting = fields[InlineFields.WAITING],
+                        epic = fields[InlineFields.EPIC],
                     )
                 // An item's id names the item, and embedding it draws that
                 // item alone, as a list of one.
@@ -513,19 +515,19 @@ class BlockFlattener(
     }
 
     /**
-     * A task's blocks with its reason taken out of the first paragraph, and
-     * the reason. Only a task's: a plain bullet with `[reason:: …]` in it is
-     * prose, and stays as written.
+     * A task's blocks with its inline fields taken out of the first
+     * paragraph, and the fields. Only a task's: a plain bullet with
+     * `[reason:: …]` in it is prose, and stays as written.
      */
-    private fun withoutReason(
+    private fun withoutFields(
         blocks: List<MdBlock>,
         state: TaskState,
-    ): Pair<List<MdBlock>, String?> {
+    ): Pair<List<MdBlock>, Map<String, String>> {
         val first = blocks.firstOrNull() as? MdBlock.Paragraph
-        if (state == TaskState.NONE || first == null) return blocks to null
-        val (inlines, reason) = TaskReason.extract(first.inlines)
-        if (inlines == first.inlines) return blocks to null
-        return (listOf(first.copy(inlines = inlines)) + blocks.drop(1)) to reason
+        if (state == TaskState.NONE || first == null) return blocks to emptyMap()
+        val (inlines, fields) = InlineFields.extract(first.inlines)
+        if (inlines == first.inlines) return blocks to emptyMap()
+        return (listOf(first.copy(inlines = inlines)) + blocks.drop(1)) to fields
     }
 
     private fun findTaskMarker(item: ListItem): TaskListItemMarker? =

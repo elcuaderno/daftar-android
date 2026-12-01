@@ -19,6 +19,7 @@ import me.parham1995.notes.data.database.TagEntity
 import me.parham1995.notes.data.database.TaskDao
 import me.parham1995.notes.data.database.TaskEntity
 import me.parham1995.notes.data.database.byPath
+import me.parham1995.notes.markdown.Epics
 import me.parham1995.notes.markdown.LinkKind
 import me.parham1995.notes.markdown.LinkResolver
 import me.parham1995.notes.markdown.MarkdownLinks
@@ -174,7 +175,18 @@ class VaultIndexer
             val note: ParsedNote,
             /** Whether the note is a deprecated concept of the Open Knowledge Format. */
             val deprecated: Boolean,
-        )
+        ) {
+            /** A front-matter value by its key in any case, the first of a list. */
+            fun property(key: String): String? =
+                note.frontMatter.entries
+                    .firstOrNull { it.key.trim().equals(key, ignoreCase = true) }
+                    ?.value
+                    ?.substringBefore(", ")
+                    ?.trim()
+                    ?.ifEmpty { null }
+
+            val epic: Boolean get() = Epics.isEpic(property("type"))
+        }
 
         private suspend fun parseBatch(
             vaultId: Long,
@@ -232,6 +244,10 @@ class VaultIndexer
                                 changedAt = now,
                                 hidden = rules.hides(indexed.path),
                                 deprecated = indexed.deprecated,
+                                epic = indexed.epic,
+                                epicStatus = indexed.property("status").takeIf { indexed.epic },
+                                epicTarget = indexed.property("target").takeIf { indexed.epic },
+                                epicId = indexed.property("id").takeIf { indexed.epic },
                             ),
                         headings =
                             indexed.note.headings.mapIndexed { ordinal, heading ->
@@ -286,6 +302,13 @@ class VaultIndexer
                                     cancelled = task.cancelled,
                                     status = task.status.toString(),
                                     reason = task.reason,
+                                    start = task.start,
+                                    taskId = task.id,
+                                    dependsOn = task.dependsOn.joinToString(","),
+                                    waiting = task.waiting,
+                                    epic = task.epic,
+                                    parentLine = task.parentLine,
+                                    headingLinks = task.headingLinks.joinToString("\n"),
                                 )
                             },
                         tags =
@@ -393,8 +416,12 @@ class VaultIndexer
              * 16: a Markdown link to a note is a link, resolved as the Open
              *    Knowledge Format says, and a note knows whether it is a
              *    deprecated concept.
+             * 17: the work items: a task's start date, ID, dependencies,
+             *    `[waiting:: …]` and `[epic:: …]` (which its text is now
+             *    without), its parent and its headings' epics, and whether a
+             *    note is an epic.
              */
-            const val VERSION = 16
+            const val VERSION = 17
 
             /**
              * Large enough that commits are rare, small enough that a failure

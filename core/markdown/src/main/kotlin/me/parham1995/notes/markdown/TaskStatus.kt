@@ -9,6 +9,9 @@ import java.util.Locale
 enum class StatusType {
     TODO,
     IN_PROGRESS,
+
+    /** Open and waiting on someone else: not under way, and not to be started either. */
+    ON_HOLD,
     DONE,
     CANCELLED,
 
@@ -28,17 +31,64 @@ enum class StatusType {
         get() =
             when (this) {
                 TODO -> TaskState.UNCHECKED
-                IN_PROGRESS -> TaskState.IN_PROGRESS
+                IN_PROGRESS, ON_HOLD -> TaskState.IN_PROGRESS
                 DONE -> TaskState.CHECKED
                 CANCELLED, NON_TASK -> TaskState.CANCELLED
             }
 
+    /** The category a status of this type has when it names none, or one that does not fit; null for a non-task. */
+    val defaultCategory: TaskCategory?
+        get() =
+            when (this) {
+                TODO -> TaskCategory.UNSTARTED
+                IN_PROGRESS, ON_HOLD -> TaskCategory.STARTED
+                DONE -> TaskCategory.COMPLETED
+                CANCELLED -> TaskCategory.CANCELED
+                NON_TASK -> null
+            }
+
+    /** [written] when it fits this type, else [defaultCategory]: an open type takes backlog, unstarted or started. */
+    fun categoryFor(written: TaskCategory?): TaskCategory? =
+        when {
+            written == null -> defaultCategory
+            this == DONE -> TaskCategory.COMPLETED
+            this == CANCELLED -> TaskCategory.CANCELED
+            this == NON_TASK -> null
+            written in OPEN_CATEGORIES -> written
+            else -> defaultCategory
+        }
+
     companion object {
+        private val OPEN_CATEGORIES = setOf(TaskCategory.BACKLOG, TaskCategory.UNSTARTED, TaskCategory.STARTED)
+
         /** `TODO`, `in_progress`, `in progress`; null for anything else. */
         fun parse(name: String): StatusType? {
             val wanted = name.trim().uppercase(Locale.ROOT).replace(' ', '_')
             return entries.firstOrNull { it.name == wanted }
         }
+    }
+}
+
+/**
+ * How far along a status is, whatever its type says of open and closed: the
+ * five of Linear and Plane. Views and counts that need "how far along" read
+ * this, never the symbol (`work-items.md` in notes-linux's `docs/specs/`,
+ * section 2.2).
+ */
+enum class TaskCategory {
+    BACKLOG,
+    UNSTARTED,
+    STARTED,
+    COMPLETED,
+    CANCELED,
+    ;
+
+    /** As a query and the settings write it: `started`. */
+    val id: String get() = name.lowercase(Locale.ROOT)
+
+    companion object {
+        /** `backlog`, `Started`; null for anything else. */
+        fun parse(name: String): TaskCategory? = entries.firstOrNull { it.id == name.trim().lowercase(Locale.ROOT) }
     }
 }
 
@@ -62,8 +112,13 @@ data class TaskStatus(
     /** What a click on the checkbox moves it to, in the plugin. */
     val next: Char,
     val type: StatusType,
+    /** The category the settings give it, as written; [category] is what it means. */
+    val writtenCategory: TaskCategory? = null,
 ) {
     val isOpen: Boolean get() = !type.isClosed
+
+    /** How far along it is: [writtenCategory] when it fits [type], else the type's own. */
+    val category: TaskCategory? get() = type.categoryFor(writtenCategory)
 
     /** One of the four every vault has, which the app draws without naming. */
     val isDefault: Boolean get() = TaskStatuses.DEFAULT_STATUSES.any { it.symbol == symbol && it.type == type }
@@ -92,6 +147,9 @@ class TaskStatuses private constructor(
             ?: if (symbol == 'X') UPPER_X else TaskStatus(symbol, "[$symbol]", 'x', StatusType.TODO)
 
     fun isOpen(symbol: Char): Boolean = of(symbol).isOpen
+
+    /** The first on-hold status, which a drop on the board's Waiting column sets; null when the vault has none. */
+    val onHold: TaskStatus? get() = all.firstOrNull { it.type == StatusType.ON_HOLD }
 
     override fun equals(other: Any?): Boolean = other is TaskStatuses && other.all == all
 

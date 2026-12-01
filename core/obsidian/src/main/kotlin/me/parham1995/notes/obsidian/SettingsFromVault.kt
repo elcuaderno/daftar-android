@@ -1,6 +1,7 @@
 package me.parham1995.notes.obsidian
 
 import me.parham1995.notes.markdown.StatusType
+import me.parham1995.notes.markdown.TaskCategory
 import java.io.File
 
 /** Where a setting's value came from. */
@@ -130,6 +131,8 @@ object SettingsFromVault {
     private const val MINUTES_IN_WEEK = 10_080L
     private const val MINUTES_IN_DAY = 1_440L
     private const val MAX_SCHEDULED = 365L
+    private const val MAX_ARCHIVE_DAYS = 36_500L
+    private const val MAX_REASON = 10_000L
     private val STATUS_ID = Regex("[A-Za-z0-9_-]+")
 
     /** What a vault may say for one key. */
@@ -158,6 +161,9 @@ object SettingsFromVault {
     private val path = Rule.Allowed { value, root -> value is TomlValue.Text && inVault(value.value, root) }
 
     private fun whole(range: LongRange) = allowed { it is TomlValue.Whole && it.value in range }
+
+    /** A list of texts of one line each. */
+    private val texts = allowed { it is TomlValue.Texts && it.value.all(::oneLine) }
 
     private fun oneOf(choices: Set<String>) = allowed { it is TomlValue.Text && it.value in choices }
 
@@ -226,6 +232,13 @@ object SettingsFromVault {
             "notifications.digest_filter" to allowed { it is TomlValue.Texts },
             "jobs.waiting" to allowed { it is TomlValue.Texts },
             "jobs.closed" to allowed { it is TomlValue.Texts },
+            // Work items (`work-items.md`).
+            "work.archive_folder" to path,
+            "work.tasks_folder" to path,
+            "work.archive_after_days" to whole(0..MAX_ARCHIVE_DAYS),
+            "work.epic_statuses" to texts,
+            "work.epic_closed" to texts,
+            "work.reason_max" to whole(1..MAX_REASON),
         )
 
     /** `[tasks.statuses.<id>]`: one of the vault's own task statuses. */
@@ -235,6 +248,7 @@ object SettingsFromVault {
             "name" to text,
             "next" to allowed { it is TomlValue.Text && it.value.length == 1 },
             "type" to allowed { it is TomlValue.Text && StatusType.parse(it.value) != null },
+            "category" to allowed { it is TomlValue.Text && TaskCategory.parse(it.value) != null },
         )
 
     /** `[folders."<folder>"]`: what a folder's notes do. */

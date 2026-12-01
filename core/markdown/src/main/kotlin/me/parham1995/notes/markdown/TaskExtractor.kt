@@ -33,6 +33,22 @@ data class ParsedTask(
     val status: Char = ' ',
     /** Its `[reason:: …]`, which [text] is without; null for none. */
     val reason: String? = null,
+    /** Its `[waiting:: …]`, which [text] is without; null for none. */
+    val waiting: String? = null,
+    /** Its `[epic:: …]` as written, which [text] is without; null for none. */
+    val epic: String? = null,
+    /** Its `🆔`, when what follows it is an ID ([TaskIds.isId]). */
+    val id: String? = null,
+    /** The IDs of its `⛔`. */
+    val dependsOn: List<String> = emptyList(),
+    /** The line of the task it is a sub-task of: the task item its own item is nested in; null for none. */
+    val parentLine: Int? = null,
+    /**
+     * The link targets of the headings above it whose text is one wikilink
+     * and nothing else, nearest first, up through the heading chain: where
+     * its epic may come from ([WorkItems]).
+     */
+    val headingLinks: List<String> = emptyList(),
 ) {
     /** Still worth showing in a list of things to do. */
     val isOpen: Boolean get() = state == TaskState.UNCHECKED || state == TaskState.IN_PROGRESS
@@ -60,9 +76,39 @@ object TaskExtractor {
     fun extract(note: ParsedNote): List<ParsedTask> {
         val out = mutableListOf<ParsedTask>()
         note.blocks.forEachIndexed { index, block ->
-            collect(block, section = sectionAt(note, index), blockIndex = index, into = out)
+            val before = out.size
+            collect(block, section = sectionAt(note, index), blockIndex = index, parent = null, into = out)
+            if (out.size > before) {
+                val links = headingLinks(note, index)
+                if (links.isNotEmpty()) {
+                    for (at in before until out.size) out[at] = out[at].copy(headingLinks = links)
+                }
+            }
         }
         return out.mapIndexed { ordinal, task -> task.copy(ordinal = ordinal) }
+    }
+
+    /**
+     * The link targets of the headings that hold the block at [blockIndex],
+     * nearest first, each heading of a lower level than the one before it,
+     * of those whose text is one wikilink and nothing else.
+     */
+    private fun headingLinks(
+        note: ParsedNote,
+        blockIndex: Int,
+    ): List<String> {
+        var level = Int.MAX_VALUE
+        val out = mutableListOf<String>()
+        note.headings.asReversed().forEach { heading ->
+            if (heading.blockIndex > blockIndex || heading.level >= level) return@forEach
+            level = heading.level
+            val inlines =
+                (note.blocks.getOrNull(heading.blockIndex) as? MdBlock.Heading)
+                    ?.inlines
+                    ?.filterNot { it is MdInline.Text && it.text.isBlank() }
+            (inlines?.singleOrNull() as? MdInline.WikiLink)?.let { out += it.target.trim() }
+        }
+        return out
     }
 
     /** The last heading at or above this block. */
@@ -79,22 +125,26 @@ object TaskExtractor {
         block: MdBlock,
         section: String,
         blockIndex: Int,
+        parent: Int?,
         into: MutableList<ParsedTask>,
     ) {
         when (block) {
             is MdBlock.ListBlock ->
                 block.items.forEach { item ->
-                    if (item.task != TaskState.NONE) {
-                        into += item.toTask(section, blockIndex)
+                    val task = item.task != TaskState.NONE
+                    if (task) {
+                        into += item.toTask(section, blockIndex, parent)
                     }
                     // A sub-task is a task in its own right -- this vault's own
                     // rule says so -- so nested lists are walked rather than
-                    // flattened away.
-                    item.blocks.forEach { collect(it, section, blockIndex, into) }
+                    // flattened away. Its parent is the task its item is
+                    // nested in; a plain item between them ends the tree.
+                    val under = if (task) item.line.takeIf { it >= 0 } else null
+                    item.blocks.forEach { collect(it, section, blockIndex, under, into) }
                 }
 
-            is MdBlock.Callout -> block.children.forEach { collect(it, section, blockIndex, into) }
-            is MdBlock.Quote -> block.children.forEach { collect(it, section, blockIndex, into) }
+            is MdBlock.Callout -> block.children.forEach { collect(it, section, blockIndex, parent, into) }
+            is MdBlock.Quote -> block.children.forEach { collect(it, section, blockIndex, parent, into) }
             else -> Unit
         }
     }
@@ -102,6 +152,7 @@ object TaskExtractor {
     private fun MdListItem.toTask(
         section: String,
         blockIndex: Int,
+        parent: Int?,
     ): ParsedTask {
         val dates = taskMeta.associate { (TaskMetadata.meaningOf(it.emoji) ?: it.emoji) to it.value }
         return ParsedTask(
@@ -120,6 +171,11 @@ object TaskExtractor {
             priority = taskMeta.firstOrNull { TaskMetadata.meaningOf(it.emoji) == "priority" }?.emoji,
             status = status,
             reason = reason,
+            waiting = waiting,
+            epic = epic,
+            id = taskMeta.firstOrNull { it.emoji == "🆔" }?.value?.takeIf(TaskIds::isId),
+            dependsOn = TaskIds.list(taskMeta.firstOrNull { it.emoji == "⛔" }?.value),
+            parentLine = parent,
         )
     }
 

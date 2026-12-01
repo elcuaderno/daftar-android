@@ -12,17 +12,19 @@ import me.parham1995.notes.data.database.PendingEditEntity
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.VaultDao
 import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.markdown.IdTaken
+import me.parham1995.notes.markdown.InlineFields
 import me.parham1995.notes.markdown.NoteChanged
 import me.parham1995.notes.markdown.NoteExists
 import me.parham1995.notes.markdown.Okf
 import me.parham1995.notes.markdown.OkfFailure
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertyFailure
+import me.parham1995.notes.markdown.SelfBlock
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskFields
 import me.parham1995.notes.markdown.TaskLine
 import me.parham1995.notes.markdown.TaskNotFound
-import me.parham1995.notes.markdown.TaskReason
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.markdown.VaultEdits
 import me.parham1995.notes.obsidian.DaftarToml
@@ -67,8 +69,8 @@ enum class EditKind {
      * is the task as the index read it, and the text is its recorded line,
      * the day it was asked on, and the status character last -- which can be
      * a space, so it is the one field not split on. A reason given with the
-     * status follows the character after a `:`; with none, the old one comes
-     * off all the same.
+     * status follows the character after a `:`, and whom it waits for after
+     * a [PART]; with neither, the old ones come off all the same.
      */
     SET_STATUS,
 
@@ -127,10 +129,53 @@ enum class EditKind {
      * is the key, and the text the value as the file writes it.
      */
     SET_SETTING,
+
+    /**
+     * Set a task's inline fields (`waiting`, `epic`, `reason`) by their keys.
+     * The anchor is the task as the index read it, and the text its recorded
+     * line, then each key and its value, a [PART] before each pair and a
+     * [PAIR] between key and value; an empty value takes the field off.
+     */
+    SET_FIELDS,
+
+    /**
+     * Give a task an ID. The anchor is the task as the index read it, and the
+     * text its recorded line and the ID.
+     */
+    ADD_ID,
+
+    /**
+     * Make a task wait on another's ID, or no longer. The anchor is the task
+     * as the index read it, and the text its recorded line and the ID, and
+     * [UNDATED] after them to take it away.
+     */
+    SET_DEPENDENCY,
+
+    /**
+     * Both halves of a dependency between two tasks of one note, in one pass.
+     * The anchor is the waiting task as the index read it, and the text its
+     * recorded line, the blocker's recorded line, the blocker's ID to give
+     * when it has none, and the blocker as the index read it, a [PART]
+     * between each.
+     */
+    BLOCK,
+
+    /**
+     * Move an epic's card: its note's `status`. The anchor is the status the
+     * card showed, and the text the new one, then the vault's epic statuses,
+     * a [PART] before each.
+     */
+    SET_EPIC_STATUS,
     ;
 
     companion object {
         fun parse(raw: String?): EditKind? = entries.firstOrNull { it.name == raw }
+
+        /** Between the parts of an edit's text that no value holds. */
+        const val PART = '\u001e'
+
+        /** Between a field's key and its value. */
+        const val PAIR = '\u001f'
 
         /** A [RESCHEDULE] to no day at all. Not a date, so it cannot be read as one. */
         const val UNDATED = "-"
@@ -369,8 +414,9 @@ class VaultWriteRepository
          * knows, or ` `, `/`, `x`, `-` -- as the board does to a card moved to
          * another column and the status menu does. To done from open is the
          * tick [completeTask] makes, a repeat's next occurrence and all; the
-         * rule is [VaultEdits.setStatus]. The old reason comes off, and
-         * [reason] goes on when it is given -- what a cancel asks for.
+         * rule is [VaultEdits.setStatus]. The old reason and whom it waited
+         * for come off, and [reason] and [waiting] go on when they are given
+         * -- what a cancel and a status on hold ask for.
          *
          * Found the way a tick finds it and queued the same way, as the task
          * and the status rather than the line to write, so a move made
@@ -380,6 +426,7 @@ class VaultWriteRepository
             task: TaskRow,
             status: Char,
             reason: String? = null,
+            waiting: String? = null,
         ): WriteResult {
             val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
             val text =
@@ -393,6 +440,7 @@ class VaultWriteRepository
                     StatusType.DONE -> "complete"
                     StatusType.CANCELLED -> "cancel"
                     StatusType.IN_PROGRESS -> "start"
+                    StatusType.ON_HOLD -> "hold"
                     StatusType.NON_TASK -> "set aside"
                     StatusType.TODO -> "reopen"
                 }
@@ -402,7 +450,9 @@ class VaultWriteRepository
                 kind = EditKind.SET_STATUS,
                 anchor = task.text,
                 replacement =
-                    "$at ${today()} $status" + (reason?.let { ":" + TaskReason.clean(it).orEmpty() }.orEmpty()),
+                    "$at ${today()} $status" +
+                        reason?.let { ":" + said(it) }.orEmpty() +
+                        waiting?.let { EditKind.PART + said(it) }.orEmpty(),
                 summary = "docs(tasks): $verb \"${task.text.take(SUBJECT)}\"",
             )
         }
@@ -422,7 +472,7 @@ class VaultWriteRepository
             val at =
                 TaskLine.locate(text.lines(), task.line, task.text)
                     ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
-            val clean = TaskReason.clean(reason).orEmpty()
+            val clean = InlineFields.clean(reason).orEmpty()
             return apply(
                 vault = vault,
                 path = task.notePath,
@@ -437,6 +487,151 @@ class VaultWriteRepository
                     },
             )
         }
+
+        /**
+         * Sets [task]'s inline fields by their keys ([InlineFields]:
+         * `waiting`, `epic`, `reason`), each taken off when blank; its status
+         * and dates stay ([VaultEdits.setFields]).
+         */
+        suspend fun setTaskFields(
+            task: TaskRow,
+            fields: Map<String, String?>,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            val at = located(vault, task) ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            val pairs =
+                fields.entries.joinToString(
+                    "",
+                ) { (key, value) -> "${EditKind.PART}$key${EditKind.PAIR}${said(value)}" }
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_FIELDS,
+                anchor = task.text,
+                replacement = "$at$pairs",
+                summary = "docs(tasks): set ${fields.keys.joinToString(" and ")} of \"${task.text.take(SUBJECT)}\"",
+            )
+        }
+
+        /** Gives [task] the ID [id] (`work-items.md`, section 3.2); one it has already stays. */
+        suspend fun addTaskId(
+            task: TaskRow,
+            id: String,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            val at = located(vault, task) ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.ADD_ID,
+                anchor = task.text,
+                replacement = "$at $id",
+                summary = "docs(tasks): give \"${task.text.take(SUBJECT)}\" the ID $id",
+            )
+        }
+
+        /**
+         * Makes [task] wait on [blocker] (`work-items.md`, section 3.3). The
+         * blocker gets [newId] when it has no ID ([blockerId] is the one the
+         * index read), in the same write when both are in one note, else in a
+         * write before [task]'s; a task cannot wait on itself.
+         */
+        suspend fun blockTask(
+            task: TaskRow,
+            blocker: TaskRow,
+            blockerId: String?,
+            newId: String,
+        ): WriteResult {
+            if (task.vaultId !=
+                blocker.vaultId
+            ) {
+                return WriteResult.Refused("a task can wait only on a task of its own vault")
+            }
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            if (task.id == blocker.id) return WriteResult.Refused(SelfBlock().message.orEmpty())
+            val at = located(vault, task) ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            val holder =
+                located(vault, blocker) ?: return WriteResult.Refused(TaskNotFound(blocker.text).message.orEmpty())
+            val summary = "docs(tasks): \"${task.text.take(SUBJECT)}\" waits on \"${blocker.text.take(SUBJECT)}\""
+            if (task.notePath == blocker.notePath) {
+                return apply(
+                    vault = vault,
+                    path = task.notePath,
+                    kind = EditKind.BLOCK,
+                    anchor = task.text,
+                    replacement = listOf("$at", "$holder", newId, blocker.text).joinToString(EditKind.PART.toString()),
+                    summary = summary,
+                )
+            }
+            val id = blockerId ?: newId
+            if (blockerId == null) {
+                val given = addTaskId(blocker, id)
+                if (given is WriteResult.Refused) return given
+            }
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_DEPENDENCY,
+                anchor = task.text,
+                replacement = "$at $id",
+                summary = summary,
+            )
+        }
+
+        /** [task] no longer waits on the task with the ID [id]; the blocker keeps its ID. */
+        suspend fun unblockTask(
+            task: TaskRow,
+            id: String,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            val at = located(vault, task) ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_DEPENDENCY,
+                anchor = task.text,
+                replacement = "$at $id ${EditKind.UNDATED}",
+                summary = "docs(tasks): \"${task.text.take(SUBJECT)}\" no longer waits on $id",
+            )
+        }
+
+        /**
+         * Moves the epic at [path] in [vaultId] from [from] to [to]: its
+         * `status` line, as the properties form writes it, refused when the
+         * status on disk is no longer [from] ([VaultEdits.setEpicStatus]).
+         * [statuses] are the vault's epic statuses, which read it.
+         */
+        suspend fun setEpicStatus(
+            vaultId: Long,
+            path: String,
+            from: String,
+            to: String,
+            statuses: List<String>,
+        ): WriteResult {
+            val vault = writableVault(vaultId) ?: return refusal(vaultId)
+            val name = path.substringAfterLast('/').removeSuffix(".md")
+            return apply(
+                vault = vault,
+                path = path,
+                kind = EditKind.SET_EPIC_STATUS,
+                anchor = from,
+                replacement = (listOf(to) + statuses).joinToString(EditKind.PART.toString()),
+                summary = "docs: move ${name.take(SUBJECT)} to $to",
+            )
+        }
+
+        /** The line [task] is on in its note now, found as a tick finds it; null when it is not there. */
+        private suspend fun located(
+            vault: VaultEntity,
+            task: TaskRow,
+        ): Int? {
+            val text = files.readText(vault.id, task.notePath) ?: return null
+            return TaskLine.locate(text.lines(), task.line, task.text, statusRules.forVault(vault.id))
+        }
+
+        /** A value as an edit's text holds it: cleaned as a field is, and with none of the queue's separators. */
+        private fun said(value: String?): String =
+            InlineFields.clean(value).orEmpty().filterNot { it == EditKind.PART || it == EditKind.PAIR }
 
         private fun isDate(value: String?): Boolean = value != null && runCatching { LocalDate.parse(value) }.isSuccess
 
@@ -854,6 +1049,10 @@ class VaultWriteRepository
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
                     } catch (refused: OkfFailure) {
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (refused: IdTaken) {
+                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (refused: SelfBlock) {
+                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
                     } ?: return@tryWithVault WriteResult.Unchanged
 
                 val id = pending.insert(edit)
@@ -959,10 +1158,43 @@ class VaultWriteRepository
                 }
                 EditKind.SET_STATUS -> {
                     // The status is one character, so whatever follows it is
-                    // the reason given with it: `:` and the reason, or nothing.
+                    // what was given with it: `:` and the reason, then whom
+                    // it waits for after a separator, or nothing.
                     val (line, day, rest) = edit.text.split(' ', limit = 3)
-                    val reason = rest.drop(1).takeIf { it.startsWith(":") }?.drop(1)
-                    VaultEdits.setStatus(line.toInt(), edit.anchor, rest.first(), day, statuses, reason)
+                    val given = rest.drop(1)
+                    val reason = given.substringBefore(EditKind.PART).takeIf { it.startsWith(":") }?.drop(1)
+                    val waiting = given.substringAfter(EditKind.PART, "").takeIf { EditKind.PART in given }
+                    VaultEdits.setStatus(line.toInt(), edit.anchor, rest.first(), day, statuses, reason, waiting)
+                }
+                EditKind.SET_FIELDS -> {
+                    val parts = edit.text.split(EditKind.PART)
+                    val fields =
+                        parts.drop(1).associate { pair ->
+                            pair.substringBefore(EditKind.PAIR) to pair.substringAfter(EditKind.PAIR, "")
+                        }
+                    VaultEdits.setFields(parts.first().toInt(), edit.anchor, fields, statuses)
+                }
+                EditKind.ADD_ID -> {
+                    val (line, id) = edit.text.split(' ', limit = 2)
+                    VaultEdits.addId(line.toInt(), edit.anchor, id, statuses)
+                }
+                EditKind.SET_DEPENDENCY -> {
+                    val parts = edit.text.split(' ')
+                    VaultEdits.setDependency(
+                        parts[0].toInt(),
+                        edit.anchor,
+                        parts[1],
+                        remove = parts.getOrNull(2) == EditKind.UNDATED,
+                        statuses = statuses,
+                    )
+                }
+                EditKind.BLOCK -> {
+                    val (line, holder, id, blocker) = edit.text.split(EditKind.PART, limit = 4)
+                    VaultEdits.block(line.toInt(), edit.anchor, holder.toInt(), blocker, id, statuses)
+                }
+                EditKind.SET_EPIC_STATUS -> {
+                    val parts = edit.text.split(EditKind.PART)
+                    VaultEdits.setEpicStatus(edit.anchor, parts.first(), parts.drop(1))
                 }
                 EditKind.SET_REASON -> {
                     val (line, reason) = edit.text.split(' ', limit = 2).let { it[0] to it.getOrNull(1) }

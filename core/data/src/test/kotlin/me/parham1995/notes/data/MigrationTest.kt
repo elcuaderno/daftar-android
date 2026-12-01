@@ -507,6 +507,52 @@ class MigrationTest {
         )
 
     @Test
+    fun `no task has work fields and no note is an epic until reindexed, and both keep everything they had`() =
+        withData(
+            version = 20,
+            migration = NotesDatabase.MIGRATION_20_21,
+            seed = { connection ->
+                // Two vaults each holding a note of one name, with a task each.
+                connection.execSQL(
+                    "INSERT INTO notes (id, vaultId, path, parent, name, slug, title, blobSha, size, " +
+                        "isFolderNote, isRtl, hasMermaid, hasMath, indexedAt, openedAt, scrollIndex, " +
+                        "readSha, changedAt, folds, hidden, outlineClosed, deprecated) VALUES " +
+                        "(1, 1, 'Plan.md', '', 'Plan', 'plan', 'Plan', 'a', 1, 0, 0, 0, 0, 100, 7, 4, " +
+                        "'a', 100, '3', 0, '2', 1), " +
+                        "(2, 2, 'Plan.md', '', 'Plan', 'plan', 'Plan', 'b', 1, 0, 0, 0, 0, 200, NULL, 0, " +
+                        "NULL, 200, '', 1, '', 0)",
+                )
+                connection.execSQL(
+                    "INSERT INTO tasks (id, noteId, text, state, section, blockIndex, line, ordinal, open, " +
+                        "actionableOn, scheduled, due, done, recurring, priority, cancelled, status, reason) VALUES " +
+                        "(1, 1, 'ship', 'IN_PROGRESS', 'Work', 0, 4, 0, 1, " +
+                        "'2026-12-02', '2026-12-02', NULL, NULL, NULL, '⏫', NULL, 'r', 'review'), " +
+                        "(2, 2, 'ship', 'CHECKED', 'Work', 0, 4, 0, 0, NULL, NULL, NULL, '2026-11-30', NULL, NULL, " +
+                        "NULL, 'x', NULL)",
+                )
+            },
+            check = { connection ->
+                assertThat(
+                    texts(
+                        connection,
+                        "SELECT id || ':' || status || ':' || IFNULL(reason, '-') || ':' || IFNULL(priority, '-') || " +
+                            "':' || IFNULL(taskId, '-') || ':[' || dependsOn || ']:' || IFNULL(waiting, '-') || ':' || " +
+                            "IFNULL(epic, '-') || ':' || IFNULL(parentLine, '-') || ':[' || headingLinks || ']:' || " +
+                            "IFNULL(start, '-') FROM tasks ORDER BY id",
+                    ),
+                ).containsExactly("1:r:review:⏫:-:[]:-:-:-:[]:-", "2:x:-:-:-:[]:-:-:-:[]:-").inOrder()
+                assertThat(
+                    texts(
+                        connection,
+                        "SELECT id || ':' || vaultId || ':' || scrollIndex || ':' || deprecated || ':' || epic || " +
+                            "':' || IFNULL(epicStatus, '-') || ':' || IFNULL(epicTarget, '-') || ':' || " +
+                            "IFNULL(epicId, '-') FROM notes ORDER BY id",
+                    ),
+                ).containsExactly("1:1:4:1:0:-:-:-", "2:2:0:0:0:-:-:-").inOrder()
+            },
+        )
+
+    @Test
     fun `every note starts out shown, and keeps everything it had`() =
         withData(
             version = 16,

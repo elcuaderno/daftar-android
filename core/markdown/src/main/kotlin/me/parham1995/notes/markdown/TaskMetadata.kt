@@ -68,7 +68,7 @@ object TaskMetadata {
         return Result(remaining, found.reversed())
     }
 
-    private val VALUE = Regex("""^[0-9A-Za-z/,:. -]{0,32}$""")
+    private val VALUE = Regex("""^[0-9A-Za-z/,:. _-]{0,32}$""")
 
     private fun looksLikeValue(value: String): Boolean = VALUE.matches(value)
 }

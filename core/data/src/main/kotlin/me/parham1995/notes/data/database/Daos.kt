@@ -221,6 +221,37 @@ interface TaskDao {
     fun inVault(vaultId: Long): Flow<List<QueryTaskRow>>
 
     /**
+     * Every task in one vault as the work items read it, finished ones too:
+     * an epic's progress counts them, and an ID a closed task holds still
+     * resolves. In the vault's order, by path and then line.
+     */
+    @Query(
+        """
+        SELECT t.id, t.noteId, t.text, t.state, t.section, t.blockIndex, t.line,
+               t.actionableOn, t.recurring, n.path AS notePath, n.title AS noteTitle,
+               n.vaultId AS vaultId, t.status, t.reason, t.start, t.scheduled, t.due, t.priority,
+               t.taskId, t.dependsOn, t.waiting, t.epic, t.parentLine, t.headingLinks
+        FROM tasks t
+        JOIN notes n ON n.id = t.noteId
+        WHERE n.vaultId = :vaultId AND n.hidden = 0
+        ORDER BY n.path, t.line
+        """,
+    )
+    fun work(vaultId: Long): Flow<List<WorkTaskRow>>
+
+    /**
+     * Every ID a task of one vault has, hidden notes' too: a new ID is drawn
+     * again until it is none of these.
+     */
+    @Query(
+        """
+        SELECT DISTINCT t.taskId FROM tasks t JOIN notes n ON n.id = t.noteId
+        WHERE n.vaultId = :vaultId AND t.taskId IS NOT NULL
+        """,
+    )
+    suspend fun ids(vaultId: Long): List<String>
+
+    /**
      * The open tasks due today or late, in every vault, as a query reads
      * them: what the digest counts when the vault narrows it with
      * `notifications.digest_filter`. Joined to `notes` as the counts are.

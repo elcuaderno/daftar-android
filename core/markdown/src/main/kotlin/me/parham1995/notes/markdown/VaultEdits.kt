@@ -308,8 +308,8 @@ object VaultEdits {
      * finished copy, dated [today], on the line under it.
      *
      * What each status means is [statuses]'s, the vault's own. The old
-     * reason comes off with the old status; [reason], when given, is the new
-     * one's ([TaskLine.withStatus]).
+     * reason and whom it waited for come off with the old status; [reason]
+     * and [waiting], when given, are the new one's ([TaskLine.withStatus]).
      */
     fun setStatus(
         line: Int,
@@ -318,6 +318,7 @@ object VaultEdits {
         today: String,
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
         reason: String? = null,
+        waiting: String? = null,
     ): (String?) -> String? {
         require(status != '\n' && status != '\r' && status != ']') { "not a status: '$status'" }
         require(DATE.matches(today)) { "not a date: $today" }
@@ -337,7 +338,7 @@ object VaultEdits {
                     TaskLine.indexedText(finished.trim()) == task &&
                     finished.contains("✅ $today") -> null
                 else -> {
-                    val becomes = TaskLine.withStatus(raw, status, today, statuses, reason)
+                    val becomes = TaskLine.withStatus(raw, status, today, statuses, reason, waiting)
                     becomes?.let {
                         lines
                             .toMutableList()
@@ -371,6 +372,130 @@ object VaultEdits {
                     lines[at],
                     reason,
                 )?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+        }
+
+    /**
+     * Sets the inline fields of the task written on [line] -- reading [task]
+     * to the index -- by their keys ([TaskLine.withFields]: `reason`,
+     * `waiting`, `epic`, a blank value taking one off); the status and every
+     * date stay. Found as [setStatus] finds it, and a task that is not there
+     * throws [TaskNotFound]. Null when it already says so.
+     */
+    fun setFields(
+        line: Int,
+        task: String,
+        fields: Map<String, String?>,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+            val at = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            TaskLine
+                .withFields(lines[at], fields)
+                ?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+        }
+
+    /**
+     * Gives the task written on [line] -- reading [task] to the index -- the
+     * ID [id] ([TaskLine.withId]). Null when it has an ID already; a task
+     * whose `🆔` is no ID throws [IdTaken], since what is written there is
+     * never written over.
+     */
+    fun addId(
+        line: Int,
+        task: String,
+        id: String,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+            val at = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            val written = TaskLine.idField(lines[at])
+            when {
+                // An ID written meanwhile is the task's ID: nothing to add.
+                written != null && TaskIds.isId(written) -> null
+                written != null -> throw IdTaken(written)
+                else ->
+                    TaskLine
+                        .withId(lines[at], id)
+                        ?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+            }
+        }
+
+    /**
+     * Makes the task on [line] -- reading [task] -- wait on the task with
+     * the ID [id] ([TaskLine.withDependency]), or, with [remove], no longer
+     * wait on it ([TaskLine.withoutDependency]). Null when it already says
+     * so.
+     */
+    fun setDependency(
+        line: Int,
+        task: String,
+        id: String,
+        remove: Boolean = false,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+            val at = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            val changed =
+                if (remove) {
+                    TaskLine.withoutDependency(
+                        lines[at],
+                        id,
+                    )
+                } else {
+                    TaskLine.withDependency(lines[at], id)
+                }
+            changed?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+        }
+
+    /**
+     * Both halves of a dependency between two tasks of one note, in one
+     * pass (`work-items.md`, section 3.3): the blocker on [blockerLine] --
+     * reading [blocker] -- gets the ID [id] when it has none, and the task
+     * on [line] -- reading [task] -- waits on the blocker's ID. A task
+     * cannot wait on itself, and a blocker whose `🆔` is no ID is refused
+     * ([IdTaken]): nothing is made to wait on an ID that was not written.
+     */
+    fun block(
+        line: Int,
+        task: String,
+        blockerLine: Int,
+        blocker: String,
+        id: String,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines()?.toMutableList() ?: throw TaskNotFound(task)
+            val blocked = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            val holder = TaskLine.locate(lines, blockerLine, blocker, statuses) ?: throw TaskNotFound(blocker)
+            if (blocked == holder) throw SelfBlock()
+            val written = TaskLine.idField(lines[holder])
+            val wanted =
+                when {
+                    written == null -> id
+                    TaskIds.isId(written) -> written
+                    else -> throw IdTaken(written)
+                }
+            val before = lines.toList()
+            if (written == null) TaskLine.withId(lines[holder], wanted)?.let { lines[holder] = it }
+            TaskLine.withDependency(lines[blocked], wanted)?.let { lines[blocked] = it }
+            lines.takeIf { it != before }?.joinToString(lineEnding(current))
+        }
+
+    /**
+     * Moves an epic's card ([Epics.moved]): the note's `status` becomes
+     * [to], while it still reads [from] as [statuses] read it.
+     */
+    fun setEpicStatus(
+        from: String,
+        to: String,
+        statuses: List<String>,
+    ): (String?) -> String? =
+        { current ->
+            val note = current ?: throw PropertyFailure("the note is not there any more")
+            Epics.moved(note, from, to, statuses).takeIf { it != note }
         }
 
     /**
@@ -470,6 +595,14 @@ object VaultEdits {
 class TaskNotFound(
     val task: String,
 ) : IllegalStateException("\"${task.take(TASK_IN_MESSAGE)}\" is not in that note any more - refresh and try again")
+
+/** A task asked to take an ID has a `🆔` already, which is never written over. */
+class IdTaken(
+    val written: String,
+) : IllegalStateException("that task has the ID \"$written\" already")
+
+/** A task asked to wait on itself. */
+class SelfBlock : IllegalStateException("a task cannot wait on itself")
 
 /** The editor's save found another text in the file than the one it opened. */
 class NoteChanged : IllegalStateException("the note changed while it was open here - nothing was written")

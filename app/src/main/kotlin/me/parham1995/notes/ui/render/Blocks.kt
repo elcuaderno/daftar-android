@@ -743,6 +743,7 @@ private fun ItemMarker(
                     StatusType.DONE -> "square-check-big"
                     StatusType.CANCELLED, StatusType.NON_TASK -> "square-x"
                     StatusType.IN_PROGRESS -> "square-dot"
+                    StatusType.ON_HOLD -> "square-pause"
                 }
         }
     if (icon == null) {
@@ -1074,7 +1075,7 @@ private fun MdListItem.customStatus(
 private fun markerColor(type: StatusType): Color =
     when (type) {
         StatusType.DONE, StatusType.CANCELLED, StatusType.NON_TASK -> MaterialTheme.colorScheme.outline
-        StatusType.IN_PROGRESS -> MaterialTheme.colorScheme.primary
+        StatusType.IN_PROGRESS, StatusType.ON_HOLD -> MaterialTheme.colorScheme.primary
         StatusType.TODO -> Markup.ListMarker
     }
 

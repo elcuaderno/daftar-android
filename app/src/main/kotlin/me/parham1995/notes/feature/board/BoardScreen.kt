@@ -474,6 +474,7 @@ private fun StatusBox(
         name =
             when (type) {
                 StatusType.IN_PROGRESS -> "square-dot"
+                StatusType.ON_HOLD -> "square-pause"
                 StatusType.DONE -> "square-check"
                 StatusType.CANCELLED, StatusType.NON_TASK -> "square-x"
                 StatusType.TODO -> "square"

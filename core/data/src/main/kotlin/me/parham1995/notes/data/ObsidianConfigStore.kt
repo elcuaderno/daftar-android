@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.mapLatest
 import me.parham1995.notes.data.database.NoteDao
 import me.parham1995.notes.data.database.SyncStateDao
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.WorkSettings
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Bookmark
 import me.parham1995.notes.obsidian.Bookmarks
@@ -18,7 +19,9 @@ import me.parham1995.notes.obsidian.DaftarConfig
 import me.parham1995.notes.obsidian.DaftarPlaces
 import me.parham1995.notes.obsidian.DailyNotes
 import me.parham1995.notes.obsidian.FolderRules
+import me.parham1995.notes.obsidian.SettingsFromVault
 import me.parham1995.notes.obsidian.Templates
+import me.parham1995.notes.obsidian.WorkConfig
 import me.parham1995.notes.sync.VaultFilter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -150,6 +153,22 @@ class ObsidianConfigStore
                 .mapLatest { forVault(it) }
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+
+        /** The work items' settings of whichever vault [vault] names, kept current across syncs. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun work(vault: Flow<Long>): Flow<WorkSettings> =
+            combine(vault, synced) { id, _ -> id }
+                .mapLatest { work(it) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.IO)
+
+        /**
+         * The `[work]` table of [vaultId]'s `.daftar.toml`, through the
+         * allow-list, with each key it leaves out the default
+         * (`work-items.md`, section 1).
+         */
+        suspend fun work(vaultId: Long): WorkSettings =
+            WorkConfig.of(SettingsFromVault.resolved(files.readText(vaultId, VaultFilter.DAFTAR)))
 
         /**
          * The Tasks plugin's statuses for [vaultId]: the four defaults when it

@@ -789,4 +789,119 @@ class VaultWriteRepositoryTest {
             assertThat(transport.messages.single()).isEqualTo("docs: edit Plan")
             assertThat(writes.edit(vaultId, path, opened = "a", text = "c")).isEqualTo(WriteResult.Unchanged)
         }
+
+    @Test
+    fun `a task's work fields are indexed, and a status on hold writes whom it waits for`() =
+        runTest {
+            val path = "Tasks/Home.md"
+            val task =
+                seedTask(path, "## Home\n\n- [ ] call the bank [epic:: [[Move]]] 🆔 hu-k3f9 ⛔ a1, b2 🛫 2026-11-30\n")
+            val stored =
+                database
+                    .taskDao()
+                    .work(vaultId)
+                    .first()
+                    .single()
+            assertThat(stored.text).isEqualTo("call the bank")
+            assertThat(stored.epic).isEqualTo("[[Move]]")
+            assertThat(stored.taskId).isEqualTo("hu-k3f9")
+            assertThat(stored.dependsOn).isEqualTo("a1,b2")
+            assertThat(stored.start).isEqualTo("2026-11-30")
+
+            assertThat(writes.setTaskStatus(task, 'w', waiting = "Amir")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content)
+                .isEqualTo(
+                    "## Home\n\n- [w] call the bank [waiting:: Amir] [epic:: [[Move]]] 🆔 hu-k3f9 ⛔ a1, b2 🛫 2026-11-30\n",
+                )
+            assertThat(
+                database
+                    .taskDao()
+                    .work(vaultId)
+                    .first()
+                    .single()
+                    .waiting,
+            ).isEqualTo("Amir")
+        }
+
+    @Test
+    fun `fields set offline are queued as themselves, and land after the note grew above it`() =
+        runTest {
+            val path = "Tasks/Home.md"
+            val task = seedTask(path, "## Home\n\n- [ ] call the bank 📅 2026-12-05\n")
+            transport.offline = true
+            val fields = mapOf("waiting" to "Arian", "epic" to "[[E]]")
+            assertThat(writes.setTaskFields(task, fields)).isInstanceOf(WriteResult.Queued::class.java)
+            assertThat(
+                database
+                    .pendingEditDao()
+                    .all()
+                    .single()
+                    .kind,
+            ).isEqualTo(EditKind.SET_FIELDS.name)
+
+            transport.offline = false
+            transport.content = "## Home\n\nWritten at the desk.\n\n- [ ] call the bank 📅 2026-12-05\n"
+            assertThat(writes.flush()).isEqualTo(1)
+            assertThat(transport.content).isEqualTo(
+                "## Home\n\nWritten at the desk.\n\n- [ ] call the bank [waiting:: Arian] [epic:: [[E]]] 📅 2026-12-05\n",
+            )
+        }
+
+    @Test
+    fun `a dependency in one note gives the blocker its ID in the same write, and is taken away again`() =
+        runTest {
+            val path = "Tasks/Home.md"
+            seedTask(path, "## Home\n\n- [ ] A ⏳ 2026-12-02\n- [x] done\n")
+            files.write(vaultId, path, "## Home\n\n- [ ] A ⏳ 2026-12-02\n- [ ] B 📅 2026-12-05\n".toByteArray())
+            indexer.indexAll(vaultId, listOf(PathAndSha(path, "sha-two")))
+            transport.content = files.readText(vaultId, path)
+            val (a, b) =
+                database
+                    .taskDao()
+                    .open(vaultId)
+                    .first()
+                    .sortedBy { it.line }
+
+            assertThat(writes.blockTask(b, a, blockerId = null, newId = "hu-k3f9")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content)
+                .isEqualTo("## Home\n\n- [ ] A 🆔 hu-k3f9 ⏳ 2026-12-02\n- [ ] B ⛔ hu-k3f9 📅 2026-12-05\n")
+            assertThat(transport.messages).hasSize(1)
+            assertThat(writes.blockTask(a, a, null, "x")).isInstanceOf(WriteResult.Refused::class.java)
+
+            val blocked =
+                database
+                    .taskDao()
+                    .open(vaultId)
+                    .first()
+                    .single { it.text == "B" }
+            assertThat(writes.unblockTask(blocked, "hu-k3f9")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content)
+                .isEqualTo("## Home\n\n- [ ] A 🆔 hu-k3f9 ⏳ 2026-12-02\n- [ ] B 📅 2026-12-05\n")
+            val holder =
+                database
+                    .taskDao()
+                    .open(vaultId)
+                    .first()
+                    .single { it.text == "A" }
+            assertThat(writes.addTaskId(holder, "zz")).isEqualTo(WriteResult.Unchanged)
+        }
+
+    @Test
+    fun `an epic moved on its board changes its status line, and a stale move is refused`() =
+        runTest {
+            val path = "Epics/Move.md"
+            files.write(vaultId, path, "---\ntype: epic\nstatus: \"active\"\n---\n# Move\n".toByteArray())
+            indexer.indexAll(vaultId, listOf(PathAndSha(path, "sha-epic")))
+            transport.content = files.readText(vaultId, path)
+            val epic = database.noteDao().byPath(vaultId, path)!!
+            assertThat(epic.epic).isTrue()
+            assertThat(epic.epicStatus).isEqualTo("active")
+            val statuses = listOf("backlog", "planned", "active", "done", "dropped")
+
+            assertThat(writes.setEpicStatus(vaultId, path, "active", "done", statuses)).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).isEqualTo("---\ntype: epic\nstatus: \"done\"\n---\n# Move\n")
+            assertThat(database.noteDao().byPath(vaultId, path)!!.epicStatus).isEqualTo("done")
+            assertThat(writes.setEpicStatus(vaultId, path, "active", "planned", statuses))
+                .isInstanceOf(WriteResult.Refused::class.java)
+        }
 }
