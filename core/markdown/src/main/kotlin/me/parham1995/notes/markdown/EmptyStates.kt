@@ -55,6 +55,10 @@ data class EmptyState(
                 EmptyKind.FIRST_RUN -> "Choose a vault"
                 EmptyKind.NO_NOTES -> "This vault has no notes yet"
                 EmptyKind.NOT_SYNCED -> "Not synced yet"
+                EmptyKind.INBOX_ZERO -> "Inbox zero"
+                EmptyKind.NO_INBOX -> "No inbox yet"
+                EmptyKind.NARROWED -> "Nothing in $name"
+                EmptyKind.SETTINGS_SEARCH -> "No setting matches “$name”"
             }
 
     val line: String
@@ -99,6 +103,10 @@ data class EmptyState(
                 EmptyKind.FIRST_RUN -> "A vault is a folder of Markdown notes, usually a Git repository."
                 EmptyKind.NO_NOTES -> "$name holds no Markdown file."
                 EmptyKind.NOT_SYNCED -> "Pull down to sync, or wait for the first sync to finish."
+                EmptyKind.INBOX_ZERO -> "Everything you captured has found its note."
+                EmptyKind.NO_INBOX -> "Capture writes to $name, and each item waits here until it moves."
+                EmptyKind.NARROWED -> "The focus shows $name only."
+                EmptyKind.SETTINGS_SEARCH -> "A key Daftar has no control for may still be set in .daftar.toml."
             }
 
     /** [day] as the app says a day: `tomorrow`, else `Fri 4 Dec`. */
@@ -143,6 +151,12 @@ enum class EmptyKind(
     FIRST_RUN("vault"),
     NO_NOTES("vault"),
     NOT_SYNCED("vault"),
+    INBOX_ZERO("inbox"),
+    NO_INBOX("inbox"),
+
+    /** A list the focus leaves empty; the icon is the place's own, which [EmptyState] does not know, so the list's. */
+    NARROWED("ready"),
+    SETTINGS_SEARCH("search"),
 }
 
 /** The one thing an empty state offers to do (section 11.1's closed set, as far as the phone has them). */
@@ -183,6 +197,10 @@ sealed interface EmptyAction {
     data object OpenWeeklyReview : EmptyAction
 
     data object Close : EmptyAction
+
+    data object ClearFocus : EmptyAction
+
+    data object OpenDaftarToml : EmptyAction
 }
 
 /**
@@ -358,6 +376,41 @@ object EmptyStates {
         folder: String,
         writable: Boolean = true,
     ): EmptyState = EmptyState(EmptyKind.NO_NOTES, EmptyAction.NewNote().takeIf { writable }, name = folder)
+
+    /**
+     * The Inbox page with nothing in it (section 11.2): no item in the
+     * inbox note, or no inbox note at all, which Capture writes to at
+     * [path]. A vault that cannot be written offers no Capture.
+     */
+    fun inbox(
+        exists: Boolean,
+        path: String,
+        writable: Boolean = true,
+    ): EmptyState {
+        val capture = EmptyAction.Capture.takeIf { writable }
+        return if (exists) {
+            EmptyState(
+                EmptyKind.INBOX_ZERO,
+                capture,
+            )
+        } else {
+            EmptyState(EmptyKind.NO_INBOX, capture, name = path)
+        }
+    }
+
+    /**
+     * A list the focus on [area] leaves empty (section 6.4): `Nothing in
+     * <area>`, with Clear Focus. Null when the list would be empty without
+     * the focus too ([unfocusedEmpty]), which then says its own state.
+     */
+    fun narrowed(
+        area: String,
+        unfocusedEmpty: Boolean,
+    ): EmptyState? = if (unfocusedEmpty) null else EmptyState(EmptyKind.NARROWED, EmptyAction.ClearFocus, name = area)
+
+    /** The settings' search for [query] that found no row, with Open .daftar.toml. */
+    fun settingsSearch(query: String): EmptyState =
+        EmptyState(EmptyKind.SETTINGS_SEARCH, EmptyAction.OpenDaftarToml, name = query.trim())
 
     /** Android's Notes before the first sync has finished; the pull is the action. */
     fun notSynced(): EmptyState = EmptyState(EmptyKind.NOT_SYNCED)

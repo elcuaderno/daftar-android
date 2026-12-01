@@ -133,6 +133,7 @@ object SettingsFromVault {
     private const val MAX_SCHEDULED = 365L
     private const val MAX_ARCHIVE_DAYS = 36_500L
     private const val MAX_REASON = 10_000L
+    private const val AREA_ORDER = 1000L
     private val STATUS_ID = Regex("[A-Za-z0-9_-]+")
 
     /** What a vault may say for one key. */
@@ -239,6 +240,22 @@ object SettingsFromVault {
             "work.epic_statuses" to texts,
             "work.epic_closed" to texts,
             "work.reason_max" to whole(1..MAX_REASON),
+            // The redesign (`redesign.md`, sections 2.6 and 2.7).
+            SidebarConfig.HIDDEN to texts,
+            SidebarConfig.TAGS_FOLDED to flag,
+            TodayConfig.LAYOUT to oneOf(setOf("short", "full")),
+        )
+
+    /** `[areas.<id>]`: an area (`redesign.md`, section 2.1), read from the shared section only. */
+    private val AREA_KEYS: Map<String, Rule> =
+        mapOf(
+            "name" to text,
+            "tasks" to texts,
+            "folders" to texts,
+            "jobs" to flag,
+            "icon" to text,
+            "color" to text,
+            "order" to whole(-AREA_ORDER..AREA_ORDER),
         )
 
     /** `[tasks.statuses.<id>]`: one of the vault's own task statuses. */
@@ -394,10 +411,18 @@ object SettingsFromVault {
             if (STATUS_ID.matches(id)) STATUS_KEYS[key.substringAfterLast('.')]?.let { return it }
         }
         FolderRules.keyOf(key)?.let { (_, name) -> FOLDER_KEYS[name]?.let { return it } }
+        AreaConfig.keyOf(key)?.let { (_, name) -> AREA_KEYS[name]?.let { return it } }
         val section = key.substringBeforeLast('.', "")
         val refused = if (section.isEmpty()) key in TOP else section in APP_SECTIONS && section !in OPEN_SECTIONS
         return if (refused) Rule.Never else null
     }
+
+    /**
+     * The keys of the fixed allow-list: the shared sections' and this
+     * platform's own, as `android.<key>`. The tables of rules (statuses,
+     * folders, areas, notification rules) are not among them.
+     */
+    val KNOWN: Set<String> get() = RULES.keys + ANDROID_RULES.keys.map { "$ANDROID.$it" }
 
     /** Whether [key] is one a vault may set at all. */
     fun mayBeSet(key: String): Boolean = rule(key) is Rule.Allowed

@@ -44,10 +44,10 @@ class CreationTest {
 
     @Test
     fun daftarLinksOpenEveryPlace() {
-        listOf("today", "upcoming", "tasks", "ready", "waiting", "board", "epics").forEach { id ->
+        listOf("inbox", "today", "upcoming", "tasks", "ready", "waiting", "board", "epics").forEach { id ->
             assertThat(Places.link(id)).isEqualTo(PlaceLink.Open(Place.entries.single { it.id == id }))
         }
-        listOf("inbox", "job-search", "review", "weekly-review", "review-cards", "updates").forEach { id ->
+        listOf("job-search", "review", "weekly-review", "review-cards", "updates").forEach { id ->
             assertThat(Places.link(id)).isInstanceOf(PlaceLink.NotBuilt::class.java)
         }
         assertThat(Places.link("jobs")).isEqualTo(PlaceLink.NotBuilt(Place.JOB_SEARCH))

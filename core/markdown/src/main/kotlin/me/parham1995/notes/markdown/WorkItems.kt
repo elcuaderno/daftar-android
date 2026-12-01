@@ -36,6 +36,8 @@ data class WorkTask(
     val scheduled: String? = null,
     val due: String? = null,
     val priority: String? = null,
+    /** Its `[reason:: …]`, which [text] is without; null for none. */
+    val reason: String? = null,
     /** The caller's own key for the row, handed back as it was. */
     val key: Long = 0,
 ) {
@@ -62,6 +64,7 @@ data class WorkTask(
                 scheduled = task.scheduled,
                 due = task.due,
                 priority = task.priority,
+                reason = task.reason,
                 key = key,
             )
     }

@@ -47,7 +47,16 @@ sealed interface PlaceLink {
 object Places {
     /** The places Daftar for Android has in this release. */
     val ANDROID: Set<Place> =
-        setOf(Place.TODAY, Place.UPCOMING, Place.TASKS, Place.READY, Place.WAITING, Place.BOARD, Place.EPICS)
+        setOf(
+            Place.INBOX,
+            Place.TODAY,
+            Place.UPCOMING,
+            Place.TASKS,
+            Place.READY,
+            Place.WAITING,
+            Place.BOARD,
+            Place.EPICS,
+        )
 
     /** The old names a link may still use. */
     private val OLD = mapOf("jobs" to Place.JOB_SEARCH, "drill" to Place.REVIEW_CARDS)
@@ -60,4 +69,52 @@ object Places {
         val place = Place.entries.firstOrNull { it.id == id } ?: OLD[id] ?: return PlaceLink.Unknown(id)
         return if (place in built) PlaceLink.Open(place) else PlaceLink.NotBuilt(place)
     }
+}
+
+/** The four groups of the drawer's places (section 3.1), in their order. */
+enum class DrawerSection { NOW, WORK, AREAS, NOTES }
+
+/** A section of the drawer and the ids of its rows, in order. */
+data class DrawerGroup(
+    val section: DrawerSection,
+    val rows: List<String>,
+)
+
+/**
+ * The drawer's places on the phone (`redesign.md`, sections 3.1 and 4.3):
+ * Now (Inbox, Today, Upcoming), Work (Tasks, Epics; Job Search and Review
+ * when the phone has them), the areas in their order and No area, then the
+ * notes' parts the drawer had before (Bookmarks, Recent, the files). Rows
+ * the vault's `[sidebar] hidden` names are left out, and a section whose
+ * rows are all hidden is not drawn. The rows are fixed: none comes or goes
+ * with what the vault holds.
+ */
+object DrawerPlaces {
+    const val AREA = "area:"
+    const val NO_AREA = "area:none"
+    const val BOOKMARKS = "bookmarks"
+    const val RECENT = "recent"
+    const val FILES = "files"
+
+    /** The ids of the drawer's rows, by section, for the area ids [areas] in their order. */
+    fun groups(
+        areas: List<String>,
+        hidden: Set<String> = emptySet(),
+        built: Set<Place> = Places.ANDROID,
+    ): List<DrawerGroup> {
+        val now = listOf(Place.INBOX, Place.TODAY, Place.UPCOMING).filter { it in built }.map { it.id }
+        val work = listOf(Place.TASKS, Place.EPICS, Place.JOB_SEARCH, Place.REVIEW).filter { it in built }.map { it.id }
+        // With no area there is no Areas section at all (section 2.5).
+        val areaRows = if (areas.isEmpty()) emptyList() else areas.map { AREA + it } + NO_AREA
+        return listOf(
+            DrawerGroup(DrawerSection.NOW, now),
+            DrawerGroup(DrawerSection.WORK, work),
+            DrawerGroup(DrawerSection.AREAS, areaRows),
+            DrawerGroup(DrawerSection.NOTES, listOf(BOOKMARKS, RECENT, FILES)),
+        ).map { group -> group.copy(rows = group.rows.filter { it !in hidden }) }
+            .filter { it.rows.isNotEmpty() }
+    }
+
+    /** The area id a row names, `none` for No area, or null for a row that is no area. */
+    fun areaOf(row: String): String? = row.takeIf { it.startsWith(AREA) }?.removePrefix(AREA)
 }

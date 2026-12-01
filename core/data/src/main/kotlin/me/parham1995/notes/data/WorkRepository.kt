@@ -314,6 +314,7 @@ class WorkRepository
                 scheduled = scheduled,
                 due = due,
                 priority = priority,
+                reason = reason,
                 key = id,
             )
     }

@@ -24,13 +24,21 @@ data class CommandTable(
 
     /**
      * The commands the phone has now: every row whose `android` field is not
-     * null, less those it will have later and those the system gives.
+     * null, less those it will have later and those the system gives. The
+     * rows wave 2 builds ([WAVE_2]) are the phone's though the table still
+     * says `later`: its next version takes that away (section 8.3).
      */
     val onAndroid: List<Command>
-        get() = commands.filter { it.android != null && ANDROID !in it.later && ANDROID !in it.builtin }
+        get() =
+            commands.filter {
+                it.android != null && (ANDROID !in it.later || it.id in WAVE_2) && ANDROID !in it.builtin
+            }
 
     companion object {
         const val ANDROID = "android"
+
+        /** The rows the phone builds in the redesign's wave 2, whose `later` the table drops when wave 2 ships. */
+        val WAVE_2 = setOf("go.inbox", "go.focus", "go.clear-focus")
 
         private val json = Json { ignoreUnknownKeys = true }
 
