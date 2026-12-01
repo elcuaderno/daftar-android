@@ -3,13 +3,17 @@ package me.parham1995.notes.feature.board
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,17 +55,33 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.PinnableContainer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,9 +91,12 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskMarks
@@ -106,6 +130,7 @@ import me.parham1995.notes.ui.theme.Accents
 import me.parham1995.notes.ui.theme.wash
 import java.time.LocalDate
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 /**
  * The active vault's tasks on a board, as the Mac app draws them: by status,
@@ -313,64 +338,204 @@ internal fun BoardColumns(
 ) {
     val targets = columns.filter { it.drop != null }
     val listState = rememberLazyListState()
-    LazyRow(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        // One column at a time, as a phone shows them.
-        flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
-    ) {
-        items(columns, key = { it.id }) { column ->
-            val color = columnColor(column)
-            val title = column.label()
-            Column(
-                Modifier
-                    .fillParentMaxWidth(COLUMN_SHARE)
-                    .widthIn(max = COLUMN_MAX)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(color.wash(MaterialTheme.colorScheme.background, COLUMN_WASH))
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ColumnHeader(title, column.tasks.size, color)
-                if (column.tasks.isEmpty()) {
-                    Text(
-                        stringResource(R.string.board_column_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Keyed by where the task is: its row id changes with every
-                    // write to its note, and a new key would close a dialog
-                    // the card has open, with what was typed in it.
-                    items(column.tasks, key = { "${it.noteId}:${it.line}" }, contentType = { "card" }) { row ->
-                        // Every column it could go to but the one it is in.
-                        val moves = if (canWrite) targets.filter { it.id != column.id } else emptyList()
-                        BoardCard(
-                            row = row,
-                            color = color,
-                            today = today,
-                            moves = moves.map { it.label() to it.drop!! },
-                            onMove = { drop -> onMove(row, drop) },
-                            onToggle = if (canWrite) ({ onToggle(row) }) else null,
-                            onOpen = { onOpen(row) },
-                            statuses = statuses,
-                            onSetStatus = onSetStatus?.takeIf { canWrite }?.let { set -> { s, r -> set(row, s, r) } },
-                            onSetReason = onSetReason?.takeIf { canWrite }?.let { set -> { r -> set(row, r) } },
-                            onHold = onHold?.takeIf { canWrite }?.let { hold -> { s, who -> hold(row, s, who) } },
-                            work = work,
-                            canWrite = canWrite,
-                        )
-                    }
+    val drag = remember { BoardDrag() }
+    drag.accepts = { id -> canWrite && targets.any { it.id == id } }
+    // A drop that has to ask first: the reason for a cancel, whom an on-hold task waits for.
+    var asking by remember { mutableStateOf<Pair<QueryTaskRow, DropAsk>?>(null) }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(drag.hovered) {
+        if (drag.hovered !=
+            null
+        ) {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+    var board by remember { mutableStateOf(Rect.Zero) }
+    val edge = with(LocalDensity.current) { DRAG_EDGE.toPx() }
+    // Held near a side, the board scrolls the next column in under the card.
+    LaunchedEffect(drag.row != null) {
+        fun step() =
+            when {
+                drag.row == null -> 0f
+                drag.at.x < board.left + edge -> -DRAG_SCROLL
+                drag.at.x > board.right - edge -> DRAG_SCROLL
+                else -> 0f
+            }
+        while (drag.row != null) {
+            // Asleep until the finger reaches a side; a frame at a time while it is there.
+            snapshotFlow { drag.row == null || step() != 0f }.first { it }
+            val by = step()
+            if (by == 0f) continue
+            listState.scrollBy(by)
+            drag.settle()
+            withFrameMillis {}
+        }
+    }
+    asking?.let { (row, ask) ->
+        when (ask) {
+            is DropAsk.Reason ->
+                TaskReasonDialog(
+                    current = row.facts(statuses).reason,
+                    cancelling = true,
+                    onDismiss = { asking = null },
+                    onConfirm = { reason ->
+                        asking = null
+                        onSetStatus?.invoke(row, ask.status, reason)
+                    },
+                )
+            is DropAsk.Waiting ->
+                WaitingForDialog(
+                    current = work.marks[row.id]?.waitingValue,
+                    onDismiss = { asking = null },
+                    onConfirm = { who ->
+                        asking = null
+                        onHold?.invoke(row, ask.status, who)
+                    },
+                )
+            DropAsk.Move -> Unit
+        }
+    }
+    val dropped: () -> Unit = {
+        drag.end()?.let { (row, id) ->
+            val drop = targets.firstOrNull { it.id == id }?.drop
+            if (drop != null) {
+                when (val ask = askBeforeDrop(drop, statuses, onSetStatus != null, onHold != null)) {
+                    DropAsk.Move -> onMove(row, drop)
+                    else -> asking = row to ask
                 }
             }
         }
     }
+    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { board = it.boundsInWindow() }) {
+        val columnWidth = min(maxWidth * COLUMN_SHARE, COLUMN_MAX)
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            // One column at a time, as a phone shows them.
+            flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
+        ) {
+            items(columns, key = { it.id }) { column ->
+                // A column scrolled out of the list is no place to drop on.
+                DisposableEffect(column.id) { onDispose { drag.columns.remove(column.id) } }
+                val color = columnColor(column)
+                val title = column.label()
+                val hovered = drag.hovered == column.id
+                Column(
+                    Modifier
+                        // A share of the board, held to the cap: a fill after the
+                        // cap ignored it, and a tablet's columns were each 86% of
+                        // the window.
+                        .width(columnWidth)
+                        .fillMaxHeight()
+                        .onGloballyPositioned { drag.columns[column.id] = it.boundsInWindow() }
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            color.wash(MaterialTheme.colorScheme.background, if (hovered) DROP_WASH else COLUMN_WASH),
+                        ).border(
+                            if (hovered) 2.dp else 0.dp,
+                            if (hovered) color else Color.Transparent,
+                            RoundedCornerShape(16.dp),
+                        ).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ColumnHeader(title, column.tasks.size, color)
+                    if (column.tasks.isEmpty()) {
+                        Text(
+                            stringResource(R.string.board_column_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Keyed by where the task is: its row id changes with every
+                        // write to its note, and a new key would close a dialog
+                        // the card has open, with what was typed in it.
+                        items(column.tasks, key = { "${it.noteId}:${it.line}" }, contentType = { "card" }) { row ->
+                            // Every column it could go to but the one it is in.
+                            val moves = if (canWrite) targets.filter { it.id != column.id } else emptyList()
+                            BoardCard(
+                                row = row,
+                                color = color,
+                                today = today,
+                                moves = moves.map { it.label() to it.drop!! },
+                                onMove = { drop -> onMove(row, drop) },
+                                onToggle = if (canWrite) ({ onToggle(row) }) else null,
+                                onOpen = { onOpen(row) },
+                                statuses = statuses,
+                                onSetStatus =
+                                    onSetStatus?.takeIf { canWrite }?.let { set ->
+                                        { s, r -> set(row, s, r) }
+                                    },
+                                onSetReason = onSetReason?.takeIf { canWrite }?.let { set -> { r -> set(row, r) } },
+                                onHold = onHold?.takeIf { canWrite }?.let { hold -> { s, who -> hold(row, s, who) } },
+                                work = work,
+                                canWrite = canWrite,
+                                dragging = drag.row?.let { it.noteId == row.noteId && it.line == row.line } == true,
+                                grip =
+                                    if (moves.isEmpty()) {
+                                        null
+                                    } else {
+                                        CardGrip(
+                                            onStart = { finger -> drag.start(row, column.id, finger) },
+                                            onMove = drag::move,
+                                            onEnd = dropped,
+                                            onCancel = drag::cancel,
+                                        )
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        drag.row?.let { row -> DragGhost(row, drag.at - board.topLeft) }
+    }
 }
+
+/** What a card's grip reports as it is dragged: where it started in the window, each move, and how it ended. */
+internal class CardGrip(
+    val onStart: (Offset) -> Unit,
+    val onMove: (Offset) -> Unit,
+    val onEnd: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/** The card under the finger while it is dragged: its words on a raised surface. */
+@Composable
+private fun DragGhost(
+    row: QueryTaskRow,
+    finger: Offset,
+) {
+    val density = LocalDensity.current
+    val width = with(density) { GHOST_WIDTH.toPx() }
+    val lift = with(density) { GHOST_LIFT.toPx() }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(11.dp),
+        shadowElevation = 8.dp,
+        modifier =
+            Modifier
+                .offset { IntOffset((finger.x - width / 2).roundToInt(), (finger.y - lift).roundToInt()) }
+                .width(GHOST_WIDTH)
+                .testTag(DRAG_GHOST_TAG),
+    ) {
+        Text(
+            row.text,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+/** A card's grip, for tests to drag by: one per card, named by its note and line. */
+internal fun gripTag(row: QueryTaskRow): String = "grip:${row.noteId}:${row.line}"
+
+internal const val DRAG_GHOST_TAG = "drag-ghost"
 
 @Composable
 private fun ColumnHeader(
@@ -427,6 +592,10 @@ private fun BoardCard(
     onHold: ((Char, String) -> Unit)? = null,
     work: BoardWork = BoardWork(),
     canWrite: Boolean = false,
+    /** This card is the one being dragged: it stays, faded, where it was. */
+    dragging: Boolean = false,
+    /** Its grip to drag it to another column; null where it cannot move. */
+    grip: CardGrip? = null,
 ) {
     val facts = row.facts(statuses)
     val marks = work.marks[row.id]
@@ -445,6 +614,7 @@ private fun BoardCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .alpha(if (dragging) DRAGGED_ALPHA else 1f)
                     .combinedClickable(
                         onClick = onOpen,
                         // Held rather than dragged: the phone's way to move a card.
@@ -470,9 +640,10 @@ private fun BoardCard(
                                 textDecoration = if (facts.isOpen) null else TextDecoration.LineThrough,
                                 maxLines = 4,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                             )
                         }
+                        grip?.let { Grip(row, it) }
                     }
                     // A status beyond the four, by its name; the reason, quieter.
                     if (!facts.status.isDefault) TaskStatusBadge(facts.status.name)
@@ -488,13 +659,10 @@ private fun BoardCard(
                     text = { Text(stringResource(R.string.board_move_to, title)) },
                     onClick = {
                         menu = false
-                        val type = (drop as? TaskBoard.Drop.Status)?.let { statuses.of(it.status).type }
-                        when {
-                            type == StatusType.CANCELLED && onSetStatus != null ->
-                                asking = drop.status to true
-                            type == StatusType.ON_HOLD && onHold != null ->
-                                holding = drop.status
-                            else -> onMove(drop)
+                        when (val ask = askBeforeDrop(drop, statuses, onSetStatus != null, onHold != null)) {
+                            is DropAsk.Reason -> asking = ask.status to true
+                            is DropAsk.Waiting -> holding = ask.status
+                            DropAsk.Move -> onMove(drop)
                         }
                     },
                 )
@@ -546,6 +714,57 @@ private fun BoardCard(
             },
         )
     }
+}
+
+/**
+ * The grip a card is dragged by: a drag that starts on it moves the card,
+ * at once, with no hold first, so a hold on the card still opens its menu.
+ * A screen reader moves a card from that menu; the grip is not read out.
+ */
+@Composable
+private fun Grip(
+    row: QueryTaskRow,
+    grip: CardGrip,
+) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    // Kept composed while it is dragged: the board scrolls its column away
+    // under the finger, and a card the list let go of would end the drag.
+    val pinnable = LocalPinnableContainer.current
+    var pinned by remember { mutableStateOf<PinnableContainer.PinnedHandle?>(null) }
+
+    fun unpin() {
+        pinned?.release()
+        pinned = null
+    }
+    LucideGlyph(
+        "grip-vertical",
+        size = 18.dp,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            Modifier
+                .testTag(gripTag(row))
+                .onGloballyPositioned { origin = it.positionInWindow() }
+                .pointerInput(row.noteId, row.line) {
+                    detectDragGestures(
+                        onDragStart = { at ->
+                            pinned = pinnable?.pin()
+                            grip.onStart(origin + at)
+                        },
+                        onDrag = { change, by ->
+                            change.consume()
+                            grip.onMove(by)
+                        },
+                        onDragEnd = {
+                            unpin()
+                            grip.onEnd()
+                        },
+                        onDragCancel = {
+                            unpin()
+                            grip.onCancel()
+                        },
+                    )
+                },
+    )
 }
 
 /**
@@ -834,6 +1053,16 @@ private fun NoteFilter(
 private const val COLUMN_SHARE = 0.86f
 private val COLUMN_MAX = 340.dp
 private const val COLUMN_WASH = 0.06f
+
+/** A column with a dragged card over it, washed deeper to say it takes the drop. */
+private const val DROP_WASH = 0.16f
+private const val DRAGGED_ALPHA = 0.4f
+private val GHOST_WIDTH = 260.dp
+private val GHOST_LIFT = 28.dp
+
+/** How near a side of the board a dragged card scrolls it, and by how much a frame. */
+private val DRAG_EDGE = 40.dp
+private const val DRAG_SCROLL = 18f
 private const val HEADER_WASH = 0.22f
 private const val COUNT_ALPHA = 0.18f
 private const val CHIP_ALPHA = 0.14f
