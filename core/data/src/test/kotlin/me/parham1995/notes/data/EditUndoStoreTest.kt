@@ -26,9 +26,10 @@ import java.io.IOException
  * Undo on the phone (`redesign.md` in notes-linux's `docs/specs/`, section
  * 17.9, tests 52 and 53): the Mac's `EditUndoStoreTests` ported by name to
  * [VaultWriteRepository], on a temporary vault and a writer that keeps the
- * repository's file in memory. `theEditorsSaveBeforeAnUndo` has no case
- * here: the phone's editor replaces the note's page, so no edit outside it
- * is made while it holds unsaved text.
+ * repository's file in memory. The phone's editor replaces the note's
+ * page, so no Undo is offered while it holds unsaved text;
+ * `theEditorsSaveBeforeAnUndo` is the case of an editor's save that was
+ * queued after the edit to take back.
  */
 @RunWith(RobolectricTestRunner::class)
 class EditUndoStoreTest {
@@ -223,6 +224,28 @@ class EditUndoStoreTest {
         }
 
     @Test
+    fun theEditorsSaveBeforeAnUndo() =
+        runTest {
+            seed(note)
+            transport.offline = true
+            writes.completeTask(task("Book the train"))
+            val ticked = files.readText(vaultId, path)!!
+            val typed = ticked + "\nWritten in the editor.\n"
+            writes.edit(vaultId, path, ticked, typed)
+            // The tick is still queued, but the editor's save was made on top of it: both stay.
+            assertThat(writes.undo(vaultId)?.failed).isFalse()
+            val queued = database.pendingEditDao().all().map { it.kind }
+            assertThat(
+                queued,
+            ).containsExactly(EditKind.SET_STATUS.name, EditKind.EDIT.name, EditKind.UNDO_LINES.name).inOrder()
+            assertThat(files.readText(vaultId, path)).isEqualTo(note + "\nWritten in the editor.\n")
+            transport.offline = false
+            writes.flush()
+            assertThat(transport.content).isEqualTo(note + "\nWritten in the editor.\n")
+            assertThat(database.pendingEditDao().all()).isEmpty()
+        }
+
+    @Test
     fun aReadOnlyVaultIsNotWritten() =
         runTest {
             seed(note)
@@ -251,6 +274,30 @@ class EditUndoStoreTest {
             seed(note)
             writes.completeTask(task("Book the train"))
             assertThat(writes.undo(2L)).isNull()
+            assertThat(writes.undo(vaultId)).isNull()
+
+            // Switching to another vault and back: what was done before the switch stays done.
+            database.vaultDao().insert(VaultEntity(id = 2L, owner = "o", repo = "w", name = "w", canWrite = true))
+            val vaults =
+                VaultRepository(
+                    notes = database.noteDao(),
+                    links = database.linkDao(),
+                    headings = database.headingDao(),
+                    files = files,
+                    search = SearchIndex(database),
+                    tasks = database.taskDao(),
+                    blobs = database.blobDao(),
+                    vaults = database.vaultDao(),
+                    settings = SettingsStore(ApplicationProvider.getApplicationContext()),
+                    tags = database.tagDao(),
+                    aliases = database.aliasDao(),
+                    hidden = testHiddenFiles(database, files),
+                    undos = writes.undos,
+                )
+            vaults.setActiveVault(vaultId)
+            writes.completeTask(task("Pay the rent"))
+            vaults.setActiveVault(2L)
+            vaults.setActiveVault(vaultId)
             assertThat(writes.undo(vaultId)).isNull()
         }
 

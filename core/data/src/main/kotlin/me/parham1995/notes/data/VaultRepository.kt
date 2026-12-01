@@ -165,6 +165,8 @@ class VaultRepository
         private val tags: TagDao,
         private val aliases: AliasDao,
         private val hidden: HiddenFileStore,
+        /** The edits Undo can take back, which switching the vault forgets. */
+        private val undos: EditUndos = EditUndos(),
     ) {
         /**
          * The vault being read.
@@ -186,7 +188,11 @@ class VaultRepository
         /** Every vault, for the switcher. */
         fun vaults(): Flow<List<VaultEntity>> = vaults.observe()
 
-        suspend fun setActiveVault(id: Long) = settings.setActiveVault(id)
+        /** Switches to [id]; the edits of the vault left can no longer be taken back (`redesign.md`, section 13.4). */
+        suspend fun setActiveVault(id: Long) {
+            if (id != active()) undos.clear()
+            settings.setActiveVault(id)
+        }
 
         suspend fun vault(id: Long): VaultEntity? = vaults.byId(id)
 

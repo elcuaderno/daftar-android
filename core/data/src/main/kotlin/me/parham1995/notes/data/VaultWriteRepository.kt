@@ -991,15 +991,28 @@ class VaultWriteRepository
                 undos.dropNote(vaultId, receipt.path)
                 return UndoOutcome("$note changed since; nothing was undone.", failed = true)
             }
-            val queued = pending.byId(entry.pendingId)
-            if (queued != null) {
-                val taken =
-                    gate.tryWithVault {
-                        pending.delete(queued.id)
-                        store(vault.id, receipt.path, EditUndo.reverted(text, receipt))
-                    }
-                if (taken != null) return UndoOutcome("Undid ${receipt.action}", failed = false)
-            }
+            // Still in the queue and the last queued edit of its note: taken
+            // out, and nothing is sent. An edit queued after it on the same
+            // note (an editor's save, another tick) was made on top of it, so
+            // the Undo then goes into the queue behind them instead.
+            val taken =
+                gate.tryWithVault {
+                    val queued = pending.byId(entry.pendingId) ?: return@tryWithVault false
+                    val later =
+                        pending.all().any {
+                            it.id > queued.id &&
+                                it.vaultId == vault.id &&
+                                it.path == receipt.path
+                        }
+                    if (later) return@tryWithVault false
+                    // Read again under the gate: a write may have landed since the check above.
+                    val now = files.readText(vault.id, receipt.path) ?: return@tryWithVault false
+                    val back = runCatching { EditUndo.reverted(now, receipt) }.getOrNull() ?: return@tryWithVault false
+                    pending.delete(queued.id)
+                    store(vault.id, receipt.path, back)
+                    true
+                }
+            if (taken == true) return UndoOutcome("Undid ${receipt.action}", failed = false)
             val words = receipt.said.substringAfter(": ", "")
             val result =
                 apply(
