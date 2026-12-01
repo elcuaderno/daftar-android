@@ -177,6 +177,48 @@ class WorkItemsUiTest {
     }
 
     @Test
+    fun theFormKeepsWhatWasTypedWhenItsTaskIsIndexedAgain() {
+        val task = TaskRow(7, 3, "Release", "UNCHECKED", "", 0, 4, null, null, "Tasks/T.md", "T", 1, " ")
+        var form by mutableStateOf(TaskForm(task, waiting = "", epic = "", id = null, blockers = emptyList()))
+        val saved = mutableListOf<Pair<String, String>>()
+        val handler =
+            object : TaskWorkHandler {
+                override fun saveFields(
+                    form: TaskForm,
+                    waiting: String,
+                    epic: String,
+                ) {
+                    saved += waiting to epic
+                }
+
+                override fun addId(form: TaskForm) = Unit
+
+                override fun removeBlocker(
+                    form: TaskForm,
+                    id: String,
+                ) = Unit
+
+                override fun addBlocker(
+                    form: TaskForm,
+                    blocker: WorkTaskRow,
+                ) = Unit
+
+                override fun candidates(
+                    form: TaskForm,
+                    query: String,
+                ): List<WorkTaskRow> = emptyList()
+            }
+        compose.setContent { TaskWorkSheet(form, handler, onDismiss = {}) }
+        compose.onNodeWithText("Waiting for").performTextReplacement("Alireza")
+        // Add ID wrote the note, which was indexed again: the same task, a new row id.
+        form = form.copy(task = task.copy(id = 70), id = "hu-k3f9")
+        compose.waitForIdle()
+        compose.onNodeWithText("hu-k3f9").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertThat(saved).containsExactly("Alireza" to "")
+    }
+
+    @Test
     fun saveWritesOnlyTheFieldThatChanged() {
         val task = TaskRow(7, 3, "T", "UNCHECKED", "", 0, 4, null, null, "Tasks/T.md", "T", 1, " ")
         val form = TaskForm(task, waiting = "_Legal_ team", epic = "[[Old]]", id = null, blockers = emptyList())

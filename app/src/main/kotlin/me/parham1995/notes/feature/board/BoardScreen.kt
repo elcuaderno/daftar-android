@@ -309,7 +309,10 @@ internal fun BoardColumns(
                     )
                 }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(column.tasks, key = { it.id }) { row ->
+                    // Keyed by where the task is: its row id changes with every
+                    // write to its note, and a new key would close a dialog
+                    // the card has open, with what was typed in it.
+                    items(column.tasks, key = { "${it.noteId}:${it.line}" }) { row ->
                         // Every column it could go to but the one it is in.
                         val moves = if (canWrite) targets.filter { it.id != column.id } else emptyList()
                         BoardCard(

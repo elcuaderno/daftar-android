@@ -263,9 +263,12 @@ fun TaskWorkSheet(
     onDismiss: () -> Unit,
     blocking: Boolean = false,
 ) {
-    var waiting by rememberSaveable(form.task.id) { mutableStateOf(form.waiting) }
-    var epic by rememberSaveable(form.task.id) { mutableStateOf(form.epic) }
-    var picking by rememberSaveable(form.task.id) { mutableStateOf(blocking) }
+    // Kept by where the task is, not its row id, which every write to its
+    // note changes: what was typed survives Add ID or a blocker added.
+    val task = arrayOf<Any>(form.task.vaultId, form.task.notePath, form.task.text)
+    var waiting by rememberSaveable(*task) { mutableStateOf(form.waiting) }
+    var epic by rememberSaveable(*task) { mutableStateOf(form.epic) }
+    var picking by rememberSaveable(*task) { mutableStateOf(blocking) }
     if (picking) {
         BlockerPicker(
             candidates = { handler.candidates(form, it) },

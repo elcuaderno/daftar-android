@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.Rescheduling
+import me.parham1995.notes.data.TaskAt
 import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.VaultRepository
@@ -102,13 +103,13 @@ class BoardViewModel
                 message.value = Notice(it.describe())
             }
 
-        private val editing = MutableStateFlow<Pair<Long, Boolean>?>(null)
+        private val editing = MutableStateFlow<Pair<TaskAt, Boolean>?>(null)
 
         fun edit(
             row: QueryTaskRow,
             blocking: Boolean = false,
         ) {
-            editing.value = row.id to blocking
+            editing.value = TaskAt(row.vaultId, row.notePath, row.line, row.text) to blocking
         }
 
         fun closeForm() {

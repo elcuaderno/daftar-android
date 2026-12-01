@@ -74,6 +74,22 @@ data class VaultWork(
         )
     }
 
+    /**
+     * The task form's fields for the task [at] names, found again by where
+     * it is rather than by its row id: every write to a note indexes it
+     * again, and that gives each of its tasks a new id, so a form held by
+     * the id closed itself after its own first write. Null when the note no
+     * longer has the task.
+     */
+    fun form(at: TaskAt): TaskForm? {
+        if (at.vaultId != vaultId) return null
+        val found =
+            rows.values
+                .filter { it.notePath == at.notePath && it.text == at.text }
+                .minByOrNull { kotlin.math.abs(it.line - at.line) } ?: return null
+        return form(found.id)
+    }
+
     /** The task form's fields for [taskId] (`work-items.md`, section 4.2); null when it is not one of these tasks. */
     fun form(taskId: Long): TaskForm? {
         val i = indexOf(taskId) ?: return null
@@ -142,6 +158,18 @@ data class TaskMarks(
 ) {
     val isEmpty: Boolean get() = waiting == null && blocked == null && epic == null
 }
+
+/**
+ * Where a task is, as a form keeps it open by: its vault, note, line and
+ * text, which a write that changes its fields, ID or dependencies leaves as
+ * they were, where its row id does not.
+ */
+data class TaskAt(
+    val vaultId: Long,
+    val notePath: String,
+    val line: Int,
+    val text: String,
+)
 
 /** One ID of a task's `⛔`, with the text of the task that has it, when one does. */
 data class Blocker(

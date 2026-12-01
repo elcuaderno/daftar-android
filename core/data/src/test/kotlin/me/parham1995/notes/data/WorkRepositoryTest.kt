@@ -133,6 +133,23 @@ class WorkRepositoryTest {
     }
 
     @Test
+    fun aFormIsFoundAgainAfterItsNoteIsIndexedAgain() =
+        runTest {
+            seed("Tasks/Work.md" to "- [ ] intro\n- [ ] release ⏳ 2026-12-02\n")
+            val before = work.work(vaultId)
+            val row = before.rows.values.single { it.text == "release" }
+            val at = TaskAt(vaultId, row.notePath, row.line, row.text)
+            assertThat(before.form(at)?.task?.id).isEqualTo(row.id)
+
+            // Add ID wrote the note: it is indexed again, and its tasks get new ids.
+            seed("Tasks/Work.md" to "- [ ] intro\n- [ ] release 🆔 hu-k3f9 ⏳ 2026-12-02\n")
+            val after = work.work(vaultId)
+            assertThat(after.form(row.id)).isNull()
+            assertThat(after.form(at)?.id).isEqualTo("hu-k3f9")
+            assertThat(after.form(at.copy(vaultId = 2))).isNull()
+        }
+
+    @Test
     fun theWorkIsBuiltAgainOnlyWhenItsTasksChange() =
         runTest {
             seed("Tasks/Work.md" to "- [ ] one\n")
