@@ -2,10 +2,12 @@ package me.parham1995.notes.ui.render
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
 import me.parham1995.notes.data.database.QueryTaskRow
@@ -102,6 +104,20 @@ class TasksQueryRenderingTest {
 
         compose.onNodeWithText("water the plants").performClick()
         assertThat(opened).containsExactly(42L to "Garden")
+    }
+
+    @Test
+    fun `a held row opens that task's menu`() {
+        val held = mutableListOf<QueryTaskRow>()
+        render(
+            RenderActions(
+                queryTasks = { flowOf(TasksQueryResult(listOf(row(5, "order the parts")), emptyList())) },
+                onHoldQueryTask = { held += it },
+            ),
+        )
+
+        compose.onNodeWithText("order the parts").performTouchInput { longClick() }
+        assertThat(held.map { it.id }).containsExactly(5L)
     }
 
     @Test

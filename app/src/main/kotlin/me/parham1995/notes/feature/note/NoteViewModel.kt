@@ -41,6 +41,8 @@ import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.SettingsWriter
 import me.parham1995.notes.data.SyncScheduler
 import me.parham1995.notes.data.SyncWorker
+import me.parham1995.notes.data.TaskAt
+import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultRepository
@@ -60,6 +62,7 @@ import me.parham1995.notes.feature.browser.syncWaitMessage
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.describeMove
 import me.parham1995.notes.feature.work.NoteWork
+import me.parham1995.notes.feature.work.TaskWorkController
 import me.parham1995.notes.icons.IconSpec
 import me.parham1995.notes.markdown.HeadingFolds
 import me.parham1995.notes.markdown.HeadingPath
@@ -279,6 +282,72 @@ class NoteViewModel
                         vaultWork(open.first).map { NoteWork.of(it, open.second) }
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS), NoteWork())
+
+        /** The work of the open note's vault, as [noteWork] reads it; null until it is built. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val openWork: StateFlow<VaultWork?> =
+            _state
+                .map { it.note?.vaultId }
+                .distinctUntilChanged()
+                .flatMapLatest { vaultId -> vaultId?.let { vaultWork(it) } ?: flowOf(null) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS), null)
+
+        /**
+         * What a held task's menu and form write (`work-items.md`, section
+         * 4.2): Add ID, Blocked by… and the form's fields, for a task of the
+         * note, of its epic's panel or of a query in it. The page is read
+         * again after a write, as after a box ticked in the note.
+         */
+        val taskWork =
+            TaskWorkController(viewModelScope, writes, work, { openWork.value ?: VaultWork() }) { result ->
+                _state.update { it.copy(message = result.describe()) }
+                if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+            }
+
+        /** The task whose form is open, by where it is, and whether it opened on Blocked by. */
+        private val editing = MutableStateFlow<Pair<TaskAt, Boolean>?>(null)
+
+        /** The open form's fields, and whether it opened on Blocked by; null when none is open. */
+        val taskForm: StateFlow<Pair<TaskForm, Boolean>?> =
+            combine(openWork, editing) { vault, open ->
+                val (at, blocking) = open ?: return@combine null
+                vault?.form(at)?.let { form -> form to blocking }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(WORK_SUBSCRIPTION_MS), null)
+
+        fun editTask(
+            row: TaskRow,
+            blocking: Boolean = false,
+        ) {
+            editing.value = TaskAt(row.vaultId, row.notePath, row.line, row.text) to blocking
+        }
+
+        fun closeTaskForm() {
+            editing.value = null
+        }
+
+        /** The open note's task written on [line], as the index has it; null when it has none there. */
+        fun taskOnLine(line: Int): TaskRow? {
+            val note = _state.value.note ?: return null
+            return openWork.value
+                ?.takeIf { it.vaultId == note.vaultId }
+                ?.rows
+                ?.values
+                ?.firstOrNull { it.notePath == note.path && it.line == line }
+                ?.toTaskRow()
+        }
+
+        /** The ID of [row], which its menu copies; null when it has none. */
+        fun idOf(row: TaskRow): String? = openWork.value?.marks(row.id)?.id
+
+        /** Moves a task of the epic's panel or of a query, which may be written in another note, to [date]. */
+        fun rescheduleRow(
+            row: TaskRow,
+            date: java.time.LocalDate,
+        ) = viewModelScope.launch {
+            val result = writes.rescheduleTask(row, date.toString()).result
+            _state.update { it.copy(message = result.describeMove(date.toString())) }
+            if (result == WriteResult.Pushed || result is WriteResult.Queued) reload()
+        }
 
         /** The epics whose panel is folded to its first line, by note, for this session. */
         private val _epicFolded = MutableStateFlow<Set<Long>>(emptySet())

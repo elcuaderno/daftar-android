@@ -3,6 +3,7 @@ package me.parham1995.notes.ui.render
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -208,8 +209,12 @@ private fun QueryTaskLine(
         modifier =
             Modifier
                 .fillMaxWidth()
-                // The note, at the heading the task sits under.
-                .clickable(role = Role.Button) {
+                // The note, at the heading the task sits under; held, the task's menu.
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClick = actions.onHoldQueryTask?.let { hold -> { hold(row) } },
+                    onLongClickLabel = actions.onHoldQueryTask?.let { stringResource(R.string.reschedule_action) },
+                ) {
                     actions.inline.onNoteLink(row.noteId, row.section.takeIf { it.isNotBlank() })
                 }.padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

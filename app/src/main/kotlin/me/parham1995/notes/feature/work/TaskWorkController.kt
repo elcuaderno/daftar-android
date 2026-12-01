@@ -24,7 +24,7 @@ class TaskWorkController(
     private val writes: VaultWriteRepository,
     private val work: WorkRepository,
     private val current: () -> VaultWork,
-    private val said: (WriteResult) -> Unit,
+    private val said: suspend (WriteResult) -> Unit,
 ) : TaskWorkHandler {
     override fun saveFields(
         form: TaskForm,

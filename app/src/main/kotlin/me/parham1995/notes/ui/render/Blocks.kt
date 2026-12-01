@@ -154,6 +154,8 @@ data class RenderActions(
      * Null when this vault cannot be written to, as [onCompleteTask] is.
      */
     val onCompleteQueryTask: ((QueryTaskRow) -> Unit)? = null,
+    /** A task a query listed was held: its menu, with its work items. Null where it has none, inside an embed. */
+    val onHoldQueryTask: ((QueryTaskRow) -> Unit)? = null,
     /**
      * Runs a base this note embeds or writes as a ` ```base ` block; null when
      * there is no file of that name. Null as a whole inside an embed, where

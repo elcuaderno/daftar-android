@@ -266,4 +266,25 @@ class WorkItemsUiTest {
         // The last task is still there, under the panel's own scroll.
         compose.onNodeWithText("task 39").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun aHeldTaskOfAnEpicsPanelOpensItsMenu() {
+        val row = TaskRow(4, 3, "Order the parts", "UNCHECKED", "", 0, 4, null, null, "Tasks/T.md", "T", 1, " ")
+        val panel =
+            EpicPanel(
+                card = EpicCard(Epic("E.md", "E", "active"), Progress(open = 1)),
+                groups = listOf(EpicPanelGroup("T", listOf(row))),
+            )
+        val held = mutableListOf<TaskRow>()
+        val opened = mutableListOf<TaskRow>()
+        compose.setContent {
+            EpicPanelView(panel, folded = false, onFold = {}, onOpen = { opened += it }, onHold = {
+                held +=
+                    it
+            })
+        }
+        compose.onNodeWithText("Order the parts").performTouchInput { longClick() }
+        assertThat(held).containsExactly(row)
+        assertThat(opened).isEmpty()
+    }
 }

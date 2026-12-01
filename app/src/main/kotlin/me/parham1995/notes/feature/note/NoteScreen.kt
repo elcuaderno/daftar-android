@@ -96,6 +96,7 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.Pin
 import me.parham1995.notes.data.RenderedNote
 import me.parham1995.notes.data.WriteSettings
+import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.runCatchingUnlessCancelled
 import me.parham1995.notes.feature.define.DefineActivity
 import me.parham1995.notes.feature.drawer.FileDrawerSheet
@@ -120,6 +121,8 @@ import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.ReaderWork
 import me.parham1995.notes.ui.RescheduleSheet
+import me.parham1995.notes.ui.TaskWorkChoices
+import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.icon.VaultIcon
 import me.parham1995.notes.ui.image.ImageViewer
@@ -492,6 +495,7 @@ fun NoteScreen(
     val taskNotIndexed = stringResource(R.string.task_not_indexed)
     var moving by remember(noteId) { mutableStateOf<Int?>(null) }
     moving?.let { line ->
+        val task = viewModel.taskOnLine(line)
         RescheduleSheet(
             today = java.time.LocalDate.now(),
             onChoose = { date ->
@@ -509,7 +513,27 @@ fun NoteScreen(
                     }
                 }
             },
+            extra = task?.let { { ReaderTaskWork(it, viewModel, state.writable) { moving = null } } },
         )
+    }
+    // A task of the epic's panel or of a query held: written in this note or another.
+    var held by remember(noteId) { mutableStateOf<TaskRow?>(null) }
+    held?.let { row ->
+        RescheduleSheet(
+            today = java.time.LocalDate.now(),
+            onChoose = { date ->
+                held = null
+                viewModel.rescheduleRow(row, date)
+            },
+            onDismiss = { held = null },
+            canMove = state.writable,
+            filed = row.actionableOn?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() },
+            extra = { ReaderTaskWork(row, viewModel, state.writable) { held = null } },
+        )
+    }
+    val taskForm by viewModel.taskForm.collectAsStateWithLifecycle()
+    taskForm?.let { (form, blocking) ->
+        TaskWorkSheet(form, viewModel.taskWork, onDismiss = viewModel::closeTaskForm, blocking = blocking)
     }
 
     // The note's text in the editor, in place of the page. It is opened at
@@ -745,6 +769,7 @@ fun NoteScreen(
                         } else {
                             null
                         },
+                    onHoldQueryTask = { row -> held = row.toTaskRow() },
                     onAttachment = { path -> openAttachment(path) },
                     showFootnote = { footnote = it },
                 )
@@ -1087,6 +1112,7 @@ fun NoteScreen(
                         onOpen = { row -> openTask(row.noteId, row.section) },
                         onComplete = if (state.writable) ({ row -> viewModel.completeTask(row) }) else null,
                         onOpenBlocker = { row -> openTask(row.noteId, row.section) },
+                        onHold = { row -> held = row },
                     )
                     HorizontalDivider()
                 }
@@ -1571,3 +1597,24 @@ private fun FolderDirection.asBlocks(): MdDirection? =
         FolderDirection.LTR -> MdDirection.LTR
         FolderDirection.AUTO -> null
     }
+
+/**
+ * A held task's work items in the reader's menu (`work-items.md` in
+ * notes-linux's `docs/specs/`, section 4.2): Copy ID or Add ID, Blocked by…
+ * and Details…, the last two and Add ID only where the vault can be written.
+ */
+@Composable
+private fun ReaderTaskWork(
+    row: TaskRow,
+    viewModel: NoteViewModel,
+    writable: Boolean,
+    onDone: () -> Unit,
+) {
+    TaskWorkChoices(
+        id = viewModel.idOf(row),
+        onAddId = if (writable) ({ viewModel.taskWork.addId(row) }) else null,
+        onBlockedBy = if (writable) ({ viewModel.editTask(row, blocking = true) }) else null,
+        onDetails = if (writable) ({ viewModel.editTask(row) }) else null,
+        onDone = onDone,
+    )
+}

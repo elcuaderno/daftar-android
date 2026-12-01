@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.work
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,8 @@ fun EpicPanelView(
     modifier: Modifier = Modifier,
     onComplete: ((TaskRow) -> Unit)? = null,
     onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
+    /** A task was held: its menu, with its work items. */
+    onHold: ((TaskRow) -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
         Column(
@@ -88,7 +91,7 @@ fun EpicPanelView(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                         group.rows.forEach { row ->
-                            PanelTask(row, panel, onOpen, onComplete, onOpenBlocker)
+                            PanelTask(row, panel, onOpen, onComplete, onOpenBlocker, onHold)
                         }
                     }
                 }
@@ -104,9 +107,17 @@ private fun PanelTask(
     onOpen: (TaskRow) -> Unit,
     onComplete: ((TaskRow) -> Unit)?,
     onOpenBlocker: ((WorkTaskRow) -> Unit)?,
+    onHold: ((TaskRow) -> Unit)?,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(row) }.padding(vertical = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                role = Role.Button,
+                onLongClick = onHold?.let { hold -> { hold(row) } },
+                onLongClickLabel = onHold?.let { stringResource(R.string.reschedule_action) },
+            ) { onOpen(row) }
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LucideGlyph(
