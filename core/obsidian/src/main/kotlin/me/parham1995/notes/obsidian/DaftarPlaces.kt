@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * Daftar's own homes of the settings it read from `.obsidian/`
- * (`no-obsidian-folder.md` in notes-linux's `docs/specs/`, which Daftar for
+ * (`no-obsidian-folder.md` in daftar-linux's `docs/specs/`, which Daftar for
  * Linux and the Mac follow too): a section of the vault's `.daftar.toml`, or
  * a file in `.daftar/` for data too long for a settings file.
  *

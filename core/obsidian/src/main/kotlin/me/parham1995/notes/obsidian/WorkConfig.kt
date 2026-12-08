@@ -4,7 +4,7 @@ import me.parham1995.notes.markdown.WorkSettings
 
 /**
  * The `[work]` table of the resolved settings as [WorkSettings]
- * (`work-items.md` in notes-linux's `docs/specs/`, section 1). The allow-list
+ * (`work-items.md` in daftar-linux's `docs/specs/`, section 1). The allow-list
  * has let through only values that fit; the rest is the default.
  */
 object WorkConfig {

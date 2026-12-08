@@ -33,7 +33,7 @@ import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 
 /**
- * The panel above an epic's note (`work-items.md` in notes-linux's
+ * The panel above an epic's note (`work-items.md` in daftar-linux's
  * `docs/specs/`, section 5.5): `Epic · active · 2/5 done · 1 blocked ·
  * 1 waiting · target 2026-12-20`, a part that is 0 or absent left out, and
  * under it the epic's open tasks by the note that holds them, each ticking

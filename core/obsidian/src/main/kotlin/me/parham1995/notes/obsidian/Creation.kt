@@ -1,7 +1,7 @@
 package me.parham1995.notes.obsidian
 
 /**
- * The creation commands (`redesign.md` in notes-linux's `docs/specs/`,
+ * The creation commands (`redesign.md` in daftar-linux's `docs/specs/`,
  * section 10): where a new note goes, what Today's Note is called, and which
  * of them a vault offers.
  */

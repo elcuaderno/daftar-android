@@ -20,7 +20,7 @@ data class NoteVersion(
  * A note's history, as `git log --follow` gives it: the commits that changed
  * it, newest first, across renames; and its text as it was at one. The rule
  * Daftar for Linux and the Mac keep (`Git::history` and `Git::content` in
- * notes-linux, `Git.swift` in notes-mac).
+ * daftar-linux, `Git.swift` in daftar-mac).
  */
 interface NoteHistory {
     suspend fun history(path: String): List<NoteVersion>

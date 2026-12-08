@@ -90,7 +90,7 @@ class SettingsPagesViewModel
     }
 
 /**
- * The settings' home (`redesign.md` in notes-linux's `docs/specs/`, section
+ * The settings' home (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 14.2): a search field, then the pages under their two groups, App and This
  * Vault, each a row with its icon and what it holds. A search lists the rows
  * it finds with where each is, and choosing one opens its page at the row.

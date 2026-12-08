@@ -10,7 +10,7 @@ data class ReviewNote(
 )
 
 /**
- * The weekly review notes (`weekly-review.md` in notes-linux's
+ * The weekly review notes (`weekly-review.md` in daftar-linux's
  * `docs/specs/`, section 1). The phone only finds the newest, for Today's
  * links row; writing a review is `daftar-cli`'s.
  */

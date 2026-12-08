@@ -575,7 +575,7 @@ class VaultRepositoryTest {
             assertThat(repository.quickSwitch("daftar")).isEmpty()
         }
 
-    /** `folded-sections.md` in notes-linux's `docs/specs/`. */
+    /** `folded-sections.md` in daftar-linux's `docs/specs/`. */
     @Test
     fun `no folds kept and none shut on purpose are told apart, and still are when read again`() =
         runTest {

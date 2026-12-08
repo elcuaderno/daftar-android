@@ -95,7 +95,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 
-/** Where the Home tab's own buttons go (`redesign.md` in notes-linux's `docs/specs/`, section 4.3). */
+/** Where the Home tab's own buttons go (`redesign.md` in daftar-linux's `docs/specs/`, section 4.3). */
 class HomeActions(
     val onOpenSettings: () -> Unit,
     val onOpenUpcoming: () -> Unit,

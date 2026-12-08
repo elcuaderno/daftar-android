@@ -55,7 +55,7 @@ data class CloneSettings(
 /**
  * The vaults that are clones, and what each clone's own git config says:
  * whether it is read-only (`daftar.readonly`) and its address
- * (`remote.<name>.url`). `read-only-vault.md` in notes-linux's `docs/specs/`
+ * (`remote.<name>.url`). `read-only-vault.md` in daftar-linux's `docs/specs/`
  * has the rules.
  *
  * Only a vault synced over SSH is a clone. One synced over REST is files

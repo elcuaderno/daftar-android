@@ -10,7 +10,7 @@ import java.util.Locale
 
 /**
  * A notification the person defines: at [at] each day, when [note] has no
- * heading for the day, say so. `notification-rules.md` in notes-linux's
+ * heading for the day, say so. `notification-rules.md` in daftar-linux's
  * `docs/specs/`, which Daftar for Linux and the Mac follow too; change a rule
  * here and theirs have to follow.
  *

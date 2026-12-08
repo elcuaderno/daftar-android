@@ -116,7 +116,7 @@ data class TasksRoute(
     val view: String = "",
 )
 
-/** Today (`redesign.md` in notes-linux's `docs/specs/`, section 7), pushed above what opened it. */
+/** Today (`redesign.md` in daftar-linux's `docs/specs/`, section 7), pushed above what opened it. */
 @Serializable
 object TodayRoute
 
@@ -124,7 +124,7 @@ object TodayRoute
 @Serializable
 object InboxRoute
 
-/** The next seven days (`redesign.md` in notes-linux's `docs/specs/`, section 5), pushed above what opened it. */
+/** The next seven days (`redesign.md` in daftar-linux's `docs/specs/`, section 5), pushed above what opened it. */
 @Serializable
 object UpcomingRoute
 
@@ -269,7 +269,7 @@ data class NoteRoute(
 )
 
 internal data class Tab(
-    /** The place's id (`redesign.md` in notes-linux's `docs/specs/`, section 3.1, and Android's bar). */
+    /** The place's id (`redesign.md` in daftar-linux's `docs/specs/`, section 3.1, and Android's bar). */
     val id: String,
     val route: Any,
     @param:StringRes val label: Int,
@@ -278,7 +278,7 @@ internal data class Tab(
 )
 
 /**
- * The five tabs of `redesign.md` (notes-linux's `docs/specs/`, section 4.3),
+ * The five tabs of `redesign.md` (daftar-linux's `docs/specs/`, section 4.3),
  * in its order; Settings is the gear on Home's bar.
  */
 internal fun barTabs(): List<Tab> =

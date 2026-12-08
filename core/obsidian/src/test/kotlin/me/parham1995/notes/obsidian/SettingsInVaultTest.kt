@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * A setting changed in the app goes to the vault: the rules of
- * `vault-config.md` in notes-linux's `docs/specs/`, section 5, that are pure
+ * `vault-config.md` in daftar-linux's `docs/specs/`, section 5, that are pure
  * functions of the vault's `.daftar.toml`, by the test names the spec gives.
  * The same tests through the app's settings and its vault write are in
  * core/data.

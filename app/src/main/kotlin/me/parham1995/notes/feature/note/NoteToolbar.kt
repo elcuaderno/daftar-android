@@ -25,7 +25,7 @@ import me.parham1995.notes.ui.icon.LucideGlyph
 
 /**
  * The note's toolbar, at the bottom where the thumb is (the redesign's wave 2
- * on the phone, `redesign.md` in notes-linux's `docs/specs/`): Outline, Find,
+ * on the phone, `redesign.md` in daftar-linux's `docs/specs/`): Outline, Find,
  * the links when the note has backlinks, Edit and More, in that order.
  *
  * Every one of them sat in the top bar, a stretch away from the hand holding

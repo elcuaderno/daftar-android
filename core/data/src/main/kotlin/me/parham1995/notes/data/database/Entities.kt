@@ -229,14 +229,14 @@ data class NoteEntity(
     val hidden: Boolean = false,
     /**
      * A concept of the Open Knowledge Format whose `status` is `deprecated`
-     * (`open-knowledge-format.md` in notes-linux's `docs/specs/`): shown
+     * (`open-knowledge-format.md` in daftar-linux's `docs/specs/`): shown
      * dimmed in quick open and search, after the others of its rank. Written
      * by the indexer from the note's front matter, with the note.
      */
     val deprecated: Boolean = false,
     /**
      * An epic of the work items: its front matter says `type: epic`
-     * (`work-items.md` in notes-linux's `docs/specs/`). [epicStatus],
+     * (`work-items.md` in daftar-linux's `docs/specs/`). [epicStatus],
      * [epicTarget] and [epicId] are its `status`, `target` and `id` as
      * written; what they mean is the vault's settings' to say. Written by
      * the indexer with the note.
@@ -246,7 +246,7 @@ data class NoteEntity(
     val epicTarget: String? = null,
     val epicId: String? = null,
     /**
-     * The job search's properties (`job-board.md` in notes-linux's
+     * The job search's properties (`job-board.md` in daftar-linux's
      * `docs/specs/`, section 1): [jobStage] its `job_stage` in lower case,
      * null for a note that is no application; [jobNext] its `job_next` and
      * [jobNextStep] its `job_next_step`, as written. Read by Today's job part

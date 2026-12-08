@@ -1601,7 +1601,7 @@ private fun FolderDirection.asBlocks(): MdDirection? =
 
 /**
  * A held task's work items in the reader's menu (`work-items.md` in
- * notes-linux's `docs/specs/`, section 4.2): Copy ID or Add ID, Blocked by…
+ * daftar-linux's `docs/specs/`, section 4.2): Copy ID or Add ID, Blocked by…
  * and Details…, the last two and Add ID only where the vault can be written.
  */
 @Composable

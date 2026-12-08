@@ -96,7 +96,7 @@ internal fun upcomingDays(
     }
 
 /**
- * Upcoming (`redesign.md` in notes-linux's `docs/specs/`, section 5): what
+ * Upcoming (`redesign.md` in daftar-linux's `docs/specs/`, section 5): what
  * comes in the next seven days, over the vault being read.
  */
 @HiltViewModel

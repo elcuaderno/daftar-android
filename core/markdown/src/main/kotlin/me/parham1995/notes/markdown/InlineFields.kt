@@ -13,7 +13,7 @@ package me.parham1995.notes.markdown
  *
  * Daftar for Linux and the Mac read and write them by the same rules,
  * `work-items.md` (section 3.1) and `task-reasons-and-statuses.md` in
- * notes-linux's `docs/specs/`.
+ * daftar-linux's `docs/specs/`.
  */
 object InlineFields {
     const val REASON = "reason"

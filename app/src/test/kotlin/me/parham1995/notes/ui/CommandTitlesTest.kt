@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * `redesign.md` in notes-linux's `docs/specs/`, section 17.6, test 32 on
+ * `redesign.md` in daftar-linux's `docs/specs/`, section 17.6, test 32 on
  * Android: every command the phone has carries its `command_*` string, and
  * the string is the table's title in sentence case, so the names cannot
  * drift apart.

@@ -12,7 +12,7 @@ import java.time.ZoneOffset
 
 /**
  * More of a vault's own settings: the tests every Daftar app must have
- * (`more-vault-settings.md` in notes-linux's `docs/specs/`), by the spec's
+ * (`more-vault-settings.md` in daftar-linux's `docs/specs/`), by the spec's
  * names, where the phone has the feature. `aNewTaskIsScheduled` is in the
  * app's `AddTaskDialogTest`; the phone has no job board, so
  * `theStagesAreTheSettings` has nothing to test here.

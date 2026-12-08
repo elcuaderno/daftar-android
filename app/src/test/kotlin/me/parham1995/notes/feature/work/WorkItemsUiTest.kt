@@ -51,7 +51,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The work items on the phone's screens (`work-items.md` in notes-linux's
+ * The work items on the phone's screens (`work-items.md` in daftar-linux's
  * `docs/specs/`, sections 4 and 5.4), through the real composables: what
  * has shipped broken here before is a gesture drawn that reaches nothing,
  * or the wrong row.

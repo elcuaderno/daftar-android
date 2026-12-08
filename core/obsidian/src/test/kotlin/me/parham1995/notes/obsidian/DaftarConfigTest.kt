@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * What the vault's `.daftar.toml` says about how its notes open
- * (`folded-sections.md` in notes-linux's `docs/specs/`).
+ * (`folded-sections.md` in daftar-linux's `docs/specs/`).
  */
 class DaftarConfigTest {
     @Test

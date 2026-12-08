@@ -11,7 +11,7 @@ class TextMoved(
 
 /**
  * What an edit made outside an editor wrote, kept so it can be taken back
- * (`redesign.md` in notes-linux's `docs/specs/`, section 13.2): the Mac's
+ * (`redesign.md` in daftar-linux's `docs/specs/`, section 13.2): the Mac's
  * `EditUndo`, ported by name. It holds the one run of lines the edit
  * changed, as they were ([before]) and as they became ([after]), each with
  * the `\r` it had, from [line] (from 0), so an undo writes back bytes the

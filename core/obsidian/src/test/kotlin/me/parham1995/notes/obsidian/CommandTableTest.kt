@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The command table (`redesign.md` in notes-linux's `docs/specs/`, section
+ * The command table (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 17.6, tests 26 to 31), read from the app's own copy. Test 32 is the app's:
  * every command the phone has carries a string resource of its title.
  */
@@ -86,10 +86,10 @@ class CommandTableTest {
         val copy = File(ROOT, "core/obsidian/src/main/resources/commands.json")
         val sources =
             listOfNotNull(
-                File(ROOT, "../notes-linux/docs/specs/commands.json").takeIf { it.isFile },
+                File(ROOT, "../daftar-linux/docs/specs/commands.json").takeIf { it.isFile },
                 System.getenv("COMMANDS_JSON")?.takeIf { it.isNotBlank() }?.let(::File),
             )
-        assumeTrue("no sibling notes-linux checkout and no COMMANDS_JSON", sources.isNotEmpty())
+        assumeTrue("no sibling daftar-linux checkout and no COMMANDS_JSON", sources.isNotEmpty())
         sources.forEach { spec ->
             assertWithMessage(
                 "${copy.path} is ${spec.path}",

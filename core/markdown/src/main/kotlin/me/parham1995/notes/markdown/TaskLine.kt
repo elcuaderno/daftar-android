@@ -95,7 +95,7 @@ object TaskLine {
      * dates has no next occurrence to describe, and copying the line unchanged
      * would only duplicate it), or when a step runs off the end of the
      * calendar, the task is finished alone, with no next occurrence, as
-     * `jalali-recurrence.md` in notes-linux's `docs/specs/` has it.
+     * `jalali-recurrence.md` in daftar-linux's `docs/specs/` has it.
      *
      * Every date on the line moves by the same number of days. The rule decides
      * how far the *leading* date travels -- due, else scheduled, else start --
@@ -154,7 +154,7 @@ object TaskLine {
      * a task.
      *
      * It is [withStatus] to `x` or to a space, so a tap adds no rule of its
-     * own (`task-reasons-and-statuses.md` in notes-linux's `docs/specs/`,
+     * own (`task-reasons-and-statuses.md` in daftar-linux's `docs/specs/`,
      * section 3).
      */
     fun toggled(

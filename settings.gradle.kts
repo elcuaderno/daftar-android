@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "notes-droid"
+rootProject.name = "daftar-android"
 
 include(":app")
 include(":core:markdown")

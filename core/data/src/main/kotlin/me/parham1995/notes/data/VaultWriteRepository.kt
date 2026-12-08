@@ -174,7 +174,7 @@ enum class EditKind {
 
     /**
      * Take back an edit made outside an editor (`redesign.md` in
-     * notes-linux's `docs/specs/`, section 13.5). The anchor is the
+     * daftar-linux's `docs/specs/`, section 13.5). The anchor is the
      * receipt's first line, then each line the edit wrote, a [PART] before
      * each; the text is the lines as they were, a [PART] before each. Written
      * only while those lines are still exactly there ([EditUndo.reverted]).
@@ -291,7 +291,7 @@ class VaultWriteRepository
          * Who a commit in [vaultId] is by: the app's own author setting
          * first, then the `git.name` and `git.email` of that vault's
          * `.daftar.toml`, each of the two on its own (`vault-config.md` in
-         * notes-linux's `docs/specs/`, section 3). Unusable when neither
+         * daftar-linux's `docs/specs/`, section 3). Unusable when neither
          * names one, and then nothing is written.
          */
         suspend fun authorFor(vaultId: Long): Author = authorFor(vaultId, settings.own.first())
@@ -326,7 +326,7 @@ class VaultWriteRepository
          * landed on the first of them. A repeat becomes two lines, the next
          * occurrence and the one just finished; a rule the app does not work
          * out is finished with no next one, as `jalali-recurrence.md` in
-         * notes-linux's `docs/specs/` has it.
+         * daftar-linux's `docs/specs/` has it.
          */
         suspend fun completeTask(task: TaskRow): WriteResult {
             val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
@@ -914,7 +914,7 @@ class VaultWriteRepository
          * [key]'s line and no other ([DaftarToml.set]), through the same
          * queue and the same re-reading as every edit, so a change made with
          * no signal is kept and lands on the file as it is then
-         * (`vault-config.md` in notes-linux's `docs/specs/`, section 5).
+         * (`vault-config.md` in daftar-linux's `docs/specs/`, section 5).
          */
         suspend fun setSetting(
             vaultId: Long,

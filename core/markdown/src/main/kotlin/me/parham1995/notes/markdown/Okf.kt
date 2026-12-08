@@ -54,7 +54,7 @@ sealed interface OkfStatus {
 
 /**
  * A note as the Open Knowledge Format reads it: one whose front matter has a
- * `type`. `open-knowledge-format.md` in notes-linux's `docs/specs/` has the
+ * `type`. `open-knowledge-format.md` in daftar-linux's `docs/specs/` has the
  * rules, which Daftar for Linux and the Mac follow too; change one here and
  * theirs have to follow. Section numbers written §N are OKF's own.
  */

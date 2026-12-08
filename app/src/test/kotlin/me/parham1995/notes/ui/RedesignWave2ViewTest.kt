@@ -57,7 +57,7 @@ import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
 /**
- * The redesign's wave 2 on the phone, drawn (`redesign.md` in notes-linux's
+ * The redesign's wave 2 on the phone, drawn (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17): Undo's snackbar (56), the settings' search
  * (57), Home's Today card (22), the Inbox (14), the Tasks segments, the
  * focus chips, and the new empty states in the spec's words.

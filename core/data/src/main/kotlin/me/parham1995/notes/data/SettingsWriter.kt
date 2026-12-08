@@ -28,7 +28,7 @@ enum class SettingHome {
 
 /**
  * Changes one of the app's settings, in the vault where the vault may hold
- * it: `vault-config.md` in notes-linux's `docs/specs/`, section 5, which
+ * it: `vault-config.md` in daftar-linux's `docs/specs/`, section 5, which
  * Daftar for Linux and the Mac follow too.
  *
  * The person keeps the settings in the repository, so a change made on the

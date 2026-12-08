@@ -86,7 +86,7 @@ import java.time.LocalDate
 
 /**
  * The epics as cards in columns by their status (`work-items.md` in
- * notes-linux's `docs/specs/`, section 5.4): a column for each of the
+ * daftar-linux's `docs/specs/`, section 5.4): a column for each of the
  * vault's epic statuses, the closed ones folded into one Closed column at
  * the end until unfolded. A card opens its note; held, it offers "Move to"
  * every other status, which writes the note's `status` line.

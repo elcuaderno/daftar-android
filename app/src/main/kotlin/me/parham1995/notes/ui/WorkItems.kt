@@ -60,7 +60,7 @@ import me.parham1995.notes.ui.theme.Accents
 
 /**
  * What a task row shows beyond its text and reason (`work-items.md` in
- * notes-linux's `docs/specs/`, section 4.1): `👤` whom it waits for, quiet as
+ * daftar-linux's `docs/specs/`, section 4.1): `👤` whom it waits for, quiet as
  * the reason; `🔒` the first open blocker's text and how many more, in the
  * warning colour, which opens the blocker at its line; and the epic's name
  * as a small chip. Nothing when [marks] has none.

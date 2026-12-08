@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * `redesign.md` in notes-linux's `docs/specs/`, section 17.1, test 8 on
+ * `redesign.md` in daftar-linux's `docs/specs/`, section 17.1, test 8 on
  * Android: one focus for the app, kept per vault id on the device, which a
  * store made again (the view model made again, the process killed) reads
  * back. It is never written to the vault.

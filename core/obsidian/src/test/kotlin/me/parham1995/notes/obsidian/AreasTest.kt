@@ -14,7 +14,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * Areas, the focus and the drawer's places (`redesign.md` in notes-linux's
+ * Areas, the focus and the drawer's places (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17.1 and tests 9, 12 and 21), by the spec's names.
  * `doctor`'s parts are `daftar-cli`'s and are not on the phone.
  */

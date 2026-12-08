@@ -40,7 +40,7 @@ import javax.inject.Inject
 
 /**
  * The things done to a note rather than in it, behind one button, in the
- * four groups of `redesign.md` in notes-linux's `docs/specs/`, section 9.4:
+ * four groups of `redesign.md` in daftar-linux's `docs/specs/`, section 9.4:
  * Write, Note, Share and Home screen, each led by a small label. Edit is the
  * toolbar's own button beside it ([NoteToolbar]), and Sync is the Notes tab's.
  *

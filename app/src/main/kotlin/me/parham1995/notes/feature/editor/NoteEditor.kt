@@ -105,7 +105,7 @@ internal fun rememberToday(): LocalDate {
 
 /**
  * A note's Markdown, edited as text and drawn in the look of `look.md`
- * (notes-linux's `docs/specs/`).
+ * (daftar-linux's `docs/specs/`).
  *
  * [value] is the file's text and nothing else. The sizes, the colours, the
  * hidden marks, the callout's panel and the quote's bar are all drawn: the

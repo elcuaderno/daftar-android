@@ -46,7 +46,7 @@ class JumpViewModel
 
         /**
          * The Today count of the Home tab's badge (`redesign.md` in
-         * notes-linux's `docs/specs/`, section 3.2): the open tasks of the
+         * daftar-linux's `docs/specs/`, section 3.2): the open tasks of the
          * vault being read that are overdue or due today, by [TodayCount].
          */
         val todayCount: StateFlow<Int> =

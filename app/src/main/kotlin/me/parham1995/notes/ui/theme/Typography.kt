@@ -74,7 +74,7 @@ private fun body(
 ) = base.copy(fontSize = size, lineHeight = height, lineHeightStyle = Reading)
 
 /**
- * The reader's measures (`look.md` in notes-linux's `docs/specs/`, Text and
+ * The reader's measures (`look.md` in daftar-linux's `docs/specs/`, Text and
  * Headings): a line 1.65 times the text, 2 times for a right-to-left block,
  * whose letters reach higher and lower; headings by one weight, 650, and by
  * their size in em of the body, 600 for levels 5 and 6.

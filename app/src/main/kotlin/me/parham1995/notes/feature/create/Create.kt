@@ -102,7 +102,7 @@ data class CreationUiState(
 )
 
 /**
- * The creation commands of `redesign.md` in notes-linux's `docs/specs/`,
+ * The creation commands of `redesign.md` in daftar-linux's `docs/specs/`,
  * section 10, for the vault being read: Capture, New task, New note and
  * Today's note, each where the vault allows it ([Creation.offered]).
  */

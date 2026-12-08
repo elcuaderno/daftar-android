@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 
 /**
  * Lets a wide block grow past the reading column, by `wide-blocks.md` in
- * notes-linux's `docs/specs/`: as wide as it is ([WideBlock.place]'s `N`, its
+ * daftar-linux's `docs/specs/`: as wide as it is ([WideBlock.place]'s `N`, its
  * max intrinsic width) up to the room's limit, and centred on the column,
  * which is the pane's centre. A block that fits, or a window with no room
  * beside the column, is measured as before.

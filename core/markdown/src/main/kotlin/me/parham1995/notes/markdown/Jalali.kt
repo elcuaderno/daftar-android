@@ -11,7 +11,7 @@ import java.util.Locale
  * sets them), good from 1 to 3177 of the Jalali years. A port of Daftar for
  * Linux's `jalali.rs`, so the apps agree day for day; ICU's `PersianCalendar`
  * is not used, because its leap years can differ from Iran's
- * (`docs/specs/jalali-recurrence.md` in notes-linux).
+ * (`docs/specs/jalali-recurrence.md` in daftar-linux).
  */
 data class Jalali(
     val year: Int,

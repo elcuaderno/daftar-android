@@ -2,7 +2,7 @@ package me.parham1995.notes.obsidian
 
 import me.parham1995.notes.markdown.SearchText
 
-/** The two groups of the settings (`redesign.md` in notes-linux's `docs/specs/`, section 14.1), in their order. */
+/** The two groups of the settings (`redesign.md` in daftar-linux's `docs/specs/`, section 14.1), in their order. */
 enum class SettingsGroup(
     val title: String,
 ) {

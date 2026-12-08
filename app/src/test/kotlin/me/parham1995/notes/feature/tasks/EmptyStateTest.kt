@@ -42,7 +42,7 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * The empty state on the phone (`redesign.md` in notes-linux's
+ * The empty state on the phone (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17.10, test 55): the Ready page of a vault with
  * nothing ready shows the one component, and its button opens Upcoming; and
  * each state the phone shows says, in English, the spec's words.

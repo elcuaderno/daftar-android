@@ -11,9 +11,9 @@ Categories:
   - Reading
 License: GPL-3.0-only
 AuthorName: Parham Alvani
-SourceCode: https://github.com/parham-alvani/notes-droid
-IssueTracker: https://github.com/parham-alvani/notes-droid/issues
-Changelog: https://github.com/parham-alvani/notes-droid/releases
+SourceCode: https://github.com/elcuaderno/daftar-android
+IssueTracker: https://github.com/elcuaderno/daftar-android/issues
+Changelog: https://github.com/elcuaderno/daftar-android/releases
 
 # Honest rather than convenient: the app reads a vault over the GitHub API or
 # from github.com over SSH, and cannot be used without an account there.
@@ -25,7 +25,7 @@ AntiFeatures:
       cannot be used without an account there.
 
 RepoType: git
-Repo: https://github.com/parham-alvani/notes-droid.git
+Repo: https://github.com/elcuaderno/daftar-android.git
 
 # F-Droid builds from source and then checks its APK against the one published
 # on the GitHub release. When they match it ships the published APK, signature
@@ -36,7 +36,7 @@ Repo: https://github.com/parham-alvani/notes-droid.git
 #
 # The fingerprint is the one every GitHub release carries, unchanged since
 # v0.1.0.
-Binaries: https://github.com/parham-alvani/notes-droid/releases/download/v%v/daftar-%v.apk
+Binaries: https://github.com/elcuaderno/daftar-android/releases/download/v%v/daftar-%v.apk
 AllowedAPKSigningKeys: 84d957e4637c765d7d4245fe2009d21234c74cced46befab737e074aba1bed1c
 
 Builds:

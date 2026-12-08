@@ -32,7 +32,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * The editor's look as `look.md` (notes-linux's `docs/specs/`, "Android: the
+ * The editor's look as `look.md` (daftar-linux's `docs/specs/`, "Android: the
  * editor") has it: sizes, weights, italic, line height, highlight, list
  * markers, the callout, the quote, the current line, and the marks of one
  * element at a time. Each is asked of the styled text, so none needs a window.

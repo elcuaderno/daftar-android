@@ -13,7 +13,7 @@ package me.parham1995.notes.obsidian
  * ```
  *
  * [folded]: a note opens with its sections folded, each heading saying what
- * is under it (`folded-sections.md` in notes-linux's `docs/specs/`, which
+ * is under it (`folded-sections.md` in daftar-linux's `docs/specs/`, which
  * Daftar for Linux and the Mac follow too). A file that is not there, a key
  * that is not, the key in another section and a value that is not `true` are
  * all the default.

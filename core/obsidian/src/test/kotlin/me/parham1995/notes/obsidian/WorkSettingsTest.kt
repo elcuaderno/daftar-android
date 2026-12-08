@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * The work items' settings and statuses as a vault's `.daftar.toml` says
  * them: `onHoldIsOpenAndStarted` is the test every Daftar app must have
- * (`work-items.md` in notes-linux's `docs/specs/`, section 12), by the
+ * (`work-items.md` in daftar-linux's `docs/specs/`, section 12), by the
  * spec's name; the rest are the `[work]` table's keys and ranges.
  */
 class WorkSettingsTest {

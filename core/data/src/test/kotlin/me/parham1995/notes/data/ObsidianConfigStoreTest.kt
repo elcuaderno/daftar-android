@@ -125,7 +125,7 @@ class ObsidianConfigStoreTest {
             assertThat(store.dailyNotes(2L)).isEqualTo(DailyNotes())
         }
 
-    /** `folded-sections.md` in notes-linux's `docs/specs/`. */
+    /** `folded-sections.md` in daftar-linux's `docs/specs/`. */
     @Test
     fun `a vault says whether its notes open folded, and one with no file does not`() =
         runTest {

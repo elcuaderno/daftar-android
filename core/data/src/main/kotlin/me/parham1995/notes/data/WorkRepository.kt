@@ -35,7 +35,7 @@ import kotlin.random.Random
 /**
  * One vault's work items, read from its index: the tasks with what ties
  * them together, the epics, and the Ready and Waiting lists
- * (`work-items.md` in notes-linux's `docs/specs/`). [rows] are the index's
+ * (`work-items.md` in daftar-linux's `docs/specs/`). [rows] are the index's
  * rows of [items]'s tasks, by their id, which is each task's
  * [WorkTask.key], so a view can tick or open the task it shows.
  */

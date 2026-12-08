@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * `remote-images.md` in notes-linux's `docs/specs/`, through the real
+ * `remote-images.md` in daftar-linux's `docs/specs/`, through the real
  * renderer: with Pictures from the web off, a picture from a site is a
  * placeholder naming the site until it is tapped, and the tap is what puts
  * the picture there. Synthetic.

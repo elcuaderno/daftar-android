@@ -83,7 +83,7 @@ android {
         // exactly the property F-Droid checks for.
         buildConfigField("String", "GIT_SHA", "\"${gitValue("rev-parse", "--short", "HEAD").ifEmpty { "unknown" }}\"")
         buildConfigField("String", "BUILD_DATE", "\"${gitValue("log", "-1", "--format=%cs").ifEmpty { "unknown" }}\"")
-        buildConfigField("String", "REPOSITORY", "\"https://github.com/parham-alvani/notes-droid\"")
+        buildConfigField("String", "REPOSITORY", "\"https://github.com/elcuaderno/daftar-android\"")
         buildConfigField("String", "AUTHOR", "\"Parham Alvani\"")
         buildConfigField("String", "LICENSE", "\"GPL-3.0\"")
         // What this release says about itself, from the changelog `just bump`

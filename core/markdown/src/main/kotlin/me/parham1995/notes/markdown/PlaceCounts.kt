@@ -3,7 +3,7 @@ package me.parham1995.notes.markdown
 import java.time.LocalDate
 
 /**
- * The count each place's row shows (`redesign.md` in notes-linux's
+ * The count each place's row shows (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 3.2); 0 draws nothing. [areas] is each area's open
  * tasks by id, [Areas.NONE] for No area.
  */

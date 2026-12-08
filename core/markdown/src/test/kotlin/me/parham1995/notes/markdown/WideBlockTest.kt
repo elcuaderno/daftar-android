@@ -7,7 +7,7 @@ import org.junit.Test
  * A block wider than the prose, and where it stands.
  *
  * The first six tests are the ones every Daftar app must have
- * (`wide-blocks.md` in notes-linux's `docs/specs/`), by the spec's names: the
+ * (`wide-blocks.md` in daftar-linux's `docs/specs/`), by the spec's names: the
  * text size 16, `text_width = 35` (a measure of 560), 40 at each side and
  * `block_width = 60` (960).
  */

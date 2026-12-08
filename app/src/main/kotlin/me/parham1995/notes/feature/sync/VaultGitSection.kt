@@ -31,7 +31,7 @@ import me.parham1995.notes.ui.text
 
 /**
  * What one clone is, from its own git config: read-only, and its address
- * (`read-only-vault.md` in notes-linux's `docs/specs/`, section 4).
+ * (`read-only-vault.md` in daftar-linux's `docs/specs/`, section 4).
  *
  * Shown only for a vault that is a clone, which here is one synced over SSH.
  * The spec's Name, Email and SSH key fields are not on this card: on Android
@@ -124,7 +124,7 @@ internal fun VaultGitCards(
 
 /**
  * Whether this phone follows the settings a vault carries, and which
- * (`vault-config.md` in notes-linux's `docs/specs/`, sections 1 and 4): one
+ * (`vault-config.md` in daftar-linux's `docs/specs/`, sections 1 and 4): one
  * switch for all of them, and one for each key the vault being read sets.
  */
 @Composable

@@ -28,7 +28,7 @@ internal object Contrast {
 /**
  * How strongly the reader washes a colour under the text it marks: a
  * callout's panel and its hairline, a date chip, a highlight and a table's
- * stripe (`look.md` in notes-linux's `docs/specs/`). One place, so the
+ * stripe (`look.md` in daftar-linux's `docs/specs/`). One place, so the
  * contrast tests compute the same backgrounds the page draws.
  */
 internal object ReaderTints {

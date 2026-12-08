@@ -68,7 +68,7 @@ object TaskBoard {
      * [today], or all of them when it is null. By status, a Waiting column
      * stands between In Progress and Done when [statuses] has an on-hold
      * status; a drop on it sets the first of them (`work-items.md` in
-     * notes-linux's `docs/specs/`, section 2.1).
+     * daftar-linux's `docs/specs/`, section 2.1).
      */
     fun <T> columns(
         tasks: List<T>,

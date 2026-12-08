@@ -80,7 +80,7 @@ data class TodayUiState(
 )
 
 /**
- * Today (`redesign.md` in notes-linux's `docs/specs/`, section 7): the day's
+ * Today (`redesign.md` in daftar-linux's `docs/specs/`, section 7): the day's
  * meetings, Do today, the job search's next event and the slipped and
  * waiting tasks, narrowed by the focus. Home's Today card reads the same.
  */

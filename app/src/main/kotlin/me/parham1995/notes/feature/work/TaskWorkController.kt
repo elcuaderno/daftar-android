@@ -18,7 +18,7 @@ import me.parham1995.notes.ui.undoable
 /**
  * What a task's form and menu write, for any view model that shows tasks:
  * whom it waits for and its epic, an ID, and what it waits on, each through
- * [VaultWriteRepository] (`work-items.md` in notes-linux's `docs/specs/`,
+ * [VaultWriteRepository] (`work-items.md` in daftar-linux's `docs/specs/`,
  * sections 3 and 4.2). [current] is the vault's work as it is now, and
  * [said] reports what came of each write: the form's Save with Undo
  * (`redesign.md`, section 13).

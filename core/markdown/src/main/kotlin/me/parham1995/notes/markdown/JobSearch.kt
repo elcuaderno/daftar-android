@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 import java.util.Locale
 
 /**
- * One application of the job search (`job-board.md` in notes-linux's
+ * One application of the job search (`job-board.md` in daftar-linux's
  * `docs/specs/`, section 1): a note with a non-empty `job_stage`, its
  * stage in lower case, and the next booked event and step when it has one.
  */

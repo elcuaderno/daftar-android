@@ -176,7 +176,7 @@ object VaultEdits {
      * The editor's save: the note reads [text], when the file is still
      * [opened], the text the editor opened. A file that is something else by
      * now -- written at the desk while the note was open here -- throws
-     * [NoteChanged] and nothing is written (`look.md` in notes-linux's
+     * [NoteChanged] and nothing is written (`look.md` in daftar-linux's
      * `docs/specs/`, "Android: the editor"). Null when the note already reads
      * [text], which is this same save having landed once.
      */
@@ -198,7 +198,7 @@ object VaultEdits {
      * now -- and only while that front matter is still [frontMatter], the one
      * the form was read from; otherwise [PropertyFailure] says it changed.
      * Every line the change does not touch prints as it was, and the body is
-     * never touched (`properties.md` in notes-linux's `docs/specs/`). Null
+     * never touched (`properties.md` in daftar-linux's `docs/specs/`). Null
      * when the note already says this.
      */
     fun setProperty(
@@ -300,7 +300,7 @@ object VaultEdits {
      * Found by [TaskLine.locate], and a task that is not there throws
      * [TaskNotFound], as [reschedule] does. A repeat whose rule the app does
      * not work out is ticked with no next occurrence, as
-     * `jalali-recurrence.md` in notes-linux's `docs/specs/` has it.
+     * `jalali-recurrence.md` in daftar-linux's `docs/specs/` has it.
      *
      * Run twice, it changes nothing the second time. That is free for every
      * status but a repeat ticked done, whose next occurrence reads the same

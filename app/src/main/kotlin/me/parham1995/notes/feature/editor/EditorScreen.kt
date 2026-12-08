@@ -76,7 +76,7 @@ internal const val FORMAT_BAR_TAG = "format-bar"
 internal const val KEYBOARD_BAR_TAG = "keyboard-bar"
 
 /**
- * A note's text, edited (`look.md` in notes-linux's `docs/specs/`, "Android:
+ * A note's text, edited (`look.md` in daftar-linux's `docs/specs/`, "Android:
  * the editor"). Done and Back save when the text changed, as one commit, and
  * then [onClose] says whether anything was written and the number of the
  * heading the caret was under, for the reader to go back to.
@@ -342,7 +342,7 @@ private class BarButton(
 
 /**
  * The bar above the keyboard, while the editor is open (`redesign.md` in
- * notes-linux's `docs/specs/`, wave 2's Android editor toolbar): a task
+ * daftar-linux's `docs/specs/`, wave 2's Android editor toolbar): a task
  * box, a list, a heading, indent and outdent, a link to a note, a tag and a
  * due date at the caret, and undo and redo. Each button is one undo step
  * ([EditorSession.run]) and takes no focus, so the keys stay the text's.

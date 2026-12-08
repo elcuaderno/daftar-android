@@ -18,7 +18,7 @@ import java.time.Instant
 
 /**
  * How a concept of the Open Knowledge Format is shown
- * (`open-knowledge-format.md` in notes-linux's `docs/specs/`, section 2): the
+ * (`open-knowledge-format.md` in daftar-linux's `docs/specs/`, section 2): the
  * Concept row's chips say what the front matter says, Mark as Verified
  * reaches its handler, and the reader's line is the link it says it is.
  */

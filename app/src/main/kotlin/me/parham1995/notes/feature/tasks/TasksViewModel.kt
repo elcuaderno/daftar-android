@@ -40,14 +40,14 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * The Tasks views (`redesign.md` in notes-linux's `docs/specs/`, section
+ * The Tasks views (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 4.3), one segmented control: what can be done now, what waits on someone,
  * the board and the epics. Today is a screen of its own.
  */
 enum class TaskView { READY, WAITING, BOARD, EPICS }
 
 /**
- * A group of the Ready or the Waiting list (`work-items.md` in notes-linux's
+ * A group of the Ready or the Waiting list (`work-items.md` in daftar-linux's
  * `docs/specs/`, section 6): a note and its heading, or whom the tasks wait
  * for, null for those that name no one ("Someone").
  */

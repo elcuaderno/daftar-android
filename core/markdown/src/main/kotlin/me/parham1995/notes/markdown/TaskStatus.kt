@@ -72,7 +72,7 @@ enum class StatusType {
 /**
  * How far along a status is, whatever its type says of open and closed: the
  * five of Linear and Plane. Views and counts that need "how far along" read
- * this, never the symbol (`work-items.md` in notes-linux's `docs/specs/`,
+ * this, never the symbol (`work-items.md` in daftar-linux's `docs/specs/`,
  * section 2.2).
  */
 enum class TaskCategory {

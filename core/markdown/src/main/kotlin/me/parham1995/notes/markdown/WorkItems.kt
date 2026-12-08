@@ -5,7 +5,7 @@ import java.util.Locale
 
 /**
  * One task as the work items read it: where it is, what its status is, and
- * the fields that tie it to others (`work-items.md` in notes-linux's
+ * the fields that tie it to others (`work-items.md` in daftar-linux's
  * `docs/specs/`, which Daftar for Linux and the Mac follow too).
  */
 data class WorkTask(
@@ -378,7 +378,7 @@ class WorkItems(
     }
 
     /**
-     * What comes in the next seven days (`redesign.md` in notes-linux's
+     * What comes in the next seven days (`redesign.md` in daftar-linux's
      * `docs/specs/`, section 5): the open tasks whose day -- the `📅`, else
      * the `⏳` -- is from tomorrow to the seventh day after [today], both
      * included. One group a day that has a task, in date order; in a day,

@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * A highlight is a tint under the text, and what is inside it keeps its own
- * colours: bold its orange, italic the text's (`look.md` in notes-linux's
+ * colours: bold its orange, italic the text's (`look.md` in daftar-linux's
  * `docs/specs/`). On the solid fill of before, orange on amber did not read;
  * on the tint, bold keeps its hue and is toned until it reads on the fill.
  */

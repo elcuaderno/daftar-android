@@ -26,7 +26,7 @@ import javax.inject.Singleton
 
 /**
  * One vault's places and areas as the screens read them (`redesign.md` in
- * notes-linux's `docs/specs/`, sections 2, 3 and 6): its `.daftar.toml`'s
+ * daftar-linux's `docs/specs/`, sections 2, 3 and 6): its `.daftar.toml`'s
  * tables, which area each note is in, the focus, the job search and the
  * inbox note.
  */

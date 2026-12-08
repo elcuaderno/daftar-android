@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * A task's ID, the Tasks plugin's `🆔`, and the `⛔` list of the IDs it
- * waits on (`work-items.md` in notes-linux's `docs/specs/`, sections 3.2
+ * waits on (`work-items.md` in daftar-linux's `docs/specs/`, sections 3.2
  * and 3.3, which Daftar for Linux and the Mac follow too).
  */
 object TaskIds {

@@ -70,7 +70,7 @@ object TaskSymbols {
 }
 
 /**
- * The rules of a task drawn in the editor (`look.md` in notes-linux's
+ * The rules of a task drawn in the editor (`look.md` in daftar-linux's
  * `docs/specs/`, "Editor: the task box" and "Editor: date chips"). Each is a
  * pure rule over a line, so none needs a screen.
  */

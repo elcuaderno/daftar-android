@@ -135,7 +135,7 @@ enum class ThemeChoice {
  * under it: as the vault says ([VAULT], the default), [ALWAYS] or [NEVER].
  *
  * `appearance.fold_sections` in the other apps' config, which Android has no
- * file for (`folded-sections.md` in notes-linux's `docs/specs/`). It is about
+ * file for (`folded-sections.md` in daftar-linux's `docs/specs/`). It is about
  * a note the person has not folded or opened themselves; one they have is
  * kept as they left it.
  */
@@ -219,7 +219,7 @@ data class ReadingSettings(
     /**
      * The widest a table, a code block, a diagram or a picture may grow past
      * the line width, in em of the text size; 0 keeps them inside it.
-     * `appearance.block_width`, `wide-blocks.md` in notes-linux's
+     * `appearance.block_width`, `wide-blocks.md` in daftar-linux's
      * `docs/specs/`. Only a window wider than the line width has room for it.
      */
     val blockWidth: Int = DEFAULT_BLOCK_WIDTH,
@@ -278,7 +278,7 @@ data class ReadingSettings(
      * Show a picture a note takes from the web, `![](https://…)`. Off, such
      * a picture is not asked for until it is tapped, so opening a note tells
      * no site that it was read -- `appearance.remote_images` in the other
-     * apps' config, `remote-images.md` in notes-linux's `docs/specs/`. On by
+     * apps' config, `remote-images.md` in daftar-linux's `docs/specs/`. On by
      * default, as there.
      */
     val remoteImages: Boolean = true,
@@ -342,7 +342,7 @@ data class WriteSettings(
     /**
      * Who Mark as Verified says a concept was verified by, `human:<this>`
      * (`okf.actor` in the other apps' config; `open-knowledge-format.md` in
-     * notes-linux's `docs/specs/`). Empty is the part of the author's email
+     * daftar-linux's `docs/specs/`). Empty is the part of the author's email
      * before the `@`.
      */
     val okfActor: String = "",
@@ -615,7 +615,7 @@ class SettingsStore
         /**
          * The settings the app runs by: the vault's `.daftar.toml` over the
          * app's own, for the keys a vault may set and this app has a setting
-         * for, unless this device declines (`vault-config.md` in notes-linux's
+         * for, unless this device declines (`vault-config.md` in daftar-linux's
          * `docs/specs/`). The vault is the one being read, and its file is
          * read again whenever the settings change and whenever
          * [vaultConfigChanged] says it may have: after each sync.
@@ -874,7 +874,7 @@ class SettingsStore
 
         /**
          * The focus of the vault [vaultId] as it was kept (`redesign.md` in
-         * notes-linux's `docs/specs/`, section 6.6): an area's id, `none`
+         * daftar-linux's `docs/specs/`, section 6.6): an area's id, `none`
          * for No area, or null for no focus. One focus for the app, per
          * vault, on the device and never in the vault; what it names is
          * checked against the vault's areas where it is read

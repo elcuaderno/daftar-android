@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 
 /**
- * Undo on the phone (`redesign.md` in notes-linux's `docs/specs/`, section
+ * Undo on the phone (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 17.9, tests 52 and 53): the Mac's `EditUndoStoreTests` ported by name to
  * [VaultWriteRepository], on a temporary vault and a writer that keeps the
  * repository's file in memory. The phone's editor replaces the note's

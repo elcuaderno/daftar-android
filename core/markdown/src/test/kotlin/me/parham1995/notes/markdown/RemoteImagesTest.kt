@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 /**
- * `remote-images.md` in notes-linux's `docs/specs/`: which pictures of a note
+ * `remote-images.md` in daftar-linux's `docs/specs/`: which pictures of a note
  * ask a site for themselves. The page's table, row for row, on the blocks
  * this app draws -- the renderer turns a remote [MdBlock.Image] into the
  * placeholder when the setting is off (`RemoteImageTest` in the app).

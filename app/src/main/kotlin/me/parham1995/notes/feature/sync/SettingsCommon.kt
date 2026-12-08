@@ -163,7 +163,7 @@ internal fun Blocker.text(): String =
 
 /**
  * What a long press on a setting the vault may hold offers
- * (`vault-config.md` in notes-linux's `docs/specs/`, section 5): Keep on
+ * (`vault-config.md` in daftar-linux's `docs/specs/`, section 5): Keep on
  * This Device, which declines the key, or Follow the Vault, which takes it
  * off the declined list again.
  */

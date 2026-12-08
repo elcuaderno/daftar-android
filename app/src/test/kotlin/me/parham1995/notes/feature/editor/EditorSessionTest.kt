@@ -15,7 +15,7 @@ import me.parham1995.notes.markdown.VaultEdits
 import org.junit.Test
 
 /**
- * The editor's save, by the rule of `look.md` (notes-linux's `docs/specs/`,
+ * The editor's save, by the rule of `look.md` (daftar-linux's `docs/specs/`,
  * "Android: the editor"): one write when the text changed, and nothing
  * written when the file is no longer the text that was opened.
  */

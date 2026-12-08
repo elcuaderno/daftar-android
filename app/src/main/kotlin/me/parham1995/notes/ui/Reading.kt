@@ -47,7 +47,7 @@ private val READING_MARGIN = 16.dp
 /**
  * The room a wide block -- a table, code, a diagram, display math, a picture
  * alone on its line -- may take past the reading column, in dp: `wide-blocks.md`
- * in notes-linux's `docs/specs/`, with [measure] the column (the line width),
+ * in daftar-linux's `docs/specs/`, with [measure] the column (the line width),
  * [pane] the window it sits in, [side] the margin kept at each side and [limit]
  * `appearance.block_width` em at the text size.
  */

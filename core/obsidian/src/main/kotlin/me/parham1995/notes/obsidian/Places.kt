@@ -1,7 +1,7 @@
 package me.parham1995.notes.obsidian
 
 /**
- * The pages a window shows instead of a note (`redesign.md` in notes-linux's
+ * The pages a window shows instead of a note (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 3), by the id a `daftar://open?path=<id>` link
  * names them with (section 3.7). The Tasks views are places of their own
  * here, since a link may name one.

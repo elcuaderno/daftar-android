@@ -80,7 +80,7 @@ import java.time.format.FormatStyle
 /**
  * The day's meetings and its timed tasks on one axis of hours, with the free
  * time between them and a line at now: `today-timeline.md` §5 in
- * notes-linux's `docs/specs/`.
+ * daftar-linux's `docs/specs/`.
  *
  * Its own card under [TodayCard], and only when the day has a week note or a
  * task with a time; the meetings card above stays as it is, with its join

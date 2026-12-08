@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * `redesign.md` in notes-linux's `docs/specs/`, section 17.10, test 54 on
+ * `redesign.md` in daftar-linux's `docs/specs/`, section 17.10, test 54 on
  * Android: the board has one title, "Board", its summary under it, and its
  * view switch under the bar, as a phone always places it.
  */

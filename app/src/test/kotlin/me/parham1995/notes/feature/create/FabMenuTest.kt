@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The creation menu on Home (`redesign.md` in notes-linux's `docs/specs/`,
+ * The creation menu on Home (`redesign.md` in daftar-linux's `docs/specs/`,
  * section 17.7, test 39): it opens to its four items, New note opens the
  * sheet in the root, and a read-only vault with no today's note has no
  * button at all.

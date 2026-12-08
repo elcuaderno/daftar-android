@@ -158,7 +158,7 @@ class EditorRead(
 )
 
 /**
- * How the editor reads one line of Markdown (`look.md` in notes-linux's
+ * How the editor reads one line of Markdown (`look.md` in daftar-linux's
  * `docs/specs/`, "Live preview" and "Android: the editor").
  *
  * It is not the reader's parser. The reader parses a whole note into blocks;

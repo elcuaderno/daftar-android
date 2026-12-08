@@ -21,7 +21,7 @@ import me.parham1995.notes.R
 
 /**
  * "Read-only", by a vault's name: the vault is a clone that is pulled and
- * never written (`read-only-vault.md` in notes-linux's `docs/specs/`, section
+ * never written (`read-only-vault.md` in daftar-linux's `docs/specs/`, section
  * 4). A long press says so in full, as the desktop's tooltip does, and
  * TalkBack reads the full sentence in place of the one word.
  */

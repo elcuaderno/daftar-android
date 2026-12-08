@@ -8,7 +8,7 @@ data class EditorEdit(
 )
 
 /**
- * What the editor's buttons do to a note's text (`look.md` in notes-linux's
+ * What the editor's buttons do to a note's text (`look.md` in daftar-linux's
  * `docs/specs/`, "The format bar" and "Editor: the task box"). Each is a
  * function of the text and the selection, so it is one change and one undo
  * step.
@@ -115,7 +115,7 @@ object EditorCommands {
      * The task on the line that holds [at] with its status set to [status],
      * as [TaskLine.withStatus] says, waiting for [waiting] when that is
      * given: what a status on hold was asked for (`work-items.md` in
-     * notes-linux's `docs/specs/`, section 4.3).
+     * daftar-linux's `docs/specs/`, section 4.3).
      */
     fun setStatus(
         text: String,
@@ -136,7 +136,7 @@ object EditorCommands {
     private const val HEADING_LEVELS = 6
 
     /**
-     * The keyboard bar's task box (`redesign.md` in notes-linux's
+     * The keyboard bar's task box (`redesign.md` in daftar-linux's
      * `docs/specs/`, wave 2's Android editor toolbar): the line that holds
      * [start] becomes a task, `- [ ] `, after its list mark when it has one;
      * a task's box comes off again, leaving the list item.

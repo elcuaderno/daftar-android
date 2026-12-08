@@ -5,7 +5,7 @@ import me.parham1995.notes.R
 
 /**
  * The title of each command the phone has, by its id in the command table
- * (`commands.json`, `redesign.md` in notes-linux's `docs/specs/`, section
+ * (`commands.json`, `redesign.md` in daftar-linux's `docs/specs/`, section
  * 8.4): a string resource `command_<id>` in sentence case, which
  * `CommandTitlesTest` holds to the table's title, ignoring case. A menu or a
  * button that names a command takes its words from here.

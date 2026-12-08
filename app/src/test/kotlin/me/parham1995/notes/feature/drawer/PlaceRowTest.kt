@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * A drawer place to a screen reader (`redesign.md` in notes-linux's
+ * A drawer place to a screen reader (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 3.8): one element, named in words with its count,
  * the focused area saying so -- the words Linux's sidebar says.
  */

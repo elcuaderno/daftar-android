@@ -19,7 +19,7 @@ import me.parham1995.notes.markdown.EditUndo
 import me.parham1995.notes.markdown.NoticeTime
 
 /**
- * What a screen's snackbar says after a write (`redesign.md` in notes-linux's
+ * What a screen's snackbar says after a write (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 13.4): the words, whether it offers Undo, and
  * whether it says something was not done.
  */

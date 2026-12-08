@@ -16,7 +16,7 @@ import me.parham1995.notes.markdown.HighlightColor
 import me.parham1995.notes.markdown.TaskTint
 
 /**
- * The editor's look, "naz, refined" (`look.md` in notes-linux's
+ * The editor's look, "naz, refined" (`look.md` in daftar-linux's
  * `docs/specs/`, "Android: the editor"): the numbers every app shares.
  *
  * A size is times the phone's own text size. A colour says what a thing is,

@@ -5,7 +5,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * The redesign's wave 1 on the phone (`redesign.md` in notes-linux's
+ * The redesign's wave 1 on the phone (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17): Upcoming (15), the page header (23 to 25) and
  * the empty states (40 to 47), by the spec's names. Today is 2026-12-01, a
  * Tuesday.

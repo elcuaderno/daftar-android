@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * The apps' one list of commands (`commands.json` beside `redesign.md` in
- * notes-linux's `docs/specs/`, section 8). This app keeps a byte-for-byte
+ * daftar-linux's `docs/specs/`, section 8). This app keeps a byte-for-byte
  * copy in its resources, refreshed with `just commands`; the phone has no
  * keys, so what it reads is where each command is ([Command.android]) and
  * its title, which every `command_*` string resource repeats.

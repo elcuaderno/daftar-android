@@ -6,7 +6,7 @@ import java.util.Locale
 
 /**
  * What a place says when it has nothing to show (`redesign.md` in
- * notes-linux's `docs/specs/`, section 11): an icon, a title, one line, and
+ * daftar-linux's `docs/specs/`, section 11): an icon, a title, one line, and
  * at most one action. The words are the spec's, said in English by [title]
  * and [line]; the app says the same [kind] with its own string resources, so
  * a Persian phone reads them in Persian, and a test holds the two together.

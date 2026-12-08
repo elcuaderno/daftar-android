@@ -127,7 +127,7 @@ class FileDrawerViewModel
         work: WorkRepository,
     ) : ViewModel() {
         /**
-         * The drawer's places (`redesign.md` in notes-linux's `docs/specs/`,
+         * The drawer's places (`redesign.md` in daftar-linux's `docs/specs/`,
          * section 4.3): its rows by section, each with its count, and the
          * vault's areas, off the main thread.
          */

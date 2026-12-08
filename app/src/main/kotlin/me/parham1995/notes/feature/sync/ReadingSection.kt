@@ -28,7 +28,7 @@ private const val PERCENT = 100
 
 /**
  * How notes are set: one control of the settings table (`redesign.md` in
- * notes-linux's `docs/specs/`, section 14.1) by its row's key, which the
+ * daftar-linux's `docs/specs/`, section 14.1) by its row's key, which the
  * page it is on puts in its section's card.
  *
  * The first settings in this app that are about reading rather than syncing,

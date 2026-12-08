@@ -7,7 +7,7 @@ import java.nio.file.Files
 
 /**
  * The app's settings from the vault's `.daftar.toml`: the tests
- * `vault-config.md` in notes-linux's `docs/specs/` asks of every app, by the
+ * `vault-config.md` in daftar-linux's `docs/specs/` asks of every app, by the
  * names it gives them. The author's order and where a change in the app is
  * written need a repository and a settings store, so those two are in
  * core/data.

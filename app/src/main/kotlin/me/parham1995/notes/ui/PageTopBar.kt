@@ -18,7 +18,7 @@ import me.parham1995.notes.markdown.PageHeader
 import java.time.format.DateTimeFormatter
 
 /**
- * The one page header of a work page (`redesign.md` in notes-linux's
+ * The one page header of a work page (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 12): the place's name as the title, the summary of
  * its counts as the subtitle, and its menus and toggles as the bar's
  * actions. It collapses with the page when given [scrollBehavior]; a view

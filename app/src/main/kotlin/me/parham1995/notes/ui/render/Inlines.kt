@@ -160,7 +160,7 @@ private fun appendInlines(
 
             // @markup.italic
             is MdInline.Emphasis ->
-                // Slanted, in the text's own colour (look.md in notes-linux's docs/specs).
+                // Slanted, in the text's own colour (look.md in daftar-linux's docs/specs).
                 builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
                     appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked, coloured)
                 }
@@ -200,7 +200,7 @@ private fun appendInlines(
             is MdInline.Highlight -> {
                 val fill = highlightFill(node.color, colors.accents)
                 builder.withStyle(SpanStyle(background = fill.copy(alpha = ReaderTints.HIGHLIGHT))) {
-                    // A highlight is a tint: what is inside keeps its own colours (look.md in notes-linux's docs/specs).
+                    // A highlight is a tint: what is inside keeps its own colours (look.md in daftar-linux's docs/specs).
                     val seen = fill.washOver(colors.background, ReaderTints.HIGHLIGHT)
                     appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, seen, coloured)
                 }

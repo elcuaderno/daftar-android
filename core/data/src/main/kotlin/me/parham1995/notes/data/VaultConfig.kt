@@ -87,7 +87,7 @@ class VaultConfigStore
 
 /**
  * Which of the app's settings came from the vault being read, and whether
- * this device follows the vault at all (`vault-config.md` in notes-linux's
+ * this device follows the vault at all (`vault-config.md` in daftar-linux's
  * `docs/specs/`, sections 1 and 4).
  */
 data class FromVault(
@@ -145,7 +145,7 @@ data class FromVault(
  * The keys are the desktop's, and some of this app's settings are in other
  * units. Such a one is said in the spec's key when its value can be said
  * there exactly, and in `[android]` when it cannot (`vault-config.md` in
- * notes-linux's `docs/specs/`, section 5, "On the phone").
+ * daftar-linux's `docs/specs/`, section 5, "On the phone").
  */
 class SettingBinding<T : Any>(
     /** The key the declined list and "From the vault" go by. */

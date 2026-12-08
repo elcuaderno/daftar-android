@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The reader's measures (`look.md` in notes-linux's `docs/specs/`, Text and
+ * The reader's measures (`look.md` in daftar-linux's `docs/specs/`, Text and
  * Headings), as rules and as drawn: a line 1.65 times the text, 2 times in a
  * right-to-left block, the heading scale in em of the body, and the phone's
  * own font scale on top of all of it.

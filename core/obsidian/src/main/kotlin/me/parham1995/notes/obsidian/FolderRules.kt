@@ -7,7 +7,7 @@ enum class FolderDirection { AUTO, RTL, LTR }
 
 /**
  * What one note takes from the `[folders."<folder>"]` sections of its vault's
- * `.daftar.toml` (`more-vault-settings.md` in notes-linux's `docs/specs/`,
+ * `.daftar.toml` (`more-vault-settings.md` in daftar-linux's `docs/specs/`,
  * section 6): null for a key no folder above the note sets.
  */
 data class FolderRule(

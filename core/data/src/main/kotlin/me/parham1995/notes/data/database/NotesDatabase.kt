@@ -593,7 +593,7 @@ abstract class NotesDatabase : RoomDatabase() {
             }
 
         /**
-         * 20 -> 21: the work items (`work-items.md` in notes-linux's
+         * 20 -> 21: the work items (`work-items.md` in daftar-linux's
          * `docs/specs/`). A task's start date, ID, what it waits on, whom it
          * waits for, its epic field, its parent and the epics its headings
          * link; whether a note is an epic, and its status, target and id.

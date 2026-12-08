@@ -16,7 +16,7 @@ import me.parham1995.notes.R
 
 /**
  * The Tasks views as one segmented control, `Ready · Waiting · Board ·
- * Epics` (`redesign.md` in notes-linux's `docs/specs/`, section 4.3), right
+ * Epics` (`redesign.md` in daftar-linux's `docs/specs/`, section 4.3), right
  * under the top bar of whichever view is on screen.
  */
 @Composable

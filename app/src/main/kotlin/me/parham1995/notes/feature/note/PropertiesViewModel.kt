@@ -62,7 +62,7 @@ data class PropertiesState(
 
 /**
  * The front matter of a note as a form: a row for each property, changed one
- * edit at a time -- `properties.md` in notes-linux's `docs/specs/`.
+ * edit at a time -- `properties.md` in daftar-linux's `docs/specs/`.
  *
  * Each edit is queued with the front matter it was read from, and is refused
  * when the note's front matter has changed since; then, as after every

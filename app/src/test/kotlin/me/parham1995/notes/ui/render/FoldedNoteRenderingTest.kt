@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * Notes that open folded, through the real page, on a made-up note: one the
  * person has not folded opens with every section shut and each heading
  * saying what it holds; one they folded or opened opens as they left it
- * (`folded-sections.md` in notes-linux's `docs/specs/`, and the same four
+ * (`folded-sections.md` in daftar-linux's `docs/specs/`, and the same four
  * cases as `FoldedNotesTests` on the Mac).
  *
  * The page is given its folds the way the note screen gives them: what the

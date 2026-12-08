@@ -68,7 +68,7 @@ class VaultIndexerTest {
         }
 
     /**
-     * `open-knowledge-format.md` in notes-linux's `docs/specs/`, section 3:
+     * `open-knowledge-format.md` in daftar-linux's `docs/specs/`, section 3:
      * a resolved Markdown link is a link like a wikilink.
      */
     @Test

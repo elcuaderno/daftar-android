@@ -96,7 +96,7 @@ class SettingsStoreTest {
             assertThat(reading.showHiddenFiles).isTrue()
         }
 
-    /** `remote-images.md` in notes-linux's `docs/specs/`: on when never written, off only when set off. */
+    /** `remote-images.md` in daftar-linux's `docs/specs/`: on when never written, off only when set off. */
     @Test
     fun `pictures from the web are shown by default, and the switch survives a round trip`() =
         runTest {
@@ -108,7 +108,7 @@ class SettingsStoreTest {
             assertThat(store.current().reading.remoteImages).isTrue()
         }
 
-    /** `look.md` in notes-linux's `docs/specs/`: `editor.live_preview` is on with no setting. */
+    /** `look.md` in daftar-linux's `docs/specs/`: `editor.live_preview` is on with no setting. */
     @Test
     fun `the editor hides marks by default, and the switch survives a round trip`() =
         runTest {
@@ -120,7 +120,7 @@ class SettingsStoreTest {
             assertThat(store.current().reading.livePreview).isTrue()
         }
 
-    /** `look.md` in notes-linux's `docs/specs/`: `editor.format_bar` is on with no setting. */
+    /** `look.md` in daftar-linux's `docs/specs/`: `editor.format_bar` is on with no setting. */
     @Test
     fun `the editor shows its format bar by default, and the switch survives a round trip`() =
         runTest {
@@ -132,7 +132,7 @@ class SettingsStoreTest {
             assertThat(store.current().reading.formatBar).isTrue()
         }
 
-    /** `folded-sections.md` in notes-linux's `docs/specs/`: as the vault says until chosen otherwise. */
+    /** `folded-sections.md` in daftar-linux's `docs/specs/`: as the vault says until chosen otherwise. */
     @Test
     fun `notes open folded as the vault says by default, and the choice survives a round trip`() =
         runTest {

@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import kotlin.random.Random
 
-/** The format bar's buttons: `look.md` in notes-linux's `docs/specs/`, "The format bar". */
+/** The format bar's buttons: `look.md` in daftar-linux's `docs/specs/`, "The format bar". */
 class EditorCommandsTest {
     /** Runs [command] on [text], where `|` marks the two ends of the selection, and marks them in what comes back. */
     private fun run(

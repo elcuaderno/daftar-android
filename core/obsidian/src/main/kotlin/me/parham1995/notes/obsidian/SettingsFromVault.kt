@@ -68,7 +68,7 @@ data class ResolvedSettings(
 }
 
 /**
- * The app's settings from the vault: `vault-config.md` in notes-linux's
+ * The app's settings from the vault: `vault-config.md` in daftar-linux's
  * `docs/specs/`, which Daftar for Linux and the Mac follow too. Change a rule
  * here and theirs have to follow.
  *

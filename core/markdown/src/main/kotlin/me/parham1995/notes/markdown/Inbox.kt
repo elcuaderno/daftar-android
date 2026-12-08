@@ -1,7 +1,7 @@
 package me.parham1995.notes.markdown
 
 /**
- * One item of the inbox note (`redesign.md` in notes-linux's `docs/specs/`,
+ * One item of the inbox note (`redesign.md` in daftar-linux's `docs/specs/`,
  * section 3.4): its first [line] (from 0), its [lines] as the note has them
  * without a `\r`, the [heading] it is under, and its [text] on one line,
  * the first line without its list mark, which a list shows.

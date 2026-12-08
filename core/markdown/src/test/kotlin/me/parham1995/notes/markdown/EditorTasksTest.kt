@@ -5,7 +5,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * A task in the editor: `look.md` in notes-linux's `docs/specs/`, "Editor:
+ * A task in the editor: `look.md` in daftar-linux's `docs/specs/`, "Editor:
  * the task box" and "Editor: date chips". The tests named in camel case are
  * the ones every app has, with today given as 2026-11-22.
  */

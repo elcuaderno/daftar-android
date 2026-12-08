@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * A Markdown link resolved as the Open Knowledge Format says
- * (`open-knowledge-format.md` in notes-linux's `docs/specs/`, section 3), by
+ * (`open-knowledge-format.md` in daftar-linux's `docs/specs/`, section 3), by
  * the test name the spec gives.
  */
 class OkfLinksTest {

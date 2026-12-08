@@ -183,7 +183,7 @@ class VaultWriteRepositoryTest {
 
     /**
      * Mark as Verified through the app's one write path
-     * (`open-knowledge-format.md` in notes-linux's `docs/specs/`, section 2);
+     * (`open-knowledge-format.md` in daftar-linux's `docs/specs/`, section 2);
      * what it writes, line by line, is `markAsVerifiedWritesOneEvent` in core/markdown.
      */
     @Test
@@ -753,7 +753,7 @@ class VaultWriteRepositoryTest {
             assertThat(writes.restore(vaultId, path, "0123456789abcdef", "then\n")).isEqualTo(WriteResult.Unchanged)
         }
 
-    /** `aSaveOnThePhoneRefusesAChangedFile` of `look.md` in notes-linux's `docs/specs/`. */
+    /** `aSaveOnThePhoneRefusesAChangedFile` of `look.md` in daftar-linux's `docs/specs/`. */
     @Test
     fun aSaveOnThePhoneRefusesAChangedFile() =
         runTest {

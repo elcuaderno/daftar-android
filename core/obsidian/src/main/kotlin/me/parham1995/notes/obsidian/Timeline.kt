@@ -12,7 +12,7 @@ import java.time.ZoneId
  * task has no time zone. [text] is the rest of the text, trimmed, which is
  * what the timeline shows -- everywhere else the text is left as it is.
  *
- * `today-timeline.md` §1 in notes-linux's `docs/specs/`, shared with Daftar
+ * `today-timeline.md` §1 in daftar-linux's `docs/specs/`, shared with Daftar
  * for Linux and the Mac.
  */
 data class TaskTime(
@@ -117,7 +117,7 @@ data class DayTimeline(
 
 /**
  * The day's meetings and timed tasks on one axis of hours, with the free
- * time between them and a line at now -- `today-timeline.md` in notes-linux's
+ * time between them and a line at now -- `today-timeline.md` in daftar-linux's
  * `docs/specs/`, shared with Daftar for Linux and the Mac.
  */
 object Timeline {

@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Keep on This Device and Follow the Vault, on a long press of a setting
- * (`vault-config.md` in notes-linux's `docs/specs/`, section 5): the hold
+ * (`vault-config.md` in daftar-linux's `docs/specs/`, section 5): the hold
  * opens the menu and its item reaches its handler, and a tap is still the
  * setting's own.
  */

@@ -5,7 +5,7 @@ import java.util.Locale
 
 /**
  * The `[work]` table of a vault's `.daftar.toml` (`work-items.md` in
- * notes-linux's `docs/specs/`, section 1). Each key the vault leaves out, or
+ * daftar-linux's `docs/specs/`, section 1). Each key the vault leaves out, or
  * writes with a value that does not fit, is the default.
  */
 data class WorkSettings(

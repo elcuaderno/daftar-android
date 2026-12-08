@@ -22,7 +22,7 @@ data class VaultRule(
 
 /**
  * The notification rules of every vault (`notification-rules.md` in
- * notes-linux's `docs/specs/`), and the day each was last checked.
+ * daftar-linux's `docs/specs/`), and the day each was last checked.
  *
  * Every vault, not only the one being read: a rule is about a note of its own
  * vault, and a diary in the second repository is as easy to forget as one in

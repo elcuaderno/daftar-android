@@ -6,7 +6,7 @@ import java.time.LocalTime
 
 /**
  * A note's front matter as Obsidian's Properties view shows it: a row for
- * each property, with a type -- `properties.md` in notes-linux's
+ * each property, with a type -- `properties.md` in daftar-linux's
  * `docs/specs/`, which the Mac and Linux keep too.
  *
  * A property the form did not change prints as it was read, byte for byte; a

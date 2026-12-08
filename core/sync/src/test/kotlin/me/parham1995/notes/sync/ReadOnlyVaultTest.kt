@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * The parts of a read-only vault that need no repository
- * (`read-only-vault.md` in notes-linux's `docs/specs/`), by the spec's test
+ * (`read-only-vault.md` in daftar-linux's `docs/specs/`), by the spec's test
  * names where it has one.
  */
 class ReadOnlyVaultTest {

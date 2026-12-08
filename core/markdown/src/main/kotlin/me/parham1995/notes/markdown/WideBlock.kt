@@ -2,7 +2,7 @@ package me.parham1995.notes.markdown
 
 /**
  * A table, a code block or a picture wider than the prose may grow past the
- * measure into the room beside it: `wide-blocks.md` in notes-linux's
+ * measure into the room beside it: `wide-blocks.md` in daftar-linux's
  * `docs/specs/`, which Daftar for Linux and the Mac follow too.
  *
  * Where such a block stands: its [width] and its [offset] from the pane's

@@ -68,7 +68,7 @@ import java.time.ZoneOffset
  * The note's front matter as a form, as Obsidian's Properties view edits it:
  * a row per property with a control for its type, a menu to rename or remove
  * it, and Add property. Front matter the form cannot show is said so, with
- * the reason, and shown as it is written. `properties.md` in notes-linux's
+ * the reason, and shown as it is written. `properties.md` in daftar-linux's
  * `docs/specs/`.
  */
 @OptIn(ExperimentalMaterial3Api::class)

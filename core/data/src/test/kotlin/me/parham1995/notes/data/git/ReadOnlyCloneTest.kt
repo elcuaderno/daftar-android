@@ -24,7 +24,7 @@ import java.nio.file.Files
 
 /**
  * A read-only clone, against repositories on disk: the tests
- * `read-only-vault.md` in notes-linux's `docs/specs/` asks of every app, by
+ * `read-only-vault.md` in daftar-linux's `docs/specs/` asks of every app, by
  * the names it gives them.
  *
  * Two clones of one bare remote. The first is a desk, which commits and

@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 /**
- * Creation and the place links (`redesign.md` in notes-linux's
+ * Creation and the place links (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17, tests 13 and 35 to 37). Test 39, the menu on
  * Home, is the app's `FabMenuTest`.
  */

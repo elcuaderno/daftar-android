@@ -38,7 +38,7 @@ import java.time.format.FormatStyle
 /**
  * A note as an A4 PDF, for sending to someone who does not read markdown.
  *
- * `export.md` in notes-linux's `docs/specs/` is what Linux and the Mac make,
+ * `export.md` in daftar-linux's `docs/specs/` is what Linux and the Mac make,
  * by running `daftar-cli export`; a phone cannot run it, so this draws the
  * same page with the platform's own PDF writer and text layout, as far as
  * that goes: A4, a bar along the top of every page, the title with the

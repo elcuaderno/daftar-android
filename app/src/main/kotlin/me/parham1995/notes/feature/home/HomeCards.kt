@@ -51,7 +51,7 @@ data class HomeInbox(
 )
 
 /**
- * Home's Inbox card (`redesign.md` in notes-linux's `docs/specs/`, section
+ * Home's Inbox card (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 4.3): the count of the inbox's items and its first three; a tap opens the
  * Inbox screen.
  */

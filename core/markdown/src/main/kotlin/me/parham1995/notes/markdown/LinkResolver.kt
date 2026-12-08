@@ -128,7 +128,7 @@ class LinkResolver(
     /**
      * A path from the bundle's root: the nearest folder at or above the
      * note that is one, else the vault's root (`open-knowledge-format.md` in
-     * notes-linux's `docs/specs/`, section 3). It is only what it says: a
+     * daftar-linux's `docs/specs/`, section 3). It is only what it says: a
      * path that climbs above its root names nothing, and one that names no
      * file there is not looked for anywhere else.
      */

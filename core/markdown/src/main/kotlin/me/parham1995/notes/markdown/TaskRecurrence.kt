@@ -44,7 +44,7 @@ enum class RecurrenceUnit {
  * The plain intervals include months and years of the Jalali calendar, `every
  * jalali month`, for a bill that falls on a day of the Jalali month: the dates
  * stay Gregorian and only the step is taken in the Jalali calendar. Daftar for
- * Linux and the Mac read the same rules, `jalali-recurrence.md` in notes-linux's
+ * Linux and the Mac read the same rules, `jalali-recurrence.md` in daftar-linux's
  * `docs/specs/`.
  */
 object TaskRecurrence {
@@ -93,7 +93,7 @@ object TaskRecurrence {
      * 3177, or when months and years would take more than [MAX_STEPS]: there
      * is no next day to write, and the tick finishes the task without one
      * rather than failing or writing one already overdue. The rule is
-     * `jalali-recurrence.md`'s, in notes-linux's `docs/specs/`.
+     * `jalali-recurrence.md`'s, in daftar-linux's `docs/specs/`.
      */
     fun next(
         from: LocalDate,

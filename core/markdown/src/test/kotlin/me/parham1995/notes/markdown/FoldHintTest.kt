@@ -7,7 +7,7 @@ import org.junit.Test
  * What a folded heading says about the section under it.
  *
  * The first five tests are the table every Daftar app must pass
- * (`folded-sections.md` in notes-linux's `docs/specs/`, and
+ * (`folded-sections.md` in daftar-linux's `docs/specs/`, and
  * `web/test/folds.test.mjs` in the other two apps); the rest are how the
  * section is counted from a note's blocks.
  */

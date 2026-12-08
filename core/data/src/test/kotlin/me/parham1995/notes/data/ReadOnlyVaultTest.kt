@@ -34,7 +34,7 @@ import java.nio.file.Files
 /**
  * A read-only vault and the vault's own settings, through the app's one
  * write path and its settings store, on a real clone of a repository on this
- * disk: the tests `read-only-vault.md` and `vault-config.md` in notes-linux's
+ * disk: the tests `read-only-vault.md` and `vault-config.md` in daftar-linux's
  * `docs/specs/` ask of every app that need more than a pure function, by the
  * names they give them.
  */

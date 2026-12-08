@@ -3,7 +3,7 @@ package me.parham1995.notes.markdown
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-/** How the editor reads a line: `look.md` in notes-linux's `docs/specs/`. */
+/** How the editor reads a line: `look.md` in daftar-linux's `docs/specs/`. */
 class EditorMarkupTest {
     private fun read(
         text: String,

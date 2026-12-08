@@ -22,7 +22,7 @@ data class TodayWaitingGroup(
 )
 
 /**
- * Today's task lists (`redesign.md` in notes-linux's `docs/specs/`, sections
+ * Today's task lists (`redesign.md` in daftar-linux's `docs/specs/`, sections
  * 7.2 and 7.3), a port of `TaskLists.groups`: [doToday] and the slipped and
  * waiting tasks, each task once.
  */

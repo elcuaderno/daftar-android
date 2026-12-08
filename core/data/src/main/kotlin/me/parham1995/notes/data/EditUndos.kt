@@ -26,7 +26,7 @@ data class UndoOutcome(
 
 /**
  * The receipts of the edits made outside an editor (`redesign.md` in
- * notes-linux's `docs/specs/`, section 13.4): the newest [DEPTH] of them,
+ * daftar-linux's `docs/specs/`, section 13.4): the newest [DEPTH] of them,
  * newest last, all of one vault. An edit in another vault empties the list,
  * as leaving the vault does; Undo takes the last, and the one before it
  * becomes the last.

@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 /**
  * A read-only vault and the vault's settings, where they are shown
  * (`read-only-vault.md` section 4 and `vault-config.md` section 4 in
- * notes-linux's `docs/specs/`): each switch reaches its handler, and what is
+ * daftar-linux's `docs/specs/`): each switch reaches its handler, and what is
  * said to be off is off.
  */
 @RunWith(RobolectricTestRunner::class)

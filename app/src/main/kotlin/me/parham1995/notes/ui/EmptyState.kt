@@ -31,7 +31,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
- * The one empty-state component (`redesign.md` in notes-linux's
+ * The one empty-state component (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 11.1): the place's icon in a circle, a title, one
  * line, and at most one button, for a place whose whole content is empty.
  * [compact] leaves the icon out and sets the title smaller, for a part of a

@@ -10,7 +10,7 @@ import java.time.LocalDate
  * Daftar's own settings in place of `.obsidian/`: the new place first, the
  * old file when it is not there, never the two together. The first six are
  * the tests every Daftar app must have (`no-obsidian-folder.md` in
- * notes-linux's `docs/specs/`), by the spec's names; the sixth is
+ * daftar-linux's `docs/specs/`), by the spec's names; the sixth is
  * `theFolderIsSkipped` in `VaultFilterTest`, where the phone decides it.
  */
 class DaftarPlacesTest {

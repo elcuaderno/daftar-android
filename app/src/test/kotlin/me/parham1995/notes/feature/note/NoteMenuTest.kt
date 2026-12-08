@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The note's menu and its Edit button, in the toolbar at the bottom, reach their handlers (`redesign.md` in
- * notes-linux's `docs/specs/`, section 9.4).
+ * daftar-linux's `docs/specs/`, section 9.4).
  *
  * A menu item is exactly the kind of thing this app has shipped inert: it
  * compiles, it draws, it closes when tapped, and nothing happens. So each one

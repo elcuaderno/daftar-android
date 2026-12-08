@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Notification rules: `notification-rules.md` in notes-linux's `docs/specs/`,
+ * Notification rules: `notification-rules.md` in daftar-linux's `docs/specs/`,
  * section 4, by the test names the spec gives.
  */
 class NotificationRuleTest {

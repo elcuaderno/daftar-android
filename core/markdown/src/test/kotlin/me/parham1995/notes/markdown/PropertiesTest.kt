@@ -8,7 +8,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
- * `properties.md` in notes-linux's `docs/specs/`: the cases the Mac's
+ * `properties.md` in daftar-linux's `docs/specs/`: the cases the Mac's
  * `PropertiesTests` and Linux's `properties::tests` have, by the same names.
  * Synthetic.
  */

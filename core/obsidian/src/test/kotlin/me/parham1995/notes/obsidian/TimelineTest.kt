@@ -11,7 +11,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /**
- * `today-timeline.md` §6 in notes-linux's `docs/specs/`: the same cases by
+ * `today-timeline.md` §6 in daftar-linux's `docs/specs/`: the same cases by
  * the same names as Daftar for Linux and the Mac, in camelCase.
  *
  * Every fixture here is made up. The repository is public; the vault is not.

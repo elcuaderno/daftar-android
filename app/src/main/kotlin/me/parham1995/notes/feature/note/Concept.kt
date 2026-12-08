@@ -40,7 +40,7 @@ import java.time.format.FormatStyle
 
 /**
  * The Concept row, above the properties of a note that is a concept of the
- * Open Knowledge Format (`open-knowledge-format.md` in notes-linux's
+ * Open Knowledge Format (`open-knowledge-format.md` in daftar-linux's
  * `docs/specs/`, section 2): its type, then a chip for the trust tier, one
  * for the status when it is not stable, and one when it is stale. A long
  * press on the tier says who last verified it and on which day, as the

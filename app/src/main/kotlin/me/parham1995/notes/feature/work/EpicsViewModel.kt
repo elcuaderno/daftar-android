@@ -44,7 +44,7 @@ data class EpicsUiState(
 )
 
 /**
- * The active vault's epics as a board (`work-items.md` in notes-linux's
+ * The active vault's epics as a board (`work-items.md` in daftar-linux's
  * `docs/specs/`, section 5.4). A move writes the epic note's `status` through
  * [VaultWriteRepository], offered only where the vault can be written.
  */

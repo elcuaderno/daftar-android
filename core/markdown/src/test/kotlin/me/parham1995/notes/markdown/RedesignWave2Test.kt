@@ -7,7 +7,7 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 
 /**
- * The redesign's wave 2 on the phone (`redesign.md` in notes-linux's
+ * The redesign's wave 2 on the phone (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17), the rules of core/markdown by the spec's
  * names: the place counts (10, 11), the Inbox (14), Today (16 to 20, 22),
  * the focus's empty state (48), Undo (49 to 51) and the robustness line

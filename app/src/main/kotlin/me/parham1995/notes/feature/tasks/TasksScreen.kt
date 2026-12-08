@@ -258,7 +258,7 @@ internal class TaskMenuWork(
 )
 
 /**
- * The Ready or the Waiting list (`work-items.md` in notes-linux's
+ * The Ready or the Waiting list (`work-items.md` in daftar-linux's
  * `docs/specs/`, section 6), by note and heading or by whom the tasks wait
  * for, with the same rows and held-row sheet as the day's list.
  */

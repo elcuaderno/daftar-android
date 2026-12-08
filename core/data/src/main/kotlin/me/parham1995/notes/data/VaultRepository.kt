@@ -592,7 +592,7 @@ class VaultRepository
          * What the reader says above the note at [path] in [vaultId] when it
          * is a deprecated or a stale concept of the Open Knowledge Format,
          * and null for any other note (`open-knowledge-format.md` in
-         * notes-linux's `docs/specs/`, section 2). `superseded_by` is read as
+         * daftar-linux's `docs/specs/`, section 2). `superseded_by` is read as
          * a Markdown link's target is.
          */
         suspend fun conceptNotice(

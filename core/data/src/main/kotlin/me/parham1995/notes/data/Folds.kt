@@ -8,7 +8,7 @@ package me.parham1995.notes.data
  * `notes` without a `vaultId` is one more thing `removeNotes` has to remember.
  *
  * Three things are told apart, because where notes open folded they open
- * differently (`folded-sections.md` in notes-linux's `docs/specs/`): no list
+ * differently (`folded-sections.md` in daftar-linux's `docs/specs/`): no list
  * kept (the empty string, which is also what every note had before), a note
  * the person never folded or opened, which opens as the settings say; an
  * empty list kept ([NONE_SHUT]), a note they opened whole, which stays open;

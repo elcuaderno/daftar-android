@@ -198,7 +198,7 @@ class VaultEditsTest {
         org.junit.Assert.assertThrows(NoteExists::class.java) { create("written at the desk\n") }
     }
 
-    /** `aSaveOnThePhoneRefusesAChangedFile` of `look.md` in notes-linux's `docs/specs/`. */
+    /** `aSaveOnThePhoneRefusesAChangedFile` of `look.md` in daftar-linux's `docs/specs/`. */
     @Test
     fun aSaveOnThePhoneRefusesAChangedFile() {
         // The editor opened `a` and saves `c`.

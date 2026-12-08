@@ -9,7 +9,7 @@ package me.parham1995.notes.markdown
  * be printed as text (diagrams, embeds of notes, the front matter) is left
  * out rather than shown as syntax. A picture from the vault is printed; one
  * from the web is not asked for. The page follows `export.md` in
- * notes-linux's `docs/specs/` as far as Android's own PDF writer can.
+ * daftar-linux's `docs/specs/` as far as Android's own PDF writer can.
  */
 object PrintedNote {
     enum class Kind { HEADING, BODY, QUOTE, CODE, IMAGE }

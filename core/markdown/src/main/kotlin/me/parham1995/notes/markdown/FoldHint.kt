@@ -11,7 +11,7 @@ package me.parham1995.notes.markdown
  * a heading alone does not say whether a line or a chapter is under it. The
  * rules are the ones Daftar for Linux and the Mac follow (`foldHint` in their
  * shared page), written down with the cases every app must pass in
- * `folded-sections.md` in notes-linux's `docs/specs/`; change one here and
+ * `folded-sections.md` in daftar-linux's `docs/specs/`; change one here and
  * theirs have to follow.
  *
  * The hint is never part of the heading: [MdBlock.Heading.text], which links

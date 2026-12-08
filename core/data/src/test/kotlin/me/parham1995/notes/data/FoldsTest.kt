@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * A note's folds as the `notes.folds` column holds them
- * (`folded-sections.md` in notes-linux's `docs/specs/`).
+ * (`folded-sections.md` in daftar-linux's `docs/specs/`).
  */
 class FoldsTest {
     @Test

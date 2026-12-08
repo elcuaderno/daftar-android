@@ -6,7 +6,7 @@ import me.parham1995.notes.markdown.EmptyStates
 import org.junit.Test
 
 /**
- * Settings by group, with search (`redesign.md` in notes-linux's
+ * Settings by group, with search (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 17.11), by the spec's names, on the phone's table.
  */
 class SettingsTableTest {

@@ -53,7 +53,7 @@ fun launchRequest(
 
 /**
  * The place a `daftar://open?path=<id>` link names, as the three apps write
- * them (`redesign.md` in notes-linux's `docs/specs/`, section 3.7), as
+ * them (`redesign.md` in daftar-linux's `docs/specs/`, section 3.7), as
  * `place:<id>`: which place that is, or that no place is called so, is the
  * host's to say. Null for any other link.
  */

@@ -6,7 +6,7 @@ import java.util.Locale
 
 /**
  * The one line under a work page's title that says what its counts are
- * (`redesign.md` in notes-linux's `docs/specs/`, section 12.3): parts joined
+ * (`redesign.md` in daftar-linux's `docs/specs/`, section 12.3): parts joined
  * by ` · `, each a count and its noun, singular for 1. A part whose count is
  * 0 is left out, except the first, which is always there.
  *

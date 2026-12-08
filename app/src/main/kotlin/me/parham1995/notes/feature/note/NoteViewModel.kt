@@ -272,7 +272,7 @@ class NoteViewModel
         /**
          * The open note's work items: what each of its task rows shows beyond
          * its text, by line, and its panel when it is an epic
-         * (`work-items.md` in notes-linux's `docs/specs/`, sections 4.1 and
+         * (`work-items.md` in daftar-linux's `docs/specs/`, sections 4.1 and
          * 5.5), kept current with the index.
          */
         @OptIn(ExperimentalCoroutinesApi::class)

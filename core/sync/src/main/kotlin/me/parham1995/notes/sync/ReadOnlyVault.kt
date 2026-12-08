@@ -4,7 +4,7 @@ import java.io.IOException
 
 /**
  * A read-only vault: a clone that pulls and never writes
- * (`read-only-vault.md` in notes-linux's `docs/specs/`, which Daftar for Linux
+ * (`read-only-vault.md` in daftar-linux's `docs/specs/`, which Daftar for Linux
  * and the Mac follow too; change a rule here and theirs have to follow).
  *
  * Whether a clone is read-only is `daftar.readonly` in the clone's own git

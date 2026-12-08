@@ -41,7 +41,7 @@ import me.parham1995.notes.ui.inScript
  * note was opened. With Pictures from the web off ([LocalReading]'s
  * `remoteImages`), it is a placeholder naming the site and the picture's
  * words until it is tapped, and then that one picture loads, for as long as
- * this note is on screen -- `remote-images.md` in notes-linux's
+ * this note is on screen -- `remote-images.md` in daftar-linux's
  * `docs/specs/`. A `data:` picture asks no one, and is always drawn.
  */
 @Composable

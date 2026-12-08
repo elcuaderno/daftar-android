@@ -27,7 +27,7 @@ object MarkdownLinks {
      * An empty target is this note -- `[see below](#Details)`.
      *
      * A target that starts with `/` is a path from the root, as the Open
-     * Knowledge Format writes one (`open-knowledge-format.md` in notes-linux's
+     * Knowledge Format writes one (`open-knowledge-format.md` in daftar-linux's
      * `docs/specs/`, section 3), and keeps its `/` to say so.
      */
     fun internal(destination: String): Internal {

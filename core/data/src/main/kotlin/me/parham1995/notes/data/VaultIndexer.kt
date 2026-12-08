@@ -465,7 +465,7 @@ private fun ParsedLink.namesNote(): Boolean =
 /**
  * The folders of a vault that are the root of an Open Knowledge Format
  * bundle: those whose `index.md` has `okf_version` in its front matter
- * (`open-knowledge-format.md` in notes-linux's `docs/specs/`, section 3). A
+ * (`open-knowledge-format.md` in daftar-linux's `docs/specs/`, section 3). A
  * `/` path in a Markdown link is from the nearest one above the note.
  */
 object OkfBundles {

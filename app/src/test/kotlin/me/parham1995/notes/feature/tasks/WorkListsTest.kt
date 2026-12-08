@@ -14,7 +14,7 @@ import java.time.LocalDate
 
 /**
  * The Ready and Waiting lists as the tasks screen shows them
- * (`work-items.md` in notes-linux's `docs/specs/`, section 6).
+ * (`work-items.md` in daftar-linux's `docs/specs/`, section 6).
  */
 class WorkListsTest {
     private val statuses =

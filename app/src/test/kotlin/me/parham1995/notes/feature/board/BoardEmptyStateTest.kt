@@ -9,7 +9,7 @@ import me.parham1995.notes.markdown.TaskBoard
 import org.junit.Test
 
 /**
- * The board's empty states on the phone (`redesign.md` in notes-linux's
+ * The board's empty states on the phone (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 11.2, tests 41 and 47): the ones a board with a
  * note menu and no filter field can reach, each with the action the screen
  * takes.

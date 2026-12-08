@@ -76,7 +76,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Today on its own screen (`redesign.md` in notes-linux's `docs/specs/`,
+ * Today on its own screen (`redesign.md` in daftar-linux's `docs/specs/`,
  * sections 4.3 and 7): the day's meetings and timeline, Do today, the job
  * search's next event, the slipped and waiting tasks, and the links row,
  * in that order; the full layout of `[today] layout = "full"` draws each

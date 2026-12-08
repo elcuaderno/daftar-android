@@ -26,7 +26,7 @@ internal data class EditorDraft(
 
 /**
  * One note open in the editor, from the text it opened to its save
- * (`look.md` in notes-linux's `docs/specs/`, "Android: the editor").
+ * (`look.md` in daftar-linux's `docs/specs/`, "Android: the editor").
  *
  * The save is "this text, when the file is still the text the editor
  * opened". When the file changed meanwhile, nothing is written, the editor

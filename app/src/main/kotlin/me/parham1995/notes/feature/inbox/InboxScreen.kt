@@ -71,7 +71,7 @@ data class InboxUiState(
 )
 
 /**
- * The Inbox place (`redesign.md` in notes-linux's `docs/specs/`, section
+ * The Inbox place (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 3.4): the items of the inbox note, read with `Inbox::items`'s rules.
  * Nothing here writes the vault: a row opens the note in the editor, where
  * the item is moved, rewritten or deleted by hand.

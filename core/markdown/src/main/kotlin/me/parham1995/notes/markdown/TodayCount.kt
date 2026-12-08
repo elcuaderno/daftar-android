@@ -3,7 +3,7 @@ package me.parham1995.notes.markdown
 import java.time.LocalDate
 
 /**
- * The Today count (`redesign.md` in notes-linux's `docs/specs/`, section
+ * The Today count (`redesign.md` in daftar-linux's `docs/specs/`, section
  * 3.2), which the Home tab's badge shows: the open tasks with `📅` before
  * today, plus those with `📅` today or, with no `📅`, `⏳` today. A task
  * whose `📅` is later is not counted though its `⏳` is today, since its

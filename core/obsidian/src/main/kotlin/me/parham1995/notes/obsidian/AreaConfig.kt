@@ -7,7 +7,7 @@ import me.parham1995.notes.markdown.TodayLayout
 
 /**
  * The vault's areas, its `[areas.<id>]` tables (`redesign.md` in
- * notes-linux's `docs/specs/`, section 2.1). They are read from the shared
+ * daftar-linux's `docs/specs/`, section 2.1). They are read from the shared
  * section only, so every device has the same areas: an `areas` table under
  * `[linux]`, `[macos]` or `[android]` is ignored.
  */

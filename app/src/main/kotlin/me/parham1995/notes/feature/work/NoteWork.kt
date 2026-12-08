@@ -7,7 +7,7 @@ import me.parham1995.notes.markdown.EpicCard
 
 /**
  * A note's work items as the reader shows them (`work-items.md` in
- * notes-linux's `docs/specs/`, sections 4.1 and 5.5): what each of its task
+ * daftar-linux's `docs/specs/`, sections 4.1 and 5.5): what each of its task
  * rows shows beyond its text, by the line it is written on, and the panel
  * above it when the note is an epic.
  */

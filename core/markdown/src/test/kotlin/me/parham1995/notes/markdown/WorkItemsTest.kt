@@ -9,7 +9,7 @@ import kotlin.random.Random
 /**
  * Work items: the inline fields, the ID, dependencies, epics, and the Ready
  * and Waiting lists. The tests every Daftar app must have
- * (`work-items.md` in notes-linux's `docs/specs/`, section 12), by the
+ * (`work-items.md` in daftar-linux's `docs/specs/`, section 12), by the
  * spec's names; `onHoldIsOpenAndStarted` is in core/obsidian's
  * `WorkSettingsTest`, where the statuses are read from the settings, and the
  * archive and the audit are `daftar-cli`'s.

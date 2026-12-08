@@ -7,7 +7,7 @@ import java.time.Instant
 
 /**
  * The Open Knowledge Format's concepts: the tests `open-knowledge-format.md`
- * in notes-linux's `docs/specs/` asks of every app, by the names it gives
+ * in daftar-linux's `docs/specs/` asks of every app, by the names it gives
  * them. The sixth, the links, is in [OkfLinksTest].
  */
 class OkfTest {

@@ -3,7 +3,7 @@ package me.parham1995.notes.markdown
 import java.util.Locale
 
 /**
- * The colours an area may take (`redesign.md` in notes-linux's
+ * The colours an area may take (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 2.1), each the app's own accent of that name. Any
  * other word is [GREY].
  */

@@ -13,7 +13,7 @@ import java.io.File
  * What one clone is, in its own git config (`.git/config`): whether it is
  * read-only (`daftar.readonly`) and its address (`remote.<name>.url`). Never
  * committed, and read the same by anything else that opens the clone.
- * `read-only-vault.md` in notes-linux's `docs/specs/` has the rules, sections
+ * `read-only-vault.md` in daftar-linux's `docs/specs/` has the rules, sections
  * 1 and 4.
  *
  * The clone's key and its author are not here: on Android the clone is the
