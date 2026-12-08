@@ -54,7 +54,7 @@ class ExactAlarmsTest {
     fun withTheAccessAReminderIsExact() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         Reminders(TaskReminders(context)).set(context, reminder())
-        val alarm = shadowOf(alarms).peekNextScheduledAlarm()
+        val alarm = shadowOf(alarms).peekNextScheduledAlarm()!!
         assertThat(alarm.windowLengthMs).isEqualTo(ShadowAlarmManager.WINDOW_EXACT)
         assertThat(alarm.isAllowWhileIdle).isTrue()
     }
@@ -63,8 +63,7 @@ class ExactAlarmsTest {
     fun withoutItAReminderIsStillSetInexact() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         Reminders(TaskReminders(context)).set(context, reminder())
-        val alarm = shadowOf(alarms).peekNextScheduledAlarm()
-        assertThat(alarm).isNotNull()
+        val alarm = shadowOf(alarms).peekNextScheduledAlarm()!!
         assertThat(alarm.windowLengthMs).isEqualTo(ShadowAlarmManager.WINDOW_HEURISTIC)
         assertThat(alarm.isAllowWhileIdle).isTrue()
     }
