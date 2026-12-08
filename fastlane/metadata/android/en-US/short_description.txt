@@ -1,1 +1,1 @@
-Read your Obsidian vault from a Git repository, offline
+Your Markdown vault from Git, offline: notes, tasks, calendar and search

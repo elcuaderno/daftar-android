@@ -1,29 +1,15 @@
-Daftar reads an Obsidian vault that lives in a Git repository. It syncs the notes onto the phone and renders them the way Obsidian does, including the parts plain Markdown gets wrong.
+Daftar keeps a Markdown vault from a Git repository on your phone. It syncs the notes over SSH or the GitHub API, keeps them on the device, and draws them in the syntax Obsidian uses: wikilinks, callouts, highlights, embeds, tables, footnotes, Mermaid diagrams, LaTeX maths and code.
 
-There is no server in between and no Obsidian account. You point it at a repository, and the notes are then on the device — so everything works with no connection.
+• Made for reading: folded sections, an outline, backlinks, a graph of links, link previews, find in note, read aloud and an English dictionary that works offline.
+• Tasks in the Tasks plugin's format: Today, Upcoming, Ready, Waiting, a board and epics. Swipe to complete or postpone, set reminders, and undo.
+• A little writing: tick, add and move tasks, capture a thought, start a note from a template. Each change is a Git commit, pushed with your key.
+• Full-text search over the whole vault, with exact phrases, exclusions and folder filters. Persian and Arabic letters match whichever keyboard wrote them.
+• Bases drawn as tables, cards and lists, and task queries answered in place.
+• A home page, widgets for today's tasks, pinned notes and a daily quote, Quick Settings tiles, and the phone's calendars beside your tasks.
+• Several vaults, right-to-left text, tablets and landscape, PDF export and an app lock.
 
-It is read-only by design. Editing on a phone means merge conflicts, and the thing worth having on a phone is the reading.
+Daftar has no server and no account, and it collects nothing: no analytics, no ads, no crash reports. It talks only to the Git host of your repository, and the SSH key is made on the phone and never leaves it.
 
-<b>What it renders</b>
+Daftar is also on Linux and macOS: https://elcuaderno.github.io
 
-* [[wikilinks]], resolved with Obsidian's own rules, including links that name only part of a path
-* Callouts, ==highlights==, wiki-embeds, tables, task lists
-* Folder notes — a folder's X/X.md is its landing page
-* Mermaid diagrams, LaTeX maths, and syntax-highlighted code
-* Icons assigned by the Iconic plugin, glyphs and colours included
-* Right-to-left text, detected per block rather than declared, for vaults that mix scripts
-
-<b>What it does for every note</b>
-
-* Full-text search over the whole vault, ranked, with highlighted excerpts
-* Backlinks and an outline
-
-<b>Syncing</b>
-
-The first sync fetches the vault; after that a refresh usually costs a single request, and a renamed note transfers no bytes at all. Images are fetched when a note that embeds one is opened, so a default install carries the Markdown alone.
-
-Two transports: the GitHub API with a read-only token, or Git over SSH with a key generated on the device whose private half never leaves it.
-
-<b>What it sends</b>
-
-Nothing, to anyone but the host your repository is on. No analytics, no crash reporting, no accounts. The access token is encrypted with a key held in the Android keystore, and the SSH private key is generated on the device and never leaves it.
+Daftar is free software under the GPL-3.0: https://github.com/elcuaderno/daftar-android
