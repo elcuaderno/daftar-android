@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.di.RendererEntryPoint
 import me.parham1995.notes.markdown.WideBlock
 import java.io.File
@@ -102,7 +103,7 @@ fun rememberVaultImage(
 private suspend fun aspectRatioOf(file: File): Float? =
     withContext(Dispatchers.IO) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { BitmapFactory.decodeFile(file.path, bounds) }
+        ignoringFailure { BitmapFactory.decodeFile(file.path, bounds) }
         if (bounds.outWidth > 0 && bounds.outHeight > 0) {
             bounds.outWidth.toFloat() / bounds.outHeight
         } else {
@@ -117,7 +118,7 @@ private suspend fun widthOf(file: File): Float? =
             runCatching { WideBlock.svgWidth(file.readText()) }.getOrNull()
         } else {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            runCatching { BitmapFactory.decodeFile(file.path, bounds) }
+            ignoringFailure { BitmapFactory.decodeFile(file.path, bounds) }
             bounds.outWidth.takeIf { it > 0 }?.toFloat()
         }
     }

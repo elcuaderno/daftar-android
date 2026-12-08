@@ -80,14 +80,14 @@ class SyncWorker
             return try {
                 val plan =
                     repository.sync { done, total ->
-                        runCatching {
+                        ignoringFailure {
                             setProgressAsync(workDataOf(KEY_DONE to done, KEY_TOTAL to total))
                         }
                     }
                 log.info(if (foreground) "ran in the foreground" else "ran as a background job")
                 // Anything on the home screen is showing the previous sync's
                 // answer until something tells it otherwise.
-                runCatching { onSynced?.invoke() }
+                ignoringFailure { onSynced?.invoke() }
                 Result.success(
                     workDataOf(
                         KEY_ADDED to plan.adds.size,
@@ -157,7 +157,7 @@ class SyncWorker
          * Above that it is never called.
          */
         override suspend fun getForegroundInfo(): ForegroundInfo {
-            runCatching { createChannel() }
+            ignoringFailure { createChannel() }
             return foregroundInfo(0, 0)
         }
 

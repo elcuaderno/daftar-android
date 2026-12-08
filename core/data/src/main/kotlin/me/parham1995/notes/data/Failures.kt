@@ -21,6 +21,21 @@ inline fun <T> runCatchingUnlessCancelled(block: () -> T): Result<T> =
     }
 
 /**
+ * Runs [block] and drops any failure, as `runCatching { }` did when its result
+ * was thrown away: a notification, a progress report or a hook after a sync
+ * that fails has no one to tell. It catches what [runCatching] catches.
+ *
+ * Kotlin 2.5 reports an unused `Result`, and ktlint does not yet read the
+ * unnamed `val _ =` that would say the discard is on purpose.
+ */
+inline fun ignoringFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {
+    }
+}
+
+/**
  * Renders an exception with everything underneath it.
  *
  * JGit wraps transport problems in a `TransportException` whose message is

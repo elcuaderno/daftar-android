@@ -71,7 +71,7 @@ class NotificationRuleWorker
                 rules.markChecked(rule, today)
                 if (rule.rule.ringsOn(today)) {
                     val body = runCatchingUnlessCancelled { bodyOf(rule, today) }.getOrNull()
-                    if (body != null) runCatching { notify(rule, body, vaults.vault(vaultId)?.label) }
+                    if (body != null) ignoringFailure { notify(rule, body, vaults.vault(vaultId)?.label) }
                 }
             }
             scheduler.scheduleRule(rule, rules.checkedOn(rule))
@@ -134,7 +134,7 @@ class NotificationRuleWorker
             if (!network.validated || (current.syncOnWifiOnly && !network.unmetered)) return
             withTimeoutOrNull(SYNC_TIMEOUT_MS) {
                 runCatchingUnlessCancelled { sync.sync() }
-                    .onSuccess { runCatching { SyncWorker.afterSync?.invoke() } }
+                    .onSuccess { ignoringFailure { SyncWorker.afterSync?.invoke() } }
             }
         }
 

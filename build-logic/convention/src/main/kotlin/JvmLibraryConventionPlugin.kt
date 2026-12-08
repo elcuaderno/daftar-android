@@ -1,7 +1,9 @@
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 /**
  * Pure-JVM modules. Deliberately without the Android plugin so the compiler
@@ -18,6 +20,13 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
                 compilerOptions {
                     allWarningsAsErrors.set(true)
                 }
+            }
+
+            // Kotlin 2.5 reports a result that is thrown away. A test often calls
+            // code only to see it throw (assertThrows), so the check is for the
+            // module's own code.
+            tasks.withType<KotlinJvmCompile>().configureEach {
+                if ("Test" in name) compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=disable")
             }
 
             tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {

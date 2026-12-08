@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.render.FindMarks
@@ -131,7 +132,7 @@ fun TaskReasonDialog(
         text = {
             // Here rather than around the dialog: this runs once the field is
             // in its window, which is when it can take focus.
-            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
             OutlinedTextField(
                 value = reason,
                 onValueChange = { reason = it },

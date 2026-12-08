@@ -31,6 +31,7 @@ import me.parham1995.notes.data.ImagePolicy
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultSettings
 import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.data.ignoringFailure
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -213,7 +214,7 @@ internal fun BackgroundSyncCard(
                 )
                 TextButton(
                     onClick = {
-                        runCatching {
+                        ignoringFailure {
                             // The settings list rather than the direct request,
                             // which needs a permission Play forbids and this
                             // app has no need of.

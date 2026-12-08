@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.markdown.TodayLists
 import me.parham1995.notes.obsidian.CalendarWeeks
 import me.parham1995.notes.obsidian.WeekMeeting
@@ -250,7 +251,7 @@ private fun MeetingRow(
         val join = meeting.join
         if (join != null && !past) {
             val uri = LocalUriHandler.current
-            FilledTonalButton(onClick = { runCatching { uri.openUri(join) } }) {
+            FilledTonalButton(onClick = { ignoringFailure { uri.openUri(join) } }) {
                 LucideGlyph("video", size = 16.dp)
                 Text(stringResource(R.string.today_join), Modifier.padding(start = 6.dp))
             }

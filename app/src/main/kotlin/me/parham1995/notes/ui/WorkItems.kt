@@ -55,6 +55,7 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.WorkTaskRow
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.theme.Accents
 
@@ -209,7 +210,7 @@ internal fun WaitingForField(
     val focus = remember { FocusRequester() }
     // Here rather than around the dialog: this runs once the field is in its
     // window, which is when it can take focus.
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
     OutlinedTextField(
         value = who,
         onValueChange = onWho,
@@ -402,7 +403,7 @@ fun BlockerPicker(
         title = { Text(stringResource(R.string.task_blocked_by)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },

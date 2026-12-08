@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.data.WriteSettings
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.ui.icon.LucideGlyph
 import java.time.Instant
 import java.time.LocalDate
@@ -135,7 +136,7 @@ internal fun AddTaskForm(
     // opens. Here rather than around the dialog: this runs once the field is
     // in its window, which is when it can take focus.
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = form.text,

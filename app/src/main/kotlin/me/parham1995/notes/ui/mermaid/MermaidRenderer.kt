@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.parham1995.notes.data.ignoringFailure
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -112,7 +113,7 @@ class MermaidRenderer
         /** Forgets the page, so the next diagram builds a fresh one. */
         private suspend fun resetWebView() =
             withContext(Dispatchers.Main) {
-                runCatching { webView?.destroy() }
+                ignoringFailure { webView?.destroy() }
                 webView = null
                 themeKey = null
             }

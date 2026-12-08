@@ -98,6 +98,7 @@ import me.parham1995.notes.data.Pin
 import me.parham1995.notes.data.RenderedNote
 import me.parham1995.notes.data.WriteSettings
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.data.runCatchingUnlessCancelled
 import me.parham1995.notes.feature.define.DefineActivity
 import me.parham1995.notes.feature.drawer.FileDrawerSheet
@@ -749,7 +750,7 @@ fun NoteScreen(
                                 }
                             },
                             onExternalLink = { url ->
-                                runCatching {
+                                ignoringFailure {
                                     context.startActivity(
                                         Intent(Intent.ACTION_VIEW, url.toUri()),
                                     )

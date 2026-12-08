@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.obsidian.DayTimeline
 import me.parham1995.notes.obsidian.FreeTime
 import me.parham1995.notes.obsidian.Timeline
@@ -347,7 +348,7 @@ private fun MeetingBox(
                 // Without a link to join, a tap shows what a hold would.
                 onClick = {
                     details = join == null
-                    join?.let { runCatching { uri.openUri(it) } }
+                    join?.let { ignoringFailure { uri.openUri(it) } }
                 },
                 onClickLabel = join?.let { stringResource(R.string.today_join) },
                 onLongClick = { details = true },
@@ -390,7 +391,7 @@ private fun MeetingBox(
                     TextButton(
                         onClick = {
                             details = false
-                            runCatching { uri.openUri(join) }
+                            ignoringFailure { uri.openUri(join) }
                         },
                     ) {
                         LucideGlyph("video", size = 16.dp)

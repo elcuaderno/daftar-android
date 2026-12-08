@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TemplateFile
+import me.parham1995.notes.data.ignoringFailure
 
 /**
  * A title and a template, for a new note in the folder being browsed. The
@@ -91,7 +92,7 @@ internal fun NewNoteForm(
     val focus = remember { FocusRequester() }
     // Here rather than around the dialog: this runs once the field is in its
     // window, which is when it can take focus.
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.template_in, folder.ifEmpty { stringResource(R.string.browse_root) }),
