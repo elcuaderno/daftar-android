@@ -1,0 +1,2 @@
+About Daftar names El Cuaderno, the new home of the Daftar apps: the website elcuaderno.github.io, the source code, the issue forms and the credits of what the app bundles.
+Built with Kotlin 2.5 and the December Compose libraries.
