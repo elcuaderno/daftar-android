@@ -357,9 +357,15 @@
     <string name="digest_at">ساعت</string>
     <string name="about_version">نسخه</string>
     <string name="about_released">تاریخ انتشار</string>
-    <string name="about_author">سازنده</string>
+    <string name="about_tagline">دفتری از مارک‌داون در گیت، بومی در همه‌جا.</string>
+    <string name="about_by">از %1$s</string>
+    <string name="about_developer">توسعه‌دهنده</string>
     <string name="about_license">مجوز</string>
-    <string name="about_persian_type">حروف فارسی</string>
+    <string name="about_website">وب‌سایت</string>
+    <string name="about_source">کد منبع</string>
+    <string name="about_issue">گزارش یک مشکل</string>
+    <string name="about_org">%1$s در گیت‌هاب</string>
+    <string name="about_credits">سپاس‌ها</string>
     <string name="log_show_less">کمتر</string>
     <string name="log_show_all">نمایش همهٔ %1$d</string>
     <string name="log_share_title">هم‌رسانی گزارش همگام‌سازی</string>

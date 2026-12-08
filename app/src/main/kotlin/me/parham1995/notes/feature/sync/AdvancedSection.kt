@@ -1,9 +1,16 @@
 package me.parham1995.notes.feature.sync
 
 import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -14,7 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,39 +87,116 @@ internal fun CrashCard(
 }
 
 /**
- * What this build actually is.
+ * What this build actually is, and who makes it.
  *
  * Useful when more than one APK is in circulation -- a release from the tag, a
  * build handed over directly -- and the only way to tell them apart used to be
  * to look at the file you installed from. The date is the commit's, not the
  * moment of the build, so two builds of the same source say the same thing.
+ *
+ * The three Daftar apps show the same About, in the same order and words:
+ * the icon, name and version, the line the website is titled with, the
+ * publisher, the links, the license and the credits. [open] is how a link is
+ * followed, so a test can see where each one goes.
  */
 @Composable
-internal fun AboutCard() {
-    val context = LocalContext.current
+internal fun AboutCard(open: (String) -> Unit = openInBrowser()) {
     SectionCard(stringResource(R.string.card_about)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(ABOUT_ICON_SIZE)
+                        .clip(CircleShape)
+                        .background(colorResource(R.color.ic_launcher_background)),
+            ) {
+                // The foreground is drawn for a 108dp canvas a launcher masks to
+                // its middle two thirds; scaling it up shows what a launcher does.
+                Image(
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier =
+                        Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = LAUNCHER_ZOOM
+                            scaleY = LAUNCHER_ZOOM
+                        },
+                )
+            }
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        }
         LabelledValue(
             stringResource(R.string.about_version),
             "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         )
         LabelledValue(stringResource(R.string.about_released), BuildConfig.BUILD_DATE)
         LabelledValue(stringResource(R.string.status_commit), BuildConfig.GIT_SHA)
-        LabelledValue(stringResource(R.string.about_author), BuildConfig.AUTHOR)
-        LabelledValue(stringResource(R.string.about_license), BuildConfig.LICENSE)
-        // The bundled font is separately licensed and the OFL asks that it be
-        // acknowledged wherever the software is.
-        LabelledValue(stringResource(R.string.about_persian_type), "Vazirmatn, OFL 1.1")
-        TextButton(
-            onClick = {
-                ignoringFailure {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPOSITORY.toUri()))
-                }
-            },
-        ) {
-            Text(BuildConfig.REPOSITORY.removePrefix("https://"))
+        Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.about_by, BuildConfig.PUBLISHER), style = MaterialTheme.typography.bodyMedium)
+        LabelledValue(stringResource(R.string.about_developer), BuildConfig.AUTHOR)
+        Text(
+            "© $COPYRIGHT_YEAR ${BuildConfig.PUBLISHER}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow {
+            AboutLink(stringResource(R.string.about_website), AboutLinks.WEBSITE, open)
+            AboutLink(stringResource(R.string.about_source), AboutLinks.REPOSITORY, open)
+            AboutLink(stringResource(R.string.about_issue), AboutLinks.ISSUES, open)
+            AboutLink(stringResource(R.string.about_org, BuildConfig.PUBLISHER), AboutLinks.ORG, open)
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.about_license), style = MaterialTheme.typography.bodyMedium)
+            AboutLink(BuildConfig.LICENSE, AboutLinks.LICENSE, open)
+        }
+        Text(stringResource(R.string.about_credits), style = MaterialTheme.typography.titleSmall)
+        // Only what ships inside the APK under a license of its own; the OFL and
+        // CC BY ask to be acknowledged wherever the software is.
+        AboutLinks.CREDITS.forEach { (name, license) -> LabelledValue(name, license) }
     }
 }
+
+/** Where the About card's links go: the org's site and this app's repository. */
+internal object AboutLinks {
+    const val WEBSITE = BuildConfig.WEBSITE
+    const val ORG = BuildConfig.ORG
+    const val REPOSITORY = BuildConfig.REPOSITORY
+    const val ISSUES = "$REPOSITORY/issues/new/choose"
+    const val LICENSE = "$REPOSITORY/blob/main/LICENSE"
+
+    val CREDITS =
+        listOf(
+            "Vazirmatn" to "OFL 1.1",
+            "Mermaid" to "MIT",
+            "Lucide" to "ISC",
+            "Open English WordNet" to "CC BY 4.0",
+        )
+}
+
+@Composable
+private fun AboutLink(
+    label: String,
+    url: String,
+    open: (String) -> Unit,
+) {
+    TextButton(onClick = { open(url) }) { Text(label) }
+}
+
+@Composable
+private fun openInBrowser(): (String) -> Unit {
+    val context = LocalContext.current
+    return { url -> ignoringFailure { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } }
+}
+
+private const val COPYRIGHT_YEAR = 2026
+private const val LAUNCHER_ZOOM = 1.5f
+private val ABOUT_ICON_SIZE = 64.dp
 
 private const val CRASH_PREVIEW_LINES = 8
 

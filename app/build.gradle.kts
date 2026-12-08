@@ -83,6 +83,12 @@ android {
         // exactly the property F-Droid checks for.
         buildConfigField("String", "GIT_SHA", "\"${gitValue("rev-parse", "--short", "HEAD").ifEmpty { "unknown" }}\"")
         buildConfigField("String", "BUILD_DATE", "\"${gitValue("log", "-1", "--format=%cs").ifEmpty { "unknown" }}\"")
+        // What the About card says. The three Daftar apps show the same About,
+        // so these follow the shared wording: the website is the org's site,
+        // and the repository is only where this app's source lives.
+        buildConfigField("String", "PUBLISHER", "\"El Cuaderno\"")
+        buildConfigField("String", "WEBSITE", "\"https://elcuaderno.github.io\"")
+        buildConfigField("String", "ORG", "\"https://github.com/elcuaderno\"")
         buildConfigField("String", "REPOSITORY", "\"https://github.com/elcuaderno/daftar-android\"")
         buildConfigField("String", "AUTHOR", "\"Parham Alvani\"")
         buildConfigField("String", "LICENSE", "\"GPL-3.0\"")
