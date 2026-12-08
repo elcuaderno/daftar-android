@@ -125,6 +125,12 @@ android {
 
     buildTypes {
         debug {
+            // Its own application id, so a debug build installs beside the
+            // release copy instead of over it: a release is signed with
+            // another key, so an install over it is refused, and uninstalling
+            // the release takes the synced vault, the token and the SSH key.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             // Only ever installed on a development device, and dropping the
             // other ABIs saves three quarters of the sqlite-bundled native
             // build on every incremental run.

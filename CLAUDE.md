@@ -19,15 +19,17 @@ just test      # JVM unit tests
 just lint      # ktlint + android lint (warnings are errors)
 just fmt       # ktlint format
 just build     # debug apk
-just install   # onto the connected device
+just install   # the debug build onto the connected device, beside the release one
 just logs      # logcat, filtered
-just wipe      # pm clear -- forces a fresh sync, and takes the SSH key with it
+just wipe      # pm clear the debug build -- forces a fresh sync, and takes its SSH key with it
 just bump X.Y.Z
 just release-check
 just verify-apk
 ```
 
 `JAVA_HOME` and `ANDROID_HOME` are exported by the justfile, so recipes work without a configured shell. Running Gradle directly does not get that for free.
+
+**The debug build is `me.parham1995.notes.debug`, named "Daftar Debug", and installs beside the release app.** The recipes that act on the device (`run`, `logs`, `wipe`, `pull-db`, `du`) act on the debug build, never the release. The Kotlin packages and the class names stay `me.parham1995.notes`, so an `am start` names the class in full (`me.parham1995.notes.debug/me.parham1995.notes.MainActivity`); the `.MainActivity` short form resolves against the application id and finds nothing. Authorities are `${applicationId}` in the manifest and `context.packageName` in code. A resource cannot use `${applicationId}`, so `res/xml/shortcuts.xml` has a debug copy in `app/src/debug/res/xml/` that differs only in `targetPackage`; `DebugShortcutsTest` fails when the two drift. The `obsidian://` and `daftar://open` links are answered by both apps when both are installed, so Android asks which one.
 
 ## Toolchain constraints
 
@@ -100,7 +102,7 @@ Anything resolved reflectively or by name string gets renamed or removed in rele
 
 ## Driving the app over adb
 
-`tools/daftar` (or `just daftar …`) talks to `AdbSetupReceiver` through `am broadcast`: `status`, `add-vault OWNER REPO [NAME] [BRANCH]`, `remove-vault`, `transport VAULT ssh|rest`, `key VAULT` (prints the public line, generating it first), `test-key`, `token` (from stdin), `author NAME EMAIL`, `sync`, `digest` (switches the daily digest on and posts it now). It is how a wiped phone is set up again in a minute, and how anything that would otherwise mean typing into a text field under a predictive keyboard is done -- `input text` goes through the keyboard, which completed "documents" three different ways. The receiver is exported but requires `android.permission.DUMP`, which only the shell and the system hold, so adb is the gate. Every argument is single-quoted for the device's second shell parse; an empty extra cannot be passed at all, so the wrapper omits it.
+`tools/daftar` (or `just daftar …`) talks to `AdbSetupReceiver` through `am broadcast`, in the release app unless `DAFTAR_PACKAGE=me.parham1995.notes.debug` names the debug build: `status`, `add-vault OWNER REPO [NAME] [BRANCH]`, `remove-vault`, `transport VAULT ssh|rest`, `key VAULT` (prints the public line, generating it first), `test-key`, `token` (from stdin), `author NAME EMAIL`, `sync`, `digest` (switches the daily digest on and posts it now). It is how a wiped phone is set up again in a minute, and how anything that would otherwise mean typing into a text field under a predictive keyboard is done -- `input text` goes through the keyboard, which completed "documents" three different ways. The receiver is exported but requires `android.permission.DUMP`, which only the shell and the system hold, so adb is the gate. Every argument is single-quoted for the device's second shell parse; an empty extra cannot be passed at all, so the wrapper omits it.
 
 ## Baseline profile
 
@@ -178,7 +180,7 @@ The app is sideloaded onto one phone. With it connected over USB, `adb` is the f
 ```bash
 adb logcat -b crash -d                 # the last crashes, with stack traces
 adb install -r daftar-X.Y.Z.apk        # keeps app data; needs the same signing key
-adb shell am start -n me.parham1995.notes/.MainActivity
+adb shell am start -n me.parham1995.notes/me.parham1995.notes.MainActivity
 adb exec-out screencap -p > shot.png   # then read the image
 adb shell input tap X Y                # drive the UI
 ```

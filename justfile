@@ -4,7 +4,9 @@
 export JAVA_HOME := env_var_or_default("JAVA_HOME", "/opt/homebrew/opt/openjdk@17")
 export ANDROID_HOME := env_var_or_default("ANDROID_HOME", "/opt/homebrew/share/android-commandlinetools")
 
-APPLICATION_ID := "me.parham1995.notes"
+# The debug build's id: `install` puts the debug build on the device, beside
+# the release copy, and the recipes below act on that one, never the release.
+APPLICATION_ID := "me.parham1995.notes.debug"
 
 default:
     @just --list
@@ -79,7 +81,7 @@ install: build
 
 # install and launch on the connected device
 run: install
-    adb shell am start -n {{ APPLICATION_ID }}/.MainActivity
+    adb shell am start -n {{ APPLICATION_ID }}/me.parham1995.notes.MainActivity
 
 # tail the app's logs
 logs:

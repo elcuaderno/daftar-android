@@ -14,8 +14,11 @@
 # answers the shell (android.permission.DUMP), so this needs adb, not a token.
 set -euo pipefail
 ADB=${ADB:-adb}
-PKG=me.parham1995.notes
-RECEIVER="$PKG/.setup.AdbSetupReceiver"
+# The release app by default; DAFTAR_PACKAGE=me.parham1995.notes.debug drives
+# the debug build, which installs beside it. The classes keep the release
+# package's names whatever the application id, so they are named in full.
+PKG=${DAFTAR_PACKAGE:-me.parham1995.notes}
+RECEIVER="$PKG/me.parham1995.notes.setup.AdbSetupReceiver"
 
 # adb shell joins its arguments with spaces and the device's shell splits
 # them again, so each one is single-quoted for that second parse.
@@ -23,7 +26,7 @@ q() { local a; for a in "$@"; do printf "'%s' " "${a//\'/\'\\\'\'}"; done; }
 
 send() {
     local out
-    out=$("$ADB" shell "am broadcast -n $RECEIVER -a $PKG.SETUP $(q "$@")" 2>&1)
+    out=$("$ADB" shell "am broadcast -n $RECEIVER -a me.parham1995.notes.SETUP $(q "$@")" 2>&1)
     # am prints: Broadcast completed: result=0, data="..."
     # The answer may run to several lines, so it is cut out across them.
     local code data
@@ -54,7 +57,7 @@ case "$cmd" in
         # ran as a plain job, and a first clone had its connection cut a few
         # seconds in ("Short read of block"). Bringing the app up first lets
         # the notification start, and the sync then survives leaving the app.
-        "$ADB" shell am start -W -n "$PKG/.MainActivity" >/dev/null
+        "$ADB" shell am start -W -n "$PKG/me.parham1995.notes.MainActivity" >/dev/null
         send --es cmd sync ;;
     digest) send --es cmd digest ;;
     *) sed -n '2,14p' "$0" >&2; exit 2 ;;
