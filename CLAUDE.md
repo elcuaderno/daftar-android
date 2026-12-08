@@ -123,6 +123,8 @@ git tag -a v0.13.7 -m "v0.13.7" && git push --follow-tags
 
 `versionCode` is derived from the version (`0.13.7` → `1307`) so it cannot go backwards, and the workflow refuses a tag that disagrees with `app/build.gradle.kts`. CI signs; nothing is published by hand. Every release carries its certificate fingerprint — an APK signed with a different key cannot update an installed one, and uninstalling takes the synced vault, the token and the on-device SSH key.
 
+The release also publishes `daftar-X.Y.Z.aab` for Google Play, and fails when the bundle's certificate differs from the APK's. Play App Signing must keep this app's own release key (upload it; never let Google make one), or Play installs and GitHub, Obtainium and F-Droid installs can no longer update each other.
+
 ## Compose is testable here, on the JVM
 
 `app` runs Compose tests under Robolectric -- no emulator, and none wanted. Two
