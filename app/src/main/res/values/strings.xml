@@ -358,9 +358,15 @@
     <string name="digest_at">At</string>
     <string name="about_version">Version</string>
     <string name="about_released">Released</string>
-    <string name="about_author">Author</string>
+    <string name="about_tagline">A Markdown vault in Git, native everywhere.</string>
+    <string name="about_by">By %1$s</string>
+    <string name="about_developer">Developer</string>
     <string name="about_license">License</string>
-    <string name="about_persian_type">Persian type</string>
+    <string name="about_website">Website</string>
+    <string name="about_source">Source code</string>
+    <string name="about_issue">Report an issue</string>
+    <string name="about_org">%1$s on GitHub</string>
+    <string name="about_credits">Credits</string>
     <string name="log_show_less">Show less</string>
     <string name="log_show_all">Show all %1$d</string>
     <string name="log_share_title">Share sync log</string>
