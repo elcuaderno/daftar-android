@@ -1,0 +1,2 @@
+Task reminders ask for the "Alarms & reminders" access instead of taking it at install. Without it a reminder can ring late; a message and a row in Settings, Reminders open the page that allows it.
+Each release also carries an Android App Bundle for Google Play, signed with the same key as the APK.
