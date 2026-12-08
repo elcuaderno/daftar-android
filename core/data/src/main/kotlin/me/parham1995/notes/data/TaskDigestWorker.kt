@@ -79,7 +79,7 @@ class TaskDigestWorker
                 due = due.filter { it.id in ids }
             }
 
-            runCatching { notify(overdue, due) }
+            ignoringFailure { notify(overdue, due) }
             return Result.success()
         }
 

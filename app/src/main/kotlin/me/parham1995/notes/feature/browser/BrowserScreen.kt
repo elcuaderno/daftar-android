@@ -55,6 +55,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.feature.create.CreateActions
 import me.parham1995.notes.feature.create.CreationViewModel
 import me.parham1995.notes.feature.note.BaseSheet
@@ -209,7 +210,7 @@ fun BrowserScreen(
             onNote = { id, heading -> if (heading == null) onOpenNote(id) else onOpenHeading(id, heading) },
             onFolder = { viewModel.open(it) },
             onSearch = onSearch,
-            onUrl = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onUrl = { url -> ignoringFailure { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
             onMissing = { Toast.makeText(context, noteMissing, Toast.LENGTH_SHORT).show() },
             onToggleGroup = { key -> openGroups = if (key in openGroups) openGroups - key else openGroups + key },
         )

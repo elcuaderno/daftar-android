@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.markdown.Contacts
 import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.markdown.SpokenText
@@ -85,7 +86,7 @@ fun PlacesSheet(
                     found.forEach { place ->
                         ListItem(
                             onClick = {
-                                runCatching {
+                                ignoringFailure {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Contacts.geo(place).toUri()))
                                 }
                             },

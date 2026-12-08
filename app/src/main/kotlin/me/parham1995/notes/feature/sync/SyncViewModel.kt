@@ -41,6 +41,7 @@ import me.parham1995.notes.data.database.PendingEditEntity
 import me.parham1995.notes.data.database.SyncLogEntity
 import me.parham1995.notes.data.database.VaultEntity
 import me.parham1995.notes.data.git.SshKeyStore
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.obsidian.HiddenFiles
 import me.parham1995.notes.obsidian.TodayConfig
 import me.parham1995.notes.obsidian.TomlValue
@@ -474,7 +475,7 @@ class SyncViewModel
         fun generateSshKey(vaultId: Long) =
             viewModelScope.launch {
                 local.value = local.value.copy(generatingKey = true)
-                runCatching { sshKeys.generate(vaultId) }
+                ignoringFailure { sshKeys.generate(vaultId) }
                 local.value = local.value.copy(generatingKey = false)
                 refreshCredentials()
             }
@@ -488,7 +489,7 @@ class SyncViewModel
         fun reindex() =
             viewModelScope.launch {
                 local.value = local.value.copy(reindexing = true)
-                runCatching { repository.reindex() }
+                ignoringFailure { repository.reindex() }
                 local.value = local.value.copy(reindexing = false)
                 refreshLocal()
             }

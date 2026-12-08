@@ -77,6 +77,7 @@ import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.WriteSettings
 import me.parham1995.notes.data.database.SyncStateDao
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.feature.capture.CaptureActivity
 import me.parham1995.notes.feature.tasks.TaskSource
 import me.parham1995.notes.feature.tasks.describe
@@ -396,7 +397,7 @@ internal fun NewNoteSheetForm(
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { ignoringFailure { focus.requestFocus() } }
     val ready = name.isNotBlank()
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).testTag(NEW_NOTE_SHEET_TAG),

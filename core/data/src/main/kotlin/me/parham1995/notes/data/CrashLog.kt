@@ -44,7 +44,7 @@ class CrashLog
             // still die the way Android expects.
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, failure ->
-                runCatching { write(thread, failure) }
+                ignoringFailure { write(thread, failure) }
                 previous?.uncaughtException(thread, failure)
             }
         }

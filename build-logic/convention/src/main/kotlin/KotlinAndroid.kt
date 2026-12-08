@@ -61,6 +61,10 @@ internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
             allWarningsAsErrors.set(true)
+            // Kotlin 2.5 reports a result that is thrown away. A test often calls
+            // code only to see it throw (assertThrows), so the check is for the
+            // app's code.
+            if ("Test" in name) freeCompilerArgs.add("-Xreturn-value-checker=disable")
         }
     }
 }

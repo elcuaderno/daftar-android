@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.feature.today.TodayUiState
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.InboxItem
@@ -165,7 +166,7 @@ internal fun TodayHomeCard(
                 )
                 next.join?.let { join ->
                     val uri = LocalUriHandler.current
-                    FilledTonalButton(onClick = { runCatching { uri.openUri(join) } }) {
+                    FilledTonalButton(onClick = { ignoringFailure { uri.openUri(join) } }) {
                         Text(stringResource(R.string.today_join))
                     }
                 }

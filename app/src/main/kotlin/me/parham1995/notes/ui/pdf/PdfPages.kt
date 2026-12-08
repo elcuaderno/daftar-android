@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.parham1995.notes.data.ignoringFailure
 import java.io.Closeable
 import java.io.File
 
@@ -109,7 +110,7 @@ class PdfPages private constructor(
         closed = true
         scope.launch {
             mutex.withLock {
-                runCatching { renderer.close() }
+                ignoringFailure { renderer.close() }
                 runCatching { descriptor.close() }
             }
             scope.cancel()

@@ -23,6 +23,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.BuildConfig
 import me.parham1995.notes.R
+import me.parham1995.notes.data.ignoringFailure
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,7 +53,7 @@ internal fun CrashCard(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                runCatching {
+                ignoringFailure {
                     context.startActivity(
                         Intent.createChooser(
                             Intent(Intent.ACTION_SEND).apply {
@@ -97,7 +98,7 @@ internal fun AboutCard() {
         LabelledValue(stringResource(R.string.about_persian_type), "Vazirmatn, OFL 1.1")
         TextButton(
             onClick = {
-                runCatching {
+                ignoringFailure {
                     context.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPOSITORY.toUri()))
                 }
             },

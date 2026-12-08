@@ -46,6 +46,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.VaultItem
+import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.markdown.Areas
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.PlaceCounts
@@ -104,7 +105,7 @@ fun FileDrawerSheet(
             // Walked here, like any other folder the drawer shows.
             onFolder = viewModel::openFolder,
             onSearch = onSearch,
-            onUrl = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onUrl = { url -> ignoringFailure { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
             onMissing = { Toast.makeText(context, noteMissing, Toast.LENGTH_SHORT).show() },
             onToggleGroup = { key -> openGroups = if (key in openGroups) openGroups - key else openGroups + key },
         )
