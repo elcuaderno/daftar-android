@@ -10,13 +10,12 @@
          writes to a calendar. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Task reminders: an alarm at the minute asked for, and set again after
-         a reboot. USE_EXACT_ALARM is granted on install from Android 13;
-         before that SCHEDULE_EXACT_ALARM is, and was all there was. -->
+         a reboot. SCHEDULE_EXACT_ALARM is the "Alarms & reminders" access:
+         granted on install before Android 14, asked for from 14 on, and an
+         inexact alarm without it. Not USE_EXACT_ALARM, which Google Play
+         allows only for an alarm clock or a calendar. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!--
         From Android 11 an app cannot see what else is installed unless it says
@@ -282,6 +281,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <!-- Exact alarms allowed: the reminders set inexact are set again. -->
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

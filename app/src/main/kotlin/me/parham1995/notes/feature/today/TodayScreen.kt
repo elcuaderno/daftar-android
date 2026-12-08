@@ -1,6 +1,5 @@
 package me.parham1995.notes.feature.today
 
-import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +61,7 @@ import me.parham1995.notes.markdown.TodayChip
 import me.parham1995.notes.markdown.TodaySection
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
+import me.parham1995.notes.reminder.rememberReminderSaid
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.FocusChip
 import me.parham1995.notes.ui.PageTopBar
@@ -93,11 +92,10 @@ fun TodayScreen(
     // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
     reminders: ReminderViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
-    val scheduled = stringResource(R.string.reminder_scheduled)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val reminderSaid = rememberReminderSaid(snackbar)
     SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismiss)
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val places = state.places
@@ -144,7 +142,7 @@ fun TodayScreen(
             onSwitchVault = viewModel::switchTo,
             onRemind = { task, at ->
                 reminders.remind(task, at)
-                Toast.makeText(context, scheduled.format(at.forReading()), Toast.LENGTH_LONG).show()
+                reminderSaid(at.forReading())
             },
         )
     }

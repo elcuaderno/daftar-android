@@ -9,17 +9,24 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultSettings
+import me.parham1995.notes.reminder.ExactAlarms
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.ui.icon.LucideGlyph
@@ -79,6 +86,7 @@ internal fun TaskDigestCard(
 internal fun RemindersCard(viewModel: ReminderViewModel = hiltViewModel()) {
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
     SectionCard(stringResource(R.string.card_reminders)) {
+        if (ExactAlarms.askable) ExactAlarmsRow()
         if (upcoming.isEmpty()) {
             Text(
                 stringResource(R.string.reminders_none),
@@ -107,6 +115,31 @@ internal fun RemindersCard(viewModel: ReminderViewModel = hiltViewModel()) {
                     LucideGlyph("x", size = 18.dp, contentDescription = stringResource(R.string.reminder_cancel))
                 }
             }
+        }
+    }
+}
+
+/**
+ * Whether reminders ring on time, with the way to the system page that
+ * allows it. Read again on every return, since that page is where it changes.
+ */
+@Composable
+internal fun ExactAlarmsRow() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(ExactAlarms.allowed(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = ExactAlarms.allowed(context)
+        onPauseOrDispose { }
+    }
+    Column {
+        Text(stringResource(R.string.exact_alarms_title), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(if (allowed) R.string.exact_alarms_on else R.string.exact_alarms_off),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = { ExactAlarms.open(context) }) {
+            Text(stringResource(R.string.exact_alarms_open))
         }
     }
 }

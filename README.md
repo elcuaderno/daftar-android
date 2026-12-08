@@ -363,7 +363,11 @@ Two things to know before submitting:
 - The app is declared `NonFreeNet`. It reads the vault from GitHub and cannot be used without an account there. That is accurate, and declaring it is better than a reviewer finding it.
 - **`mermaid.min.js` is the likely sticking point.** F-Droid's scanner flags it as a binary in the source tree, correctly — minified output is not the preferred form for modification. It is the unmodified MIT-licensed npm dist, and the metadata carries a `scanignore` for it, but expect pushback. The ways out, in increasing order of effort: argue the exception, build Mermaid from source in a `prebuild` step, or ship diagrams as plain code blocks in the F-Droid build.
 
-F-Droid signs with its own key, so an F-Droid install and a GitHub-release install are different app identities and cannot update each other.
+F-Droid builds from source and, when its build matches, ships the APK of the GitHub release with this app's own signature (`Binaries` and `AllowedAPKSigningKeys` in the metadata), so an F-Droid install and a GitHub-release install can update each other.
+
+### Google Play
+
+Each release also carries `daftar-X.Y.Z.aab`, the same build as an Android App Bundle, which is what Google Play takes. The workflow refuses a bundle whose certificate differs from the APK's. Play App Signing is set up with this app's own release key, never a key Google makes, so a Play install, a GitHub or Obtainium APK and an F-Droid APK all update each other. The listing's texts are the same `fastlane/metadata/android/en-US/` that F-Droid reads (title at most 30 characters, short description at most 80).
 
 ## Setting up over adb
 

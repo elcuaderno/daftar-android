@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   release:
-    name: Publish a signed APK
+    name: Publish a signed APK and bundle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -53,7 +53,7 @@ jobs:
           DAFTAR_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           DAFTAR_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           DAFTAR_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease bundleRelease
 
       # R8 only runs on release builds, so this is the only place the check
       # can happen -- and an APK that fails it looks perfectly healthy until
@@ -80,8 +80,26 @@ jobs:
             exit 1
           fi
 
+          # The bundle is what Google Play takes: the same build, the same
+          # certificate. Play App Signing keeps this same key (uploaded, never
+          # one Google makes), so a Play install, a GitHub or Obtainium APK
+          # and an F-Droid APK update each other. A bundle signed with any
+          # other key would split them for good, so it is checked here.
+          aab="daftar-$version.aab"
+          mv app/build/outputs/bundle/release/app-release.aab "$aab"
+          sha256sum "$aab" > "$aab.sha256"
+          # keytool prints the digest in upper case with colons; apksigner in
+          # lower case without.
+          bundle=$(keytool -printcert -jarfile "$aab" \
+            | sed -n 's/.*SHA256: //p' | head -1 | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ -z "$bundle" ] || [ "$bundle" != "$fingerprint" ]; then
+            echo "::error::$aab is signed with '$bundle', not the APK's '$fingerprint'."
+            exit 1
+          fi
+
           {
             echo "APK=$apk"
+            echo "AAB=$aab"
             echo "FINGERPRINT=$fingerprint"
           } >> "$GITHUB_ENV"
 
@@ -102,6 +120,8 @@ jobs:
           $FINGERPRINT
           \`\`\`
 
+          \`$AAB\` is the same build as an Android App Bundle, for Google Play.
+
           \`\`\`bash
           apksigner verify --print-certs $APK
           sha256sum -c $APK.sha256
@@ -110,7 +130,7 @@ jobs:
 
           # GitHub fails a call now and then for some minutes; the Mac's 0.9.0
           # upload stopped half way and left an empty draft. Each call is
-          # tried again, and the release stays a draft until both files are
+          # tried again, and the release stays a draft until every file is
           # there and checked: no one sees a release without its APK.
           retry() {
             for wait in 10 20 40 80 0; do
@@ -124,8 +144,8 @@ jobs:
           # A create that made the release and then failed is not made twice.
           draft() { gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file notes.md --generate-notes; }
           retry draft
-          retry gh release upload "$tag" "$APK" "$APK.sha256" --clobber
-          for file in "$APK" "$APK.sha256"; do
+          retry gh release upload "$tag" "$APK" "$APK.sha256" "$AAB" "$AAB.sha256" --clobber
+          for file in "$APK" "$APK.sha256" "$AAB" "$AAB.sha256"; do
             want=$(sha256sum "$file" | cut -d' ' -f1)
             retry sh -c "gh release view '$tag' --json assets -q '.assets[] | select(.name == \"$file\") | .digest' | grep -qx 'sha256:$want'"
           done

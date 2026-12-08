@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.AndroidEntryPoint
@@ -35,7 +34,7 @@ import javax.inject.Singleton
  *
  * An alarm per reminder. Exact where the phone allows it -- a reminder at
  * nine that arrives at twenty past is not a reminder -- and inexact rather
- * than not at all where it does not.
+ * than not at all where it does not: see [ExactAlarms].
  */
 @Singleton
 class Reminders
@@ -75,8 +74,7 @@ class Reminders
             val alarms = alarms(context)
             val at = maxOf(reminder.at, System.currentTimeMillis())
             val ring = ringing(context, reminder.id)
-            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-            if (exact) {
+            if (ExactAlarms.allowed(context)) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
             } else {
                 alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
@@ -114,7 +112,8 @@ class Reminders
 
 /**
  * Rings a reminder, ticks its task from the notification, and re-arms every
- * reminder after a reboot or an update.
+ * reminder after a reboot, an update, or exact alarms being allowed: the
+ * reminders set while they were off were set inexact.
  */
 @AndroidEntryPoint
 class ReminderReceiver : BroadcastReceiver() {
@@ -134,6 +133,8 @@ class ReminderReceiver : BroadcastReceiver() {
     ) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> reminders.rearm(context)
+            // Allowed and then taken back at once is possible; then the alarms stay as they are.
+            ExactAlarms.ACTION_STATE_CHANGED -> if (ExactAlarms.allowed(context)) reminders.rearm(context)
             Reminders.ACTION_RING -> later { ring(context, intent.getLongExtra(Reminders.EXTRA_ID, 0L)) }
             Reminders.ACTION_DONE -> later { done(context, intent) }
             Reminders.ACTION_SNOOZE -> snooze(context, intent)
