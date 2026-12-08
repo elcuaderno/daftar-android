@@ -1,9 +1,12 @@
 package me.parham1995.notes.feature.sync
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import me.parham1995.notes.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,8 +30,12 @@ class AboutCardTest {
     fun `the card shows the shared words`() {
         compose.setContent { AboutCard(open = {}) }
 
+        // The app's name, which the debug build calls "Daftar Debug".
+        val name = ApplicationProvider.getApplicationContext<Context>().getString(R.string.app_name)
+        assertThat(name).startsWith("Daftar")
+
         listOf(
-            "Daftar",
+            name,
             "A Markdown vault in Git, native everywhere.",
             "By El Cuaderno",
             "Developer",
