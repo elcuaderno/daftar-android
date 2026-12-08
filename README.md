@@ -112,6 +112,8 @@ just lint       # ktlint + android lint
 just ci         # everything CI runs
 ```
 
+The debug build is `me.parham1995.notes.debug`, shown as "Daftar Debug", and installs beside a release build, so trying a change never touches the copy holding the vault, the token and the SSH key.
+
 ## Configuration
 
 The app is told which repository to read at runtime — nothing about the vault is compiled in.
