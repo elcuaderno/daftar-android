@@ -116,6 +116,7 @@ import me.parham1995.notes.obsidian.CalendarWeeks
 import me.parham1995.notes.obsidian.FolderDirection
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
+import me.parham1995.notes.reminder.rememberReminderSaid
 import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.Loading
 import me.parham1995.notes.ui.LocalFullScreen
@@ -504,7 +505,7 @@ fun NoteScreen(
 
     // A task being moved to another day, or given a reminder, by its source line.
     val reminders: ReminderViewModel = hiltViewModel()
-    val reminderScheduled = stringResource(R.string.reminder_scheduled)
+    val reminderSaid = rememberReminderSaid(snackbar)
     val taskNotIndexed = stringResource(R.string.task_not_indexed)
     var moving by remember(noteId) { mutableStateOf<Int?>(null) }
     moving?.let { line ->
@@ -521,8 +522,11 @@ fun NoteScreen(
                 moving = null
                 state.note?.let { note ->
                     reminders.remindInNote(note.id, line, at) { set ->
-                        val said = if (set) reminderScheduled.format(at.forReading()) else taskNotIndexed
-                        Toast.makeText(context, said, Toast.LENGTH_LONG).show()
+                        if (set) {
+                            reminderSaid(at.forReading())
+                        } else {
+                            Toast.makeText(context, taskNotIndexed, Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             },

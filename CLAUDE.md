@@ -125,6 +125,8 @@ git tag -a v0.13.7 -m "v0.13.7" && git push --follow-tags
 
 The release also publishes `daftar-X.Y.Z.aab` for Google Play, and fails when the bundle's certificate differs from the APK's. Play App Signing must keep this app's own release key (upload it; never let Google make one), or Play installs and GitHub, Obtainium and F-Droid installs can no longer update each other.
 
+**Never declare `USE_EXACT_ALARM`.** Google Play allows it only for an alarm clock or a calendar app, and a notes app with task reminders is neither. Reminders use `SCHEDULE_EXACT_ALARM`, the "Alarms & reminders" access the person grants and can take back (denied by default on a fresh install from Android 14). Without it `Reminders` sets an inexact alarm, which Android may ring up to an hour late; `ExactAlarms` says so where a reminder is set and in the Reminders card of Settings, both with a button to the system page, and `ReminderReceiver` sets every reminder again when the access is granted.
+
 ## Compose is testable here, on the JVM
 
 `app` runs Compose tests under Robolectric -- no emulator, and none wanted. Two

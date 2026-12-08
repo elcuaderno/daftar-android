@@ -551,6 +551,12 @@
     <string name="tile_already_added">Already in Quick Settings. Swipe down twice to find it.</string>
     <string name="task_reminder_set">Reminder set</string>
     <string name="reminder_snooze">In an hour</string>
+    <string name="reminder_scheduled_late">Reminder set for %1$s. Without exact alarms it may ring late.</string>
+    <string name="reminder_exact_allow">Allow</string>
+    <string name="exact_alarms_title">Exact alarms</string>
+    <string name="exact_alarms_on">On: a reminder rings at the minute it was set for.</string>
+    <string name="exact_alarms_off">Off: Android may ring a reminder late, by up to an hour. Allow Alarms &amp; reminders for Daftar to have it ring on time.</string>
+    <string name="exact_alarms_open">Alarms &amp; reminders settings</string>
     <string name="read_aloud_channel">Reading aloud</string>
     <string name="read_aloud_now">Reading aloud</string>
     <string name="whats_new_title">New in %1$s</string>

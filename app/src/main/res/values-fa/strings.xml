@@ -550,6 +550,12 @@
     <string name="tile_already_added">از قبل در تنظیمات سریع هست. دو بار پایین بکشید تا پیدایش کنید.</string>
     <string name="task_reminder_set">یادآوری تنظیم شده</string>
     <string name="reminder_snooze">یک ساعت دیگر</string>
+    <string name="reminder_scheduled_late">یادآوری برای %1$s تنظیم شد. بدون هشدار دقیق ممکن است دیرتر زنگ بزند.</string>
+    <string name="reminder_exact_allow">اجازه</string>
+    <string name="exact_alarms_title">هشدار دقیق</string>
+    <string name="exact_alarms_on">روشن: یادآوری در همان دقیقه‌ای که تنظیم شده زنگ می‌زند.</string>
+    <string name="exact_alarms_off">خاموش: اندروید ممکن است یادآوری را تا یک ساعت دیرتر زنگ بزند. برای زنگ به‌موقع، «هشدارها و یادآوری‌ها» را برای دفتر روشن کنید.</string>
+    <string name="exact_alarms_open">تنظیمات هشدارها و یادآوری‌ها</string>
     <string name="read_aloud_channel">خواندن با صدا</string>
     <string name="read_aloud_now">در حال خواندن</string>
     <string name="whats_new_title">تازه‌های %1$s</string>
