@@ -38,6 +38,7 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.TaskMarks
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.toTaskState
+import me.parham1995.notes.markdown.Jalali
 import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskState
@@ -268,7 +269,11 @@ private fun QueryTaskLine(
                 marks,
                 onOpenBlocker = { actions.inline.onNoteLink(it.noteId, it.section.takeIf(String::isNotBlank)) },
             )
-            val date = row.due ?: row.scheduled
+            // A Jalali task's day as its Jalali day, isolated right to left in the line.
+            val date =
+                (row.due ?: row.scheduled)?.let { day ->
+                    Jalali.taskDay(day, row.recurring)?.let { "\u2067$it\u2069" } ?: day
+                }
             Text(
                 text = listOfNotNull(row.noteTitle.ifBlank { row.notePath }, date).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall.inScript(),

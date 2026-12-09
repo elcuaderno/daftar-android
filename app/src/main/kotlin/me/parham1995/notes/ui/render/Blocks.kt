@@ -91,6 +91,7 @@ import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.LocalWideRoom
+import me.parham1995.notes.ui.TaskDayText
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkLine
@@ -866,6 +867,8 @@ private fun TaskStatusLine(item: MdListItem) {
 @Composable
 private fun TaskChips(item: MdListItem) {
     val scale = LocalReading.current.textScale
+    // A Jalali task's planned days are its Jalali days; what it did keeps the day as written.
+    val rule = item.taskMeta.firstOrNull { it.emoji == REPEATS }?.value
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         item.taskMeta.forEach { meta ->
             val (icon, tint, label) = meta.chip(Accents)
@@ -880,8 +883,9 @@ private fun TaskChips(item: MdListItem) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LucideGlyph(name = icon, size = CHIP_ICON * scale, tint = tint, contentDescription = label)
-                    Text(
-                        text = meta.value,
+                    TaskDayText(
+                        day = meta.value,
+                        rule = rule.takeIf { meta.emoji in PLANNED },
                         style = MaterialTheme.typography.labelSmall.inScript(),
                         // Small text on a wash of its own colour: toned to read there.
                         color = remember(tint, fill) { tint.legibleOn(fill) },
@@ -891,6 +895,11 @@ private fun TaskChips(item: MdListItem) {
         }
     }
 }
+
+private const val REPEATS = "\uD83D\uDD01"
+
+/** Scheduled, due and start: the days a task is planned for. */
+private val PLANNED = setOf("\u23F3", "\uD83D\uDCC5", "\uD83D\uDEEB")
 
 /** Icon, colour and a spoken label for one of the Tasks plugin's date fields. */
 internal fun TaskMeta.chip(accents: AccentColors): Triple<String, Color, String> =

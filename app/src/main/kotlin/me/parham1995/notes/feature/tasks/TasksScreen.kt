@@ -73,6 +73,7 @@ import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.SectionHeader
+import me.parham1995.notes.ui.TaskDayText
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkChoices
@@ -531,8 +532,9 @@ internal fun TaskRowView(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 row.actionableOn?.let { date ->
-                    Text(
-                        text = date,
+                    TaskDayText(
+                        day = date,
+                        rule = row.recurring,
                         style = MaterialTheme.typography.labelSmall,
                         color = bucket.accent(Accents),
                     )

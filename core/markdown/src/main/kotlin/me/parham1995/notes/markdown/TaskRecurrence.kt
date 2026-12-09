@@ -80,6 +80,14 @@ object TaskRecurrence {
     }
 
     /**
+     * Whether [rule] reads as a Jalali rule, `every jalali month` or `every
+     * jalali year`, so the task's planned days are shown as Jalali days
+     * (`jalali-dates-on-tasks.md` in daftar-linux's `docs/specs/`).
+     */
+    fun isJalali(rule: String?): Boolean =
+        rule?.let(::parse)?.unit.let { it == RecurrenceUnit.JALALI_MONTH || it == RecurrenceUnit.JALALI_YEAR }
+
+    /**
      * The next occurrence after [notBefore], stepping from [from].
      *
      * Kept stepping until it lands in the future, rather than adding one

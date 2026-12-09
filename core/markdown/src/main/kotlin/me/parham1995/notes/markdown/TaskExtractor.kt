@@ -62,6 +62,12 @@ data class ParsedTask(
      * only the due date would show an empty list.
      */
     val actionableOn: String? get() = due ?: scheduled
+
+    /**
+     * It repeats by the Jalali calendar, so its planned days are shown as
+     * Jalali days (`jalali-dates-on-tasks.md` in daftar-linux's `docs/specs/`).
+     */
+    val repeatsByJalali: Boolean get() = TaskRecurrence.isJalali(recurring)
 }
 
 /**

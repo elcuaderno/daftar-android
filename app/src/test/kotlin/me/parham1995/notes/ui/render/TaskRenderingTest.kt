@@ -100,6 +100,25 @@ class TaskRenderingTest {
     }
 
     @Test
+    fun `a jalali task's planned day is its jalali day`() {
+        render(markdown = "- [x] Pay 🔁 every jalali month ⏳ 2027-01-02 ✅ 2027-01-03\n")
+
+        compose.onNodeWithText("۱۲ دی ۱۴۰۵").assertExists()
+        // Read out as the day on the line.
+        compose.onNodeWithContentDescription("2027-01-02").assertExists()
+        // What it did keeps the day as written.
+        compose.onNodeWithText("2027-01-03").assertExists()
+    }
+
+    @Test
+    fun `a task with a plain repeat keeps its day as written`() {
+        render(markdown = "- [ ] Pay 🔁 every month ⏳ 2027-01-02\n")
+
+        compose.onNodeWithText("2027-01-02").assertExists()
+        compose.onNodeWithText("۱۲ دی ۱۴۰۵").assertDoesNotExist()
+    }
+
+    @Test
     fun `a vault that cannot be written to has an inert box`() {
         render(markdown = "- [ ] first\n", actions = RenderActions(onCompleteTask = null))
 

@@ -13,6 +13,23 @@ class JalaliTest {
     ): LocalDate = LocalDate.of(y, m, d)
 
     @Test
+    fun `a day is said with its month name in persian digits`() {
+        assertThat(Jalali.date(day(2026, 3, 21))).isEqualTo("۱ فروردین ۱۴۰۵")
+        assertThat(Jalali.date(day(2026, 12, 5))).isEqualTo("۱۴ آذر ۱۴۰۵")
+        assertThat(Jalali.date(day(2027, 1, 2))).isEqualTo("۱۲ دی ۱۴۰۵")
+        assertThat(Jalali.date(day(2027, 3, 1))).isEqualTo("۱۰ اسفند ۱۴۰۵")
+        assertThat(Jalali.date(day(2025, 3, 20))).isEqualTo("۳۰ اسفند ۱۴۰۳")
+    }
+
+    @Test
+    fun `only a jalali task's day is said as a jalali day`() {
+        assertThat(Jalali.taskDay("2027-01-02", "every jalali month")).isEqualTo("۱۲ دی ۱۴۰۵")
+        assertThat(Jalali.taskDay("2027-01-02", "every month")).isNull()
+        assertThat(Jalali.taskDay("2027-01-02", null)).isNull()
+        assertThat(Jalali.taskDay("2027-02-30", "every jalali month")).isNull()
+    }
+
+    @Test
     fun `nowruz and the months fall where the calendar puts them`() {
         assertThat(Jalali.of(day(2026, 3, 21))).isEqualTo(Jalali(1405, 1, 1))
         assertThat(Jalali.of(day(2024, 3, 20))).isEqualTo(Jalali(1403, 1, 1))

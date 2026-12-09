@@ -116,6 +116,7 @@ import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.SaidEffect
+import me.parham1995.notes.ui.TaskDayText
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
@@ -904,13 +905,16 @@ private fun CardFooter(
         }
         if (row.recurring != null) LucideGlyph("repeat", size = 12.dp)
         priorityMark(facts.priority)?.let { (glyph, tint) -> LucideGlyph(glyph, size = 14.dp, tint = tint) }
-        facts.day?.let { day -> DayChip(day, due = row.due != null, open = facts.isOpen, today = today) }
+        facts.day?.let { day ->
+            DayChip(day, rule = row.recurring, due = row.due != null, open = facts.isOpen, today = today)
+        }
     }
 }
 
 @Composable
 private fun DayChip(
     day: String,
+    rule: String?,
     due: Boolean,
     open: Boolean,
     today: LocalDate,
@@ -932,7 +936,7 @@ private fun DayChip(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         LucideGlyph(if (due) "calendar" else "hourglass", size = 11.dp, tint = color)
-        Text(day, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        TaskDayText(day, rule, style = MaterialTheme.typography.labelSmall, color = color)
     }
 }
 

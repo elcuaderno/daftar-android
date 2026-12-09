@@ -114,6 +114,17 @@ class TaskLineTest {
     }
 
     @Test
+    fun `a task repeats by jalali only with a jalali rule it reads`() {
+        fun jalali(line: String) = TaskExtractor.extract(MarkdownParser.parseNote(line)).single().repeatsByJalali
+        assertThat(jalali("- [ ] Pay 🔁 every jalali month ⏳ 2027-01-02")).isTrue()
+        assertThat(jalali("- [x] Pay 🔁 Every 3 Jalali Months when done ⏳ 2027-01-02 ✅ 2027-01-02")).isTrue()
+        assertThat(jalali("- [ ] Pay 🔁 every jalali year 📅 2027-03-20")).isTrue()
+        assertThat(jalali("- [ ] Pay 🔁 every month ⏳ 2027-01-02")).isFalse()
+        assertThat(jalali("- [ ] Pay 🔁 every jalali week ⏳ 2027-01-02")).isFalse()
+        assertThat(jalali("- [ ] Pay ⏳ 2027-01-02")).isFalse()
+    }
+
+    @Test
     fun `a jalali repeat keeps the day of the jalali month`() {
         fun next(
             line: String,

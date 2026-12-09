@@ -128,6 +128,28 @@ data class Jalali(
         }
 
         /**
+         * `۱۲ دی ۱۴۰۵`: a Jalali task's day as its row and its chip show it
+         * (`jalali-dates-on-tasks.md` in daftar-linux's `docs/specs/`).
+         */
+        fun date(day: LocalDate): String {
+            val jalali = of(day)
+            return persianDigits("${jalali.day} ${jalali.monthName} ${jalali.year}")
+        }
+
+        /**
+         * [day], as written on a task line, as [date] says it when the task's
+         * `🔁` [rule] is a Jalali one; null for any other task, or a day that
+         * does not parse, which is then shown as it is written.
+         */
+        fun taskDay(
+            day: String,
+            rule: String?,
+        ): String? {
+            if (!TaskRecurrence.isJalali(rule)) return null
+            return runCatching { LocalDate.parse(day) }.getOrNull()?.let(::date)
+        }
+
+        /**
          * A day typed as `1405-08-05`, in Latin or Persian digits, as the
          * Gregorian day it is; a year from 1700 on is not a Jalali year.
          */
