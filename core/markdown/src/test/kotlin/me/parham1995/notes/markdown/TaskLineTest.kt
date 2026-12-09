@@ -158,6 +158,31 @@ class TaskLineTest {
     }
 
     @Test
+    fun `a jalali repeat moves the day named in its text`() {
+        val next = { line: String, today: String -> TaskLine.completeRecurring(line, today)!!.first() }
+        val named = "- [ ] Pay instalment of ۱۶ بهمن ۱۴۰۵ 🔁 every jalali month ⏳ 2027-02-05"
+        assertThat(TaskLine.completeRecurring(named, "2027-02-05"))
+            .containsExactly(
+                "- [ ] Pay instalment of ۱۶ اسفند ۱۴۰۵ 🔁 every jalali month ⏳ 2027-03-07",
+                "- [x] Pay instalment of ۱۶ بهمن ۱۴۰۵ 🔁 every jalali month ⏳ 2027-02-05 ✅ 2027-02-05",
+            ).inOrder()
+        // The ⏳ day named, 📅 leading.
+        assertThat(next("- [ ] Pay of ۱۶ اسفند ۱۴۰۵ 🔁 every jalali month ⏳ 2027-03-07 📅 2027-03-08", "2027-03-07"))
+            .isEqualTo("- [ ] Pay of ۱۶ فروردین ۱۴۰۶ 🔁 every jalali month ⏳ 2027-04-05 📅 2027-04-06")
+        val withId = "- [ ] Pay of ۱۶ بهمن ۱۴۰۵ 🔁 every jalali month ⏳ 2027-02-05 🆔 pay1"
+        assertThat(TaskLine.completeRecurring(withId, "2027-02-05"))
+            .containsExactly(
+                "- [ ] Pay of ۱۶ اسفند ۱۴۰۵ 🔁 every jalali month ⏳ 2027-03-07 🆔 pay1",
+                "- [x] Pay of ۱۶ بهمن ۱۴۰۵ 🔁 every jalali month ⏳ 2027-02-05 ✅ 2027-02-05",
+            ).inOrder()
+        // Not a planned day, and a plain rule: the text stays as written.
+        assertThat(next("- [ ] Pay of ۱۷ اسفند ۱۴۰۵ 🔁 every jalali month ⏳ 2027-03-07", "2027-03-07"))
+            .isEqualTo("- [ ] Pay of ۱۷ اسفند ۱۴۰۵ 🔁 every jalali month ⏳ 2027-04-05")
+        assertThat(next("- [ ] Pay of ۱۶ اسفند ۱۴۰۵ 🔁 every month ⏳ 2027-03-07", "2027-03-07"))
+            .isEqualTo("- [ ] Pay of ۱۶ اسفند ۱۴۰۵ 🔁 every month ⏳ 2027-04-07")
+    }
+
+    @Test
     fun `a jalali repeat off the calendar is finished without a next one`() {
         assertThat(TaskLine.completeRecurring("- [ ] Far 🔁 every 9000 jalali years ⏳ 2026-12-31", "2026-12-31"))
             .containsExactly("- [x] Far 🔁 every 9000 jalali years ⏳ 2026-12-31 ✅ 2026-12-31")

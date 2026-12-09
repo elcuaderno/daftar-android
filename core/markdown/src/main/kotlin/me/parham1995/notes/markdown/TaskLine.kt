@@ -142,8 +142,38 @@ object TaskLine {
                 val date = dates[meta.emoji]
                 if (meta.emoji in MOVED && date != null) meta.copy(value = date.plusDays(shift).toString()) else meta
             }
-        val next = prefix + "[ ] " + rebuild(split.text, moved)
+        // The next one names its own days; the one done keeps its text.
+        val jalali = recurrence.unit == RecurrenceUnit.JALALI_MONTH || recurrence.unit == RecurrenceUnit.JALALI_YEAR
+        val text = if (jalali) moveJalaliDays(split.text, MOVED.mapNotNull { dates[it] }, shift) else split.text
+        val next = prefix + "[ ] " + rebuild(text, moved)
         return listOf(next, done)
+    }
+
+    /**
+     * A Jalali task that names a planned day in its text, `مورخ ۱۶ آذر ۱۴۰۵`,
+     * names the next occurrence's (`jalali-recurrence.md` §2 in daftar-linux):
+     * each of [days] said as its chip says it moves by [shift], in one pass,
+     * so a day moved is not moved again.
+     */
+    internal fun moveJalaliDays(
+        text: String,
+        days: List<LocalDate>,
+        shift: Long,
+    ): String {
+        val moves = days.map { Jalali.date(it) to Jalali.date(it.plusDays(shift)) }
+        val out = StringBuilder()
+        var at = 0
+        while (at < text.length) {
+            val found = moves.firstOrNull { (old, _) -> text.startsWith(old, at) }
+            if (found != null) {
+                out.append(found.second)
+                at += found.first.length
+            } else {
+                out.append(text[at])
+                at++
+            }
+        }
+        return out.toString()
     }
 
     /**
