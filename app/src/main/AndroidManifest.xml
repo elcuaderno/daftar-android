@@ -6,9 +6,11 @@
          them, and merge in from there. This one is the app lock's, which is
          a screen and so lives here. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- The calendar screen and the week notes. Read only: nothing here
-         writes to a calendar. -->
+    <!-- The calendar screen and the week notes read the calendars. Only
+         "Block planned tasks in calendars" writes, and only events it marked
+         as its own; it asks for WRITE_CALENDAR when it is turned on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Task reminders: an alarm at the minute asked for, and set again after
          a reboot. SCHEDULE_EXACT_ALARM is the "Alarms & reminders" access:
          granted on install before Android 14, asked for from 14 on, and an

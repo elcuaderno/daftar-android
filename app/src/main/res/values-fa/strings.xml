@@ -306,6 +306,22 @@
     <string name="today_overlaps">هم‌زمان با %1$s</string>
     <string name="today_join">پیوستن</string>
     <string name="today_timeline">خط زمانی</string>
+    <string name="today_timeline_area">حوزه: %1$s</string>
+    <string name="today_budget">زمان هر حوزه</string>
+    <string name="today_budget_of">%1$s از %2$s</string>
+    <string name="plan_title">برنامه‌ی روز</string>
+    <string name="plan_empty">هیچ کاری در وقت آزاد روز جا نمی‌شود.</string>
+    <string name="plan_length">مدت: %1$s</string>
+    <string name="plan_does_not_fit">جا نمی‌شود</string>
+    <string name="plan_postpone">انداختن به %1$s</string>
+    <string name="plan_postpone_all">انداختن همه به %1$s</string>
+    <string name="plan_apply">اعمال</string>
+    <string name="plan_refused">%1$d از %2$d کار برنامه‌ریزی شد؛ نوشته نشد، چون خطش عوض شده: %3$s</string>
+    <string name="task_clear_time">پاک کردن ساعت</string>
+    <plurals name="plan_planned">
+        <item quantity="one">%1$d کار برنامه‌ریزی شد</item>
+        <item quantity="other">%1$d کار برنامه‌ریزی شد</item>
+    </plurals>
     <string name="today_timeline_calendars">تقویم‌ها: %1$s</string>
     <string name="template_new">یادداشت تازه از الگو</string>
     <string name="template_in">در %1$s</string>
@@ -330,6 +346,9 @@
     <string name="help_calendar_export">تقویم‌های انتخاب‌شده برای هر هفته یک یادداشت در مخزن نوشته می‌شوند، Calendar/2026-W43.md، از هفتهٔ پیش تا هشت هفته بعد: یک دقیقه پس از هر تغییر در تقویم، و در هر همگام‌سازی. هر روز می‌گوید در ساعت‌های کاری کی آزاد است و کدام جلسه‌ها هم‌زمان‌اند. تقویم «فقط مشغول» تنها زمان را می‌نویسد.</string>
     <string name="calendar_work_start">شروع روز کاری</string>
     <string name="calendar_work_end">پایان روز کاری</string>
+    <string name="calendar_block">مسدود کردن وقت کارهای برنامه‌ریزی‌شده در تقویم‌ها</string>
+    <string name="help_calendar_block">هر کار برنامه‌ریزی‌شده‌ی حوزه‌ای که block_calendar دارد، از امروز تا ۷ روز بعد، یک رویداد خصوصی «مشغول» در آن تقویم می‌شود، با عنوانی که calendar.block_title می‌گوید. با خاموش کردن، همه‌ی این رویدادها از امروز به بعد پاک می‌شوند؛ به هیچ رویداد دیگری دست زده نمی‌شود.</string>
+    <string name="calendar_block_denied">دسترسی به تقویم داده نشد، پس مسدود کردن وقت خاموش می‌ماند.</string>
     <string name="card_status">وضعیت</string>
     <string name="card_background_sync">همگام‌سازی در پس‌زمینه</string>
     <string name="card_images">تصویرها</string>
@@ -743,6 +762,7 @@
     <string name="command_file_new_task">کار تازه…</string>
     <string name="command_file_new_folder">پوشه تازه…</string>
     <string name="command_file_capture">ثبت سریع…</string>
+    <string name="command_file_plan_day">برنامه‌ریزی روز…</string>
     <string name="command_file_open_vault">باز کردن گنجینه…</string>
     <string name="command_file_forget_vault">فراموش کردن گنجینه…</string>
     <string name="command_file_sync">همگام‌سازی اکنون</string>
@@ -1000,6 +1020,8 @@
     <string name="settings_section_job_search">جست‌وجوی کار</string>
     <string name="settings_section_days">روزها</string>
     <string name="settings_section_phone_calendars">تقویم‌های گوشی</string>
+    <string name="settings_section_plan">برنامه</string>
+    <string name="settings_section_blocks">وقت‌های مسدود</string>
     <string name="settings_section_files">پرونده‌ها</string>
     <string name="settings_section_sidebar">نوار کناری</string>
     <string name="settings_section_concepts">مفهوم‌ها</string>
@@ -1055,6 +1077,9 @@
     <string name="setting_android_calendar">تقویم‌های گوشی</string>
     <string name="setting_android_calendar_work_start">ساعت‌های کاری</string>
     <string name="setting_android_calendar_work_end">پایان روز کاری</string>
+    <string name="setting_plan">برنامه‌ریزی روز</string>
+    <string name="setting_calendar_block">مسدود کردن وقت کارهای برنامه‌ریزی‌شده در تقویم‌ها</string>
+    <string name="setting_calendar_block_title">عنوان وقت مسدود</string>
     <string name="setting_android_files_hidden">پنهان کردن پرونده‌ها از دستیارهای هوش مصنوعی</string>
     <string name="setting_files_show_hidden">نمایش پرونده‌های پنهان</string>
     <string name="setting_android_files_sort">ترتیب پوشه‌ها</string>

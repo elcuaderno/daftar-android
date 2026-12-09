@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,8 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,12 +65,19 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.ignoringFailure
+import me.parham1995.notes.markdown.AreaMap
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.obsidian.BudgetRow
+import me.parham1995.notes.obsidian.DayBudget
 import me.parham1995.notes.obsidian.DayTimeline
 import me.parham1995.notes.obsidian.FreeTime
 import me.parham1995.notes.obsidian.Timeline
 import me.parham1995.notes.obsidian.TimelineItem
 import me.parham1995.notes.obsidian.TimelineTask
 import me.parham1995.notes.obsidian.WeekMeeting
+import me.parham1995.notes.ui.AreaBadge
+import me.parham1995.notes.ui.CommandTitles
+import me.parham1995.notes.ui.accent
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.Accents
@@ -92,6 +102,11 @@ import java.time.format.FormatStyle
  * text starts with a time are drawn. A task's box ticks through [onComplete]
  * when [canWrite], the same toggle the list's checkbox is, and opens through
  * [onOpen].
+ *
+ * [areas] colour each meeting by its area and give the working day its hours
+ * (`day-planning.md` §1.3, §2.2); with a [focus], the meetings of other areas
+ * are dimmed and the free time is the focused area's. Under the axis, the
+ * day's budget by area, and [onPlan] is Plan day in the card's header.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -102,6 +117,9 @@ internal fun TodayTimeline(
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
     modifier: Modifier = Modifier,
+    areas: AreaMap = AreaMap(emptyList()),
+    focus: Focus? = null,
+    onPlan: (() -> Unit)? = null,
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
     clock: () -> Long = System::currentTimeMillis,
@@ -115,14 +133,16 @@ internal fun TodayTimeline(
     }
     val rows = remember(tasks) { tasks.associateBy { it.id } }
     val timeline =
-        remember(calendar, tasks, today, zone, now) {
+        remember(calendar, tasks, areas, focus, today, zone, now) {
             Timeline.build(
                 date = today,
                 meetings = calendar.yesterday?.meetings.orEmpty() + calendar.today?.meetings.orEmpty(),
-                tasks = tasks.map { TimelineTask(it.id, it.text, it.actionableOn) },
+                tasks = tasks.map { TimelineTask(it.id, it.text, it.actionableOn, path = it.notePath) },
                 zone = zone,
                 now = now,
                 hours = calendar.hours,
+                areas = areas,
+                focus = focus,
             )
         }
     if (calendar.today == null && timeline.items.none { it.task != null }) return
@@ -142,11 +162,20 @@ internal fun TodayTimeline(
             .testTag("timeline"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.today_timeline),
-            style = MaterialTheme.typography.titleSmall.inScript(),
-            fontWeight = FontWeight.SemiBold,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.today_timeline),
+                style = MaterialTheme.typography.titleSmall.inScript(),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            onPlan?.let { plan ->
+                TextButton(onClick = plan, modifier = Modifier.testTag(PLAN_DAY_TAG)) {
+                    LucideGlyph("calendar-clock", size = 16.dp)
+                    Text(stringResource(CommandTitles.of("file.plan-day")), Modifier.padding(start = 6.dp))
+                }
+            }
+        }
         if (timeline.allDay.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -156,6 +185,73 @@ internal fun TodayTimeline(
             }
         }
         Axis(timeline, rows, canWrite, onComplete, onOpen, time, zone)
+        if (areas.areas.isNotEmpty()) BudgetChips(DayBudget.of(timeline, areas, focus))
+    }
+}
+
+/**
+ * The day's budget by area (`day-planning.md` §2.3) as one line of chips,
+ * `Avee 1h 15m/3h`, a booked length over the hours in red; a tap opens the
+ * full list.
+ */
+@Composable
+private fun BudgetChips(rows: List<BudgetRow>) {
+    if (rows.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    val noArea = stringResource(R.string.area_none)
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .testTag(BUDGET_TAG),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            rows.forEach { row ->
+                val color = if (row.over) Accents.red else row.area?.color?.accent() ?: Accents.grey
+                val booked = Timeline.duration(row.booked)
+                AssistChip(
+                    onClick = { open = true },
+                    label = {
+                        Text(
+                            (row.area?.name ?: noArea) + " " +
+                                (row.of?.let { "$booked/${Timeline.duration(it)}" } ?: booked),
+                            color = color,
+                            maxLines = 1,
+                        )
+                    },
+                    leadingIcon = { AreaBadge(row.area) },
+                )
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Column(
+                Modifier.widthIn(max = DETAILS_WIDTH).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(R.string.today_budget), style = MaterialTheme.typography.titleSmall.inScript())
+                rows.forEach { row ->
+                    val booked = Timeline.duration(row.booked)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AreaBadge(row.area)
+                        Text(
+                            row.area?.name ?: noArea,
+                            style = MaterialTheme.typography.bodyMedium.inScript(),
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            row.of?.let { stringResource(R.string.today_budget_of, booked, Timeline.duration(it)) }
+                                ?: booked,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (row.over) Accents.red else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -300,9 +396,10 @@ private fun FreeBand(
 }
 
 /**
- * A meeting: blue, a tentative one fainter with a dashed edge, a busy-only one
- * grey. A tap joins it when it has a link; holding it shows its calendars and
- * what it overlaps.
+ * A meeting: in its area's colour, blue with No area, a tentative one fainter
+ * with a dashed edge, a busy-only one grey; dimmed as a past one is when the
+ * focus is on another area. A tap joins it when it has a link; holding it
+ * shows its calendars, its area and what it overlaps.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -316,14 +413,15 @@ private fun MeetingBox(
 ) {
     val uri = LocalUriHandler.current
     var details by remember { mutableStateOf(false) }
-    val color = if (meeting.busyOnly) Accents.grey else Accents.blue
+    val area = item.area
+    val color = if (meeting.busyOnly) Accents.grey else area?.color?.accent() ?: Accents.blue
     val shape = RoundedCornerShape(6.dp)
     val join = meeting.join
     val span = "${meeting.start.at(time, zone)}–${meeting.end.at(time, zone)}"
 
     Box(
         modifier
-            .alpha(if (item.past) PAST_ALPHA else 1f)
+            .alpha(if (item.past || item.dimmed) PAST_ALPHA else 1f)
             .clip(shape)
             .background(color.copy(alpha = if (meeting.tentative) TENTATIVE_WASH else BOX_WASH))
             .then(
@@ -378,6 +476,13 @@ private fun MeetingBox(
                         stringResource(R.string.today_timeline_calendars, meeting.calendars.joinToString(", ")),
                         style = MaterialTheme.typography.bodySmall.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (area != null) {
+                    Text(
+                        stringResource(R.string.today_timeline_area, area.name),
+                        style = MaterialTheme.typography.bodySmall.inScript(),
+                        color = color,
                     )
                 }
                 meeting.overlaps?.let {
@@ -518,6 +623,9 @@ private fun Long?.at(
     time: DateTimeFormatter,
     zone: ZoneId,
 ): String = this?.let { Instant.ofEpochMilli(it).atZone(zone).format(time) }.orEmpty()
+
+internal const val PLAN_DAY_TAG = "timeline-plan-day"
+internal const val BUDGET_TAG = "timeline-budget"
 
 private const val MINUTE_MS = 60_000L
 private const val HOUR = 60

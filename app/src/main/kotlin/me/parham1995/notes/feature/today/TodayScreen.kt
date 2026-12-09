@@ -94,11 +94,23 @@ fun TodayScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
+    val plan by viewModel.plan.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val reminderSaid = rememberReminderSaid(snackbar)
     SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismiss)
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val places = state.places
+    plan?.let { preview ->
+        PlanDaySheet(
+            preview = preview,
+            areas = places.areas,
+            onLength = viewModel::setPlanLength,
+            onToggle = viewModel::togglePlanned,
+            onPostpone = viewModel::postpone,
+            onApply = viewModel::applyPlan,
+            onDismiss = viewModel::closePlan,
+        )
+    }
     val summary =
         summaryOf(
             PageHeader.Page.Today(
@@ -140,6 +152,8 @@ fun TodayScreen(
             onOpenPath = { viewModel.openPath(it, onOpenNote) },
             onFocus = viewModel::setFocus,
             onSwitchVault = viewModel::switchTo,
+            onPlan = viewModel::openPlan,
+            onClearTime = viewModel::clearTime,
             onRemind = { task, at ->
                 reminders.remind(task, at)
                 reminderSaid(at.forReading())
@@ -163,13 +177,17 @@ internal fun TodayPage(
     onFocus: (Focus?) -> Unit,
     modifier: Modifier = Modifier,
     onSwitchVault: (Long) -> Unit = {},
+    /** Plan day, offered in the timeline's header when [TodayUiState.canPlan]. */
+    onPlan: () -> Unit = {},
+    /** Clear Time in a held task's sheet. */
+    onClearTime: (TaskRow) -> Unit = {},
     /** A reminder set from a held task's sheet, kept on the phone. */
     onRemind: (TaskRow, LocalDateTime) -> Unit = { _, _ -> },
     /** The day the page is of: today, but a test's picture is of one day. */
     today: LocalDate = LocalDate.now(),
 ) {
     var held by remember { mutableStateOf<TaskRow?>(null) }
-    val menu = TaskMenuWork(marks = state.marks)
+    val menu = TaskMenuWork(marks = state.marks, onClearTime = onClearTime.takeIf { state.canWrite })
     held?.let { row ->
         val slipped = row in state.slipped
         HeldTask(
@@ -210,17 +228,21 @@ internal fun TodayPage(
                 TodaySection.TIMELINE ->
                     item(key = "timeline") {
                         Column {
-                            TodayCard(calendar, counts)
+                            TodayCard(calendar, counts, areas = places.areas, focus = places.focus)
                             TodayTimeline(
                                 calendar = calendar,
                                 tasks = state.doToday.map { it.row },
                                 canWrite = state.canWrite,
                                 onComplete = onComplete,
                                 onOpen = onOpen,
+                                areas = places.areas,
+                                focus = places.focus,
+                                onPlan = onPlan.takeIf { state.canPlan },
                             )
                         }
                     }
-                TodaySection.MEETINGS -> item(key = "meetings") { TodayCard(calendar, counts) }
+                TodaySection.MEETINGS ->
+                    item(key = "meetings") { TodayCard(calendar, counts, areas = places.areas, focus = places.focus) }
                 TodaySection.DO_TODAY ->
                     rows("do", R.string.today_do_today, state.doToday, state, today, onComplete, onOpen, onReschedule) {
                         held =

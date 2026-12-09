@@ -307,6 +307,22 @@
     <string name="today_overlaps">Overlaps %1$s</string>
     <string name="today_join">Join</string>
     <string name="today_timeline">Timeline</string>
+    <string name="today_timeline_area">Area: %1$s</string>
+    <string name="today_budget">Time by area</string>
+    <string name="today_budget_of">%1$s of %2$s</string>
+    <string name="plan_title">Plan the day</string>
+    <string name="plan_empty">No task fits in the free time of the day.</string>
+    <string name="plan_length">Length: %1$s</string>
+    <string name="plan_does_not_fit">Does not fit</string>
+    <string name="plan_postpone">Postpone to %1$s</string>
+    <string name="plan_postpone_all">Postpone all to %1$s</string>
+    <string name="plan_apply">Apply</string>
+    <string name="plan_refused">Planned %1$d of %2$d; not written, as its line changed: %3$s</string>
+    <string name="task_clear_time">Clear time</string>
+    <plurals name="plan_planned">
+        <item quantity="one">Planned %1$d task</item>
+        <item quantity="other">Planned %1$d tasks</item>
+    </plurals>
     <string name="today_timeline_calendars">Calendars: %1$s</string>
     <string name="template_new">New note from template</string>
     <string name="template_in">In %1$s</string>
@@ -331,6 +347,9 @@
     <string name="help_calendar_export">The chosen calendars are written into the vault as one note per week, Calendar/2026-W43.md, from last week to eight weeks out: a minute after a calendar changes, and at each sync. Each day says when it is free inside the working day, and which meetings overlap. A busy-only calendar gives the time and nothing else.</string>
     <string name="calendar_work_start">Working day starts</string>
     <string name="calendar_work_end">Working day ends</string>
+    <string name="calendar_block">Block planned tasks in calendars</string>
+    <string name="help_calendar_block">Each planned task of an area that names a block_calendar is kept as a private busy event in that calendar, from today to 7 days on, titled as calendar.block_title says. Turned off, every block from today on is deleted; no other event is ever touched.</string>
+    <string name="calendar_block_denied">Calendar access was not given, so the blocks stay off.</string>
     <string name="card_status">Status</string>
     <string name="card_background_sync">Background sync</string>
     <string name="card_images">Images</string>
@@ -745,6 +764,7 @@
     <string name="command_file_new_task">New task…</string>
     <string name="command_file_new_folder">New folder…</string>
     <string name="command_file_capture">Capture…</string>
+    <string name="command_file_plan_day">Plan day…</string>
     <string name="command_file_open_vault">Open vault…</string>
     <string name="command_file_forget_vault">Forget vault…</string>
     <string name="command_file_sync">Sync now</string>
@@ -1002,6 +1022,8 @@
     <string name="settings_section_job_search">Job search</string>
     <string name="settings_section_days">Days</string>
     <string name="settings_section_phone_calendars">Phone calendars</string>
+    <string name="settings_section_plan">Plan</string>
+    <string name="settings_section_blocks">Blocks</string>
     <string name="settings_section_files">Files</string>
     <string name="settings_section_sidebar">Sidebar</string>
     <string name="settings_section_concepts">Concepts</string>
@@ -1057,6 +1079,9 @@
     <string name="setting_android_calendar">Phone calendars</string>
     <string name="setting_android_calendar_work_start">Working hours</string>
     <string name="setting_android_calendar_work_end">End of the working day</string>
+    <string name="setting_plan">Plan Day</string>
+    <string name="setting_calendar_block">Block planned tasks in calendars</string>
+    <string name="setting_calendar_block_title">Title of a block</string>
     <string name="setting_android_files_hidden">Hide files for AI agents</string>
     <string name="setting_files_show_hidden">Show hidden files</string>
     <string name="setting_android_files_sort">Folder order</string>

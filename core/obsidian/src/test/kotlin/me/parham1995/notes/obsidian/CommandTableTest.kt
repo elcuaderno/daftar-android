@@ -154,8 +154,8 @@ class CommandTableTest {
     }
 
     private companion object {
-        const val MAC_KEYS = 87
-        const val LINUX_KEYS = 102
+        const val MAC_KEYS = 88
+        const val LINUX_KEYS = 103
         const val MAC_ORDER = "⌃⌥⇧⌘"
 
         /** The tests run in the module's folder. */
@@ -175,7 +175,7 @@ class CommandTableTest {
             (
                 "Go Clear Show Open New Capture Reopen Close Clip Save Forget Sync Pull Resolve Edit Bookmark Rename " +
                     "Move Extract Set Copy Export Share Mark Add Pin Find Search Replace Select Paste Format Fix " +
-                    "Translate Read Ask Sort Split Focus Use Check Zoom Merge About Quit"
+                    "Translate Read Ask Sort Split Focus Use Check Zoom Merge About Quit Plan"
             ).split(' ').toSet()
 
         /** A macOS key as a combo: its modifiers as a set, then the key. */

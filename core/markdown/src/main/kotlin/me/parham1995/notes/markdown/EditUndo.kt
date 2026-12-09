@@ -56,6 +56,12 @@ data class EditUndo(
             val note: String,
         ) : What
 
+        /** A time put at the start of a task by Plan Day (`day-planning.md` §3.5). */
+        data object Plan : What
+
+        /** The time at the start of a task taken off (`day-planning.md` §3.7). */
+        data object ClearTime : What
+
         /** An epic's card moved to [status]: its note titled [epic]. */
         data class EpicMove(
             val epic: String,
@@ -170,6 +176,8 @@ data class EditUndo(
                     val day = now?.let { it.due ?: it.scheduled ?: it.start }?.let(::dayOrNull)
                     return said(day?.let { "Postponed to ${relative(it, today)}" } ?: "Postponed") to "Postpone Task"
                 }
+                What.Plan -> return said("Planned") to "Plan Task"
+                What.ClearTime -> return said("Cleared the time") to "Clear Time"
                 is What.Move -> {
                     val day = what.day?.let(::dayOrNull) ?: return said("No date") to "Move Task"
                     return said("Moved to ${relative(day, today)}") to "Move Task"

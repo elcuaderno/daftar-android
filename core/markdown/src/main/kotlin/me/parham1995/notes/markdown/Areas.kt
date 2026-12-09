@@ -1,5 +1,7 @@
 package me.parham1995.notes.markdown
 
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.util.Locale
 
 /**
@@ -25,11 +27,44 @@ enum class AreaColor {
     }
 }
 
+/** A stretch of one day, in minutes from midnight: [start] before [end], within 0 to 1440. */
+data class DaySpan(
+    val start: Int,
+    val end: Int,
+) {
+    val minutes: Int get() = end - start
+
+    companion object {
+        /**
+         * [spans] joined where they overlap or touch, in order of start:
+         * `09:00-13:00` and `12:30-17:00` are `09:00-17:00`, and so are
+         * `09:00-13:00` and `13:00-17:00`.
+         */
+        fun union(spans: List<DaySpan>): List<DaySpan> {
+            val out = mutableListOf<DaySpan>()
+            spans.sortedBy { it.start }.forEach { span ->
+                val last = out.lastOrNull()
+                if (last != null && span.start <= last.end) {
+                    out[out.lastIndex] = DaySpan(last.start, maxOf(last.end, span.end))
+                } else {
+                    out += span
+                }
+            }
+            return out
+        }
+    }
+}
+
 /**
  * One area of the vault, an `[areas.<id>]` table of its `.daftar.toml`
  * (section 2.1): a client, the job search, personal life. [tasks] are task
  * notes by vault path with `.md`, [folders] folders with no `/` at either
  * end, and [jobs] whether the job search's notes belong to it.
+ *
+ * The rest is `day-planning.md` in daftar-linux's `docs/specs/`: which
+ * meetings are the area's ([calendars], [organizers], [titles], section
+ * 1.1), the hours its work may happen in on its [days] (section 2.1), and
+ * the calendar its planned tasks are blocked in (section 4.1).
  */
 data class Area(
     val id: String,
@@ -40,7 +75,28 @@ data class Area(
     val icon: String? = null,
     val color: AreaColor = AreaColor.GREY,
     val order: Int = 0,
-)
+    /** Calendar names, as a week note writes them, trimmed. */
+    val calendars: List<String> = emptyList(),
+    /** Addresses and domains, trimmed. */
+    val organizers: List<String> = emptyList(),
+    /** Words a meeting's title contains, trimmed and not empty. */
+    val titles: List<String> = emptyList(),
+    /** The area's own hours, joined where they overlap or touch; none when it has none. */
+    val hours: List<DaySpan> = emptyList(),
+    /** The days [hours] hold. */
+    val days: Set<DayOfWeek> = WORKDAYS,
+    /** The calendar, by the name a week note gives it, that the area's blocks go to. */
+    val blockCalendar: String? = null,
+) {
+    /** The area's hours on [date]: none on a day its [days] do not hold, and none when it has no hours. */
+    fun hoursOn(date: LocalDate): List<DaySpan> = if (date.dayOfWeek in days) hours else emptyList()
+
+    companion object {
+        /** Monday to Friday: the days an area's hours hold when it does not say. */
+        val WORKDAYS: Set<DayOfWeek> =
+            setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+    }
+}
 
 /**
  * The focus (section 6): one area, No area, or nothing. It is the app's

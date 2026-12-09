@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.database.VaultDao
+import me.parham1995.notes.obsidian.CalendarBlocks
 import me.parham1995.notes.obsidian.DaftarConfig
 import me.parham1995.notes.obsidian.HiddenFiles
 import me.parham1995.notes.obsidian.ResolvedSettings
@@ -599,6 +600,14 @@ object VaultOverlay {
             )
         }
 
+    /** Planned tasks kept as busy events; written to `[android]`, as the phone alone blocks time (`day-planning.md` §4.1). */
+    val calendarBlock =
+        flag(
+            CalendarBlocks.BLOCK,
+            { it.calendar.block },
+            { s, v -> s.copy(calendar = s.calendar.copy(block = v)) },
+        ) { store, v -> store.setCalendarBlock(v) }
+
     /** The working day to the minute; read, never written: the phone's own choices are whole hours. */
     val workingDay =
         SettingBinding(
@@ -664,6 +673,7 @@ object VaultOverlay {
             workStart,
             workEnd,
             workingDay,
+            calendarBlock,
             defaultScheduled,
             digestFilter,
         )

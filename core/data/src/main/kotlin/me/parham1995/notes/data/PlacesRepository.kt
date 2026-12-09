@@ -19,6 +19,7 @@ import me.parham1995.notes.markdown.JobApplication
 import me.parham1995.notes.markdown.JobSearch
 import me.parham1995.notes.markdown.ReviewNote
 import me.parham1995.notes.markdown.WeeklyReview
+import me.parham1995.notes.obsidian.PlanSettings
 import me.parham1995.notes.obsidian.SettingsFromVault
 import me.parham1995.notes.sync.VaultFilter
 import javax.inject.Inject
@@ -40,6 +41,8 @@ data class VaultPlaces(
     val inboxPath: String = Inbox.NOTE,
     val inbox: String? = null,
     val review: ReviewNote? = null,
+    /** `[plan]`, for Plan Day (`day-planning.md` §3.2). */
+    val plan: PlanSettings = PlanSettings(),
 ) {
     /** The focused area's name, or null with no focus. */
     val focusName: String? get() = focus?.let(areas::nameOf)
@@ -120,6 +123,7 @@ class PlacesRepository
                 inboxPath = inboxPath,
                 inbox = files.readText(inputs.vaultId, inboxPath),
                 review = WeeklyReview.newest(inputs.reviews),
+                plan = PlanSettings.of(daftar),
             )
         }
     }

@@ -402,6 +402,14 @@ object SettingsTable {
                 listOf("applied", "closed"),
                 listed = true,
             ),
+            SettingRow(
+                SettingsPage.TASKS,
+                "Plan",
+                "plan",
+                "Plan Day",
+                listOf("length", "buffer", "step", "schedule", "time block"),
+                listed = true,
+            ),
             // This Vault › Calendar
             SettingRow(
                 SettingsPage.CALENDAR,
@@ -432,6 +440,21 @@ object SettingsTable {
                 "android.calendar.work_end",
                 "End of the working day",
                 listOf("hours", "work time"),
+            ),
+            SettingRow(
+                SettingsPage.CALENDAR,
+                "Blocks",
+                CalendarBlocks.BLOCK,
+                "Block planned tasks in calendars",
+                listOf("busy", "time block", "plan"),
+            ),
+            SettingRow(
+                SettingsPage.CALENDAR,
+                "Blocks",
+                CalendarBlocks.TITLE,
+                "Title of a block",
+                listOf("busy"),
+                listed = true,
             ),
             // This Vault › Files
             SettingRow(
