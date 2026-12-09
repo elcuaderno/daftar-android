@@ -30,6 +30,16 @@ class JalaliTest {
     }
 
     @Test
+    fun `a Jalali rule reads in Persian`() {
+        assertThat(Jalali.ruleText("every jalali month")).isEqualTo("هر ماه شمسی")
+        assertThat(Jalali.ruleText(" Every 3 Jalali Months when done ")).isEqualTo("هر ۳ ماه شمسی، پس از انجام")
+        assertThat(Jalali.ruleText("every jalali year")).isEqualTo("هر سال شمسی")
+        assertThat(Jalali.ruleText("every month")).isNull()
+        assertThat(Jalali.ruleText("every jalali week")).isNull()
+        assertThat(Jalali.ruleText(null)).isNull()
+    }
+
+    @Test
     fun `nowruz and the months fall where the calendar puts them`() {
         assertThat(Jalali.of(day(2026, 3, 21))).isEqualTo(Jalali(1405, 1, 1))
         assertThat(Jalali.of(day(2024, 3, 20))).isEqualTo(Jalali(1403, 1, 1))

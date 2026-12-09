@@ -74,6 +74,7 @@ import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.markdown.CalloutKind
 import me.parham1995.notes.markdown.FoldHint
 import me.parham1995.notes.markdown.FootnoteEntry
+import me.parham1995.notes.markdown.Jalali
 import me.parham1995.notes.markdown.MdAlign
 import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.markdown.MdDirection
@@ -869,6 +870,21 @@ private fun TaskChips(item: MdListItem) {
     val scale = LocalReading.current.textScale
     // A Jalali task's planned days are its Jalali days; what it did keeps the day as written.
     val rule = item.taskMeta.firstOrNull { it.emoji == REPEATS }?.value
+    // Its rule reads in Persian, and its chips right to left, also in a Latin list.
+    val persianRule = remember(rule) { Jalali.ruleText(rule) }
+    val direction = if (persianRule != null) LayoutDirection.Rtl else LocalLayoutDirection.current
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        TaskChipRow(item, rule, persianRule, scale)
+    }
+}
+
+@Composable
+private fun TaskChipRow(
+    item: MdListItem,
+    rule: String?,
+    persianRule: String?,
+    scale: Float,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         item.taskMeta.forEach { meta ->
             val (icon, tint, label) = meta.chip(Accents)
@@ -883,13 +899,25 @@ private fun TaskChips(item: MdListItem) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LucideGlyph(name = icon, size = CHIP_ICON * scale, tint = tint, contentDescription = label)
-                    TaskDayText(
-                        day = meta.value,
-                        rule = rule.takeIf { meta.emoji in PLANNED },
-                        style = MaterialTheme.typography.labelSmall.inScript(),
-                        // Small text on a wash of its own colour: toned to read there.
-                        color = remember(tint, fill) { tint.legibleOn(fill) },
-                    )
+                    // Small text on a wash of its own colour: toned to read there.
+                    val ink = remember(tint, fill) { tint.legibleOn(fill) }
+                    if (meta.emoji == REPEATS && persianRule != null) {
+                        Text(
+                            persianRule,
+                            style = MaterialTheme.typography.labelSmall.inScript(),
+                            color = ink,
+                            maxLines = 1,
+                            // Read out as written, as the desktop readers say it.
+                            modifier = Modifier.semantics { contentDescription = meta.value },
+                        )
+                    } else {
+                        TaskDayText(
+                            day = meta.value,
+                            rule = rule.takeIf { meta.emoji in PLANNED },
+                            style = MaterialTheme.typography.labelSmall.inScript(),
+                            color = ink,
+                        )
+                    }
                 }
             }
         }

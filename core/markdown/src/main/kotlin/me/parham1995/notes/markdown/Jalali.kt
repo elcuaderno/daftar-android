@@ -150,6 +150,24 @@ data class Jalali(
         }
 
         /**
+         * `هر ماه شمسی`: a Jalali `🔁` [rule] as a Jalali task's chip shows it,
+         * in Persian (`every 3 jalali months when done` is `هر ۳ ماه شمسی، پس
+         * از انجام`); null for any other rule
+         * (`jalali-dates-on-tasks.md` in daftar-linux's `docs/specs/`).
+         */
+        fun ruleText(rule: String?): String? {
+            val recurrence = rule?.let(TaskRecurrence::parse) ?: return null
+            val unit =
+                when (recurrence.unit) {
+                    RecurrenceUnit.JALALI_MONTH -> "ماه"
+                    RecurrenceUnit.JALALI_YEAR -> "سال"
+                    else -> return null
+                }
+            val every = if (recurrence.amount == 1L) "" else "${persianDigits(recurrence.amount.toString())} "
+            return "هر $every$unit شمسی" + if (recurrence.whenDone) "، پس از انجام" else ""
+        }
+
+        /**
          * A day typed as `1405-08-05`, in Latin or Persian digits, as the
          * Gregorian day it is; a year from 1700 on is not a Jalali year.
          */
