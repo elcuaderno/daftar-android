@@ -1,0 +1,1 @@
+A task that repeats by the Jalali calendar now reads in Persian in the reader: its days as ۱۲ دی ۱۴۰۵, its rule as هر ماه شمسی, and its chips right to left.
