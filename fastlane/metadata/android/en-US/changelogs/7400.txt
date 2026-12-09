@@ -1,0 +1,2 @@
+Plan the day across calendars: each meeting takes its area's colour, each area can have its own hours, Today shows each area's booked time, and Plan day places the day's tasks into the free time after a preview, with Undo.
+Planned tasks can be kept as private busy events in an area's calendar: turn it on in Settings, Calendar.
