@@ -1,0 +1,1 @@
+A task that repeats by the Jalali calendar and names its day in its text, as مورخ ۱۶ بهمن ۱۴۰۵, names the next day when it repeats; the done one keeps its own.
