@@ -304,7 +304,7 @@ class DayPlanningTest {
         }
         assertThat(refused).containsExactly("First")
         assertThat(text).isEqualTo("- [ ] First, and more 📅 2026-12-09\n- [ ] 09:30-10:00 Second 📅 2026-12-09\n")
-        // A line moved down by one above it is refused as well: a plan is for the lines as they were.
+        // The edit takes the line it is given; the repository finds the line first, as every task edit does.
         assertThrows(TaskNotFound::class.java) { VaultEdits.setTime(0, "First", "09:00-09:30")("\n$note") }
     }
 }

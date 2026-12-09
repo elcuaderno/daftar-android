@@ -398,6 +398,11 @@ data class CalendarSettings(
      * from the vault, never stored.
      */
     val workingDay: String = "",
+    /**
+     * `calendar.block`: each planned task of an area with a `block_calendar`
+     * is kept as a busy event in that calendar (`day-planning.md` §4).
+     */
+    val block: Boolean = false,
 ) {
     val exports: Boolean get() = exportVaultId != 0L && calendars.isNotEmpty()
 
@@ -568,6 +573,7 @@ class SettingsStore
                             exportVaultId = preferences[CALENDAR_EXPORT_VAULT] ?: 0L,
                             workStart = preferences.workingDay().first,
                             workEnd = preferences.workingDay().second,
+                            block = preferences[CALENDAR_BLOCK] ?: false,
                         ),
                     privacy =
                         PrivacySettings(
@@ -712,6 +718,10 @@ class SettingsStore
                 val ids = it[CALENDARS_BUSY].toIds()
                 it[CALENDARS_BUSY] = (if (busyOnly) ids + id else ids - id).fromIds()
             }
+        }
+
+        suspend fun setCalendarBlock(enabled: Boolean) {
+            context.settingsDataStore.edit { it[CALENDAR_BLOCK] = enabled }
         }
 
         /** Zero stops the export. */
@@ -979,6 +989,7 @@ class SettingsStore
             val CALENDAR_EXPORT_VAULT = longPreferencesKey("calendar_export_vault")
             val CALENDAR_WORK_START = intPreferencesKey("calendar_work_start")
             val CALENDAR_WORK_END = intPreferencesKey("calendar_work_end")
+            val CALENDAR_BLOCK = booleanPreferencesKey("calendar_block")
             val OKF_ACTOR = stringPreferencesKey("okf_actor")
             val FOLLOW_VAULT = booleanPreferencesKey("vault_settings")
             val VAULT_DECLINED = stringSetPreferencesKey("vault_settings_declined")

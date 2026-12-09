@@ -27,6 +27,7 @@ import me.parham1995.notes.data.SyncScheduler
 import me.parham1995.notes.data.SyncWorker
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.calendar.CalendarBlocker
 import me.parham1995.notes.reminder.Reminders
 import me.parham1995.notes.ui.image.VaultAnimated
 import me.parham1995.notes.ui.image.VaultSvg
@@ -70,6 +71,9 @@ class NotesApplication :
     @Inject
     lateinit var notificationRules: Provider<NotificationRules>
 
+    @Inject
+    lateinit var calendarBlocker: Provider<CalendarBlocker>
+
     /**
      * Startup scheduling runs here, and a failure in it must not be fatal.
      *
@@ -104,6 +108,7 @@ class NotesApplication :
         scheduleTaskDigest()
         scheduleNotificationRules()
         watchCalendar()
+        keepCalendarBlocks()
         SyncWorker.afterSync = ::refreshWidgets
         // A task ticked in the app leaves the home screen a tick behind
         // otherwise, until whenever the next background refresh happens to run.
@@ -272,6 +277,15 @@ class NotesApplication :
                     first = false
                 }
         }
+    }
+
+    /**
+     * Keeps the planned tasks' blocks in the calendars in step while the app
+     * runs (`day-planning.md` §4.3); it does nothing while the setting is off
+     * and the calendars hold no block.
+     */
+    private fun keepCalendarBlocks() {
+        scope.launch { calendarBlocker.get().keep() }
     }
 
     private companion object {

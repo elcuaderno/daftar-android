@@ -180,6 +180,14 @@ enum class EditKind {
      * only while those lines are still exactly there ([EditUndo.reverted]).
      */
     UNDO_LINES,
+
+    /**
+     * Put a time range at the start of a task's text, or take its time off
+     * (`day-planning.md` §3.5, §3.7). The anchor is the task as the index
+     * read it, and the text its recorded line, then the range after a space,
+     * or nothing to take the time off.
+     */
+    SET_TIME,
     ;
 
     companion object {
@@ -502,6 +510,42 @@ class VaultWriteRepository
                 what = EditUndo.What.Form,
             )
         }
+
+        /**
+         * Writes [range] (`14:00-15:00`) at the start of the text of the task
+         * at [task], over a time it had, or takes its time off when [range] is
+         * null; its status, dates and fields stay ([VaultEdits.setTime]). A
+         * line whose text changed since it was read is refused, so a plan made
+         * from a list that is no longer the note's is not written.
+         */
+        suspend fun setTaskTime(
+            task: TaskAt,
+            range: String?,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            val text = files.readText(vault.id, task.notePath)
+            val at =
+                text?.let { TaskLine.locate(it.lines(), task.line, task.text, statusRules.forVault(vault.id)) }
+                    ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_TIME,
+                anchor = task.text,
+                replacement = "$at" + range?.let { " $it" }.orEmpty(),
+                summary =
+                    if (range == null) {
+                        "docs(tasks): clear the time of \"${task.text.take(SUBJECT)}\""
+                    } else {
+                        "docs(tasks): plan \"${task.text.take(SUBJECT)}\" at $range"
+                    },
+                what = if (range == null) EditUndo.What.ClearTime else EditUndo.What.Plan,
+            )
+        }
+
+        /** Clear Time on [task] (`day-planning.md` §3.7): [setTaskTime] with no range. */
+        suspend fun clearTaskTime(task: TaskRow): WriteResult =
+            setTaskTime(TaskAt(task.vaultId, task.notePath, task.line, task.text), null)
 
         /** Gives [task] the ID [id] (`work-items.md`, section 3.2); one it has already stays. */
         suspend fun addTaskId(
@@ -1293,6 +1337,10 @@ class VaultWriteRepository
                 EditKind.SET_REASON -> {
                     val (line, reason) = edit.text.split(' ', limit = 2).let { it[0] to it.getOrNull(1) }
                     VaultEdits.setReason(line.toInt(), edit.anchor, reason, statuses)
+                }
+                EditKind.SET_TIME -> {
+                    val line = edit.text.substringBefore(' ')
+                    VaultEdits.setTime(line.toInt(), edit.anchor, edit.text.substringAfter(' ', "").ifEmpty { null })
                 }
                 EditKind.REPLACE_FILE -> VaultEdits.replaceFile(edit.text)
                 EditKind.CREATE_FILE -> VaultEdits.createFile(edit.text)
