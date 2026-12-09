@@ -375,6 +375,28 @@ object VaultEdits {
         }
 
     /**
+     * Puts [range] at the start of the text of the task written on [line] --
+     * reading [task] to the index -- or, with [range] null, takes the time
+     * it starts with off ([TaskLine.withTime]): a plan's write and Clear
+     * Time (`day-planning.md` in daftar-linux's `docs/specs/`, sections 3.5
+     * and 3.7). Unlike a tick, the task is not looked for elsewhere: a line
+     * that moved, or reads otherwise now, throws [TaskNotFound], since a
+     * plan was made for the lines as they were. Null when it already says so.
+     */
+    fun setTime(
+        line: Int,
+        task: String,
+        range: String?,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+            val raw = lines.getOrNull(line)?.takeIf { TaskLine.indexedText(it) == task } ?: throw TaskNotFound(task)
+            TaskLine
+                .withTime(raw, range)
+                ?.let { lines.toMutableList().apply { set(line, it) }.joinToString(lineEnding(current)) }
+        }
+
+    /**
      * Sets the inline fields of the task written on [line] -- reading [task]
      * to the index -- by their keys ([TaskLine.withFields]: `reason`,
      * `waiting`, `epic`, a blank value taking one off); the status and every

@@ -19,7 +19,14 @@ data class WeekMeeting(
     /** The calendar is set to busy only: the time is real, the rest is not in the note. */
     val busyOnly: Boolean = false,
     val overlaps: String? = null,
+    /** Who organises it, as its `Organizer:` line says: an address, a name, or [ME]; null when the note names no one. */
+    val organizer: String? = null,
 ) {
+    companion object {
+        /** How a week note says the calendar's owner organises a meeting. */
+        const val ME = "me"
+    }
+
     val allDay: Boolean get() = start == null
 }
 
@@ -108,6 +115,7 @@ object WeekNotes {
                 when (detail.groupValues[1]) {
                     "Join" -> last.copy(join = value.trim('<', '>'))
                     "Overlaps" -> last.copy(overlaps = unescape(value))
+                    "Organizer" -> last.copy(organizer = unescape(value).trim())
                     else -> continue
                 }
             days[days.lastIndex] = current.copy(meetings = current.meetings.dropLast(1) + changed)

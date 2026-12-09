@@ -109,6 +109,7 @@ object SettingsFromVault {
             "files",
             "wakatime",
             "export",
+            "plan",
         )
 
     /** Sections a vault may set whole: a key there the app does not know is left alone, not refused. */
@@ -244,6 +245,12 @@ object SettingsFromVault {
             SidebarConfig.HIDDEN to texts,
             SidebarConfig.TAGS_FOLDED to flag,
             TodayConfig.LAYOUT to oneOf(setOf("short", "full")),
+            // Planning the day (`day-planning.md`, sections 3.2 and 4.1).
+            PlanSettings.LENGTH to whole(PlanSettings.LENGTHS),
+            PlanSettings.BUFFER to whole(PlanSettings.BUFFERS),
+            PlanSettings.STEP to allowed { it is TomlValue.Whole && it.value in PlanSettings.STEPS },
+            CalendarBlocks.BLOCK to flag,
+            CalendarBlocks.TITLE to text,
         )
 
     /** `[areas.<id>]`: an area (`redesign.md`, section 2.1), read from the shared section only. */
@@ -256,6 +263,14 @@ object SettingsFromVault {
             "icon" to text,
             "color" to text,
             "order" to whole(-AREA_ORDER..AREA_ORDER),
+            // `day-planning.md` §1.1, §2.1 and §4.1. A range or a day that does not
+            // fit is left out of its list by AreaConfig, not the whole list.
+            "calendars" to texts,
+            "organizers" to texts,
+            "titles" to texts,
+            "hours" to texts,
+            "days" to texts,
+            "block_calendar" to text,
         )
 
     /** `[tasks.statuses.<id>]`: one of the vault's own task statuses. */
@@ -303,6 +318,13 @@ object SettingsFromVault {
 
     /** The keys that differ by platform by nature: a change is written to the platform's table. */
     private val BY_PLATFORM = setOf("appearance.font", "appearance.code_font", "terminal.font_size")
+
+    /**
+     * Shared keys that are this device's as well, so a change made here goes
+     * to `[android]`: the phone alone blocks time in the calendars
+     * (`day-planning.md` §4.1).
+     */
+    private val ANDROID_TABLE = setOf(CalendarBlocks.BLOCK)
 
     private const val MIN_SCALE = 85L
     private const val MAX_SCALE = 150L
@@ -392,7 +414,8 @@ object SettingsFromVault {
         if (rule !is Rule.Allowed || !rule.valid(value, root)) return Home.Device
         if (own != null) return if (own == platform) Home.Vault(key) else Home.Device
         val inTable = "$platform.$key"
-        if (key in BY_PLATFORM || inTable in DaftarToml.parse(vault.orEmpty())) return Home.Vault(inTable)
+        val ownTable = platform == ANDROID && key in ANDROID_TABLE
+        if (key in BY_PLATFORM || ownTable || inTable in DaftarToml.parse(vault.orEmpty())) return Home.Vault(inTable)
         return Home.Vault(key)
     }
 

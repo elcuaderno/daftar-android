@@ -558,6 +558,26 @@ object TaskLine {
     private fun String.toDateOrNull(): LocalDate? = runCatching { LocalDate.parse(trim()) }.getOrNull()
 
     /**
+     * The line with [range] (`14:00-15:00`) and one space at the start of the
+     * task's text, in place of any time it starts with; with [range] null,
+     * the time it starts with and the space after it taken off
+     * (`day-planning.md` in daftar-linux's `docs/specs/`, sections 3.5 and
+     * 3.7). The box, the signifiers and the fields stay where they are. Null
+     * when the line already says so, or is no task.
+     */
+    fun withTime(
+        raw: String,
+        range: String?,
+    ): String? {
+        val match = LINE.find(raw) ?: return null
+        val body = match.groups[3] ?: return null
+        val rest = TaskTime.without(body.value)
+        val text = if (range == null) rest else "$range $rest".trimEnd()
+        val line = raw.substring(0, body.range.first) + text
+        return line.takeIf { it != raw }
+    }
+
+    /**
      * What the index would call this line, so a stored task can be matched back
      * to the line it came from.
      *

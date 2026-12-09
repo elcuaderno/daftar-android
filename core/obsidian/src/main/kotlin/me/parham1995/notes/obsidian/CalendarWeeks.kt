@@ -188,7 +188,7 @@ object CalendarWeeks {
         zone: ZoneId,
         hours: WorkingHours = WorkingHours(),
     ): Map<String, String> {
-        val events = distinct(occurrences)
+        val events = distinct(occurrences.filterNot { CalendarBlocks.isBlock(it.description) })
         return weeks(today).associate { monday -> pathFor(folder, monday) to render(monday, events, zone, hours) }
     }
 
@@ -199,7 +199,8 @@ object CalendarWeeks {
         zone: ZoneId,
         hours: WorkingHours = WorkingHours(),
     ): String {
-        val events = distinct(occurrences)
+        // The phone's blocks of planned tasks are the tasks again (`day-planning.md` §4.4).
+        val events = distinct(occurrences.filterNot { CalendarBlocks.isBlock(it.description) })
         val name = pathFor("", monday).removeSuffix(".md")
         return buildString {
             append("# ").append(name).append("\n\n")

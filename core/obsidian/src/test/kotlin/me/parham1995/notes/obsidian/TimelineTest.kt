@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.markdown.MarkdownParser
 import me.parham1995.notes.markdown.TaskExtractor
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.markdown.TaskTime
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime

@@ -1,62 +1,13 @@
 package me.parham1995.notes.obsidian
 
+import me.parham1995.notes.markdown.Area
+import me.parham1995.notes.markdown.AreaMap
+import me.parham1995.notes.markdown.DaySpan
+import me.parham1995.notes.markdown.Focus
+import me.parham1995.notes.markdown.TaskTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-
-/**
- * A time at the start of a task's text, as the Obsidian Day Planner plugin
- * writes it: `09:30 Call Sara`, `14:00-15:30 Write the review`.
- *
- * [start] and [end] are minutes from midnight on the viewer's wall clock; a
- * task has no time zone. [text] is the rest of the text, trimmed, which is
- * what the timeline shows -- everywhere else the text is left as it is.
- *
- * `today-timeline.md` §1 in daftar-linux's `docs/specs/`, shared with Daftar
- * for Linux and the Mac.
- */
-data class TaskTime(
-    val start: Int,
-    val end: Int,
-    val text: String,
-) {
-    companion object {
-        /** Without an end, or with one that is not after the start. */
-        const val DEFAULT_MINUTES = 30
-
-        private const val DAY = 1440
-        private const val HOURS = 24
-        private const val MINUTES = 60
-
-        // ASCII digits only; the time, or the range, ends at a space or at the end.
-        private val TIME = Regex("""^([0-9]{1,2}):([0-9]{2})(?: ?[-–] ?([0-9]{1,2}):([0-9]{2}))?(?= |$)""")
-
-        /** The time [text] starts with, or null when it starts with none. */
-        fun parse(text: String): TaskTime? {
-            val match = TIME.find(text) ?: return null
-            val g = match.groupValues
-            val start = minutes(g[1], g[2]) ?: return null
-            val end =
-                if (g[3].isEmpty()) {
-                    null
-                } else {
-                    // A range whose end is no time is no range, and what follows the start is no space.
-                    minutes(g[3], g[4]) ?: return null
-                }
-            val until = end?.takeIf { it > start } ?: minOf(start + DEFAULT_MINUTES, DAY)
-            return TaskTime(start, until, text.substring(match.range.last + 1).trim())
-        }
-
-        private fun minutes(
-            hour: String,
-            minute: String,
-        ): Int? {
-            val h = hour.toInt()
-            val m = minute.toInt()
-            return if (h < HOURS && m < MINUTES) h * MINUTES + m else null
-        }
-    }
-}
 
 /**
  * A task as the timeline needs it: the key it is handed back by, its text as
@@ -69,6 +20,8 @@ data class TimelineTask(
     /** `2026-11-14`, or null for an undated task. */
     val day: String?,
     val open: Boolean = true,
+    /** Its note's path in the vault, which gives its area. */
+    val path: String = "",
 )
 
 /** One box on the timeline: a meeting or a task. */
@@ -90,6 +43,10 @@ data class TimelineItem(
     val past: Boolean = false,
     /** Started by now and not yet ended. */
     val current: Boolean = false,
+    /** A meeting's area (`day-planning.md` §1.2), or a task's note's; null is No area. */
+    val area: Area? = null,
+    /** A meeting of another area than the focus, drawn as past items are (`day-planning.md` §1.3). */
+    val dimmed: Boolean = false,
 )
 
 /** A stretch of the working day that nothing takes, in minutes from midnight. */
@@ -113,6 +70,8 @@ data class DayTimeline(
     val free: List<FreeTime>,
     /** The minute of the wall clock when the day is today; null on another day. */
     val now: Int?,
+    /** The day's working day (`day-planning.md` §2.2); empty when it has none. */
+    val working: List<DaySpan> = emptyList(),
 )
 
 /**
@@ -133,6 +92,12 @@ object Timeline {
      * [meetings] may come from any days: the ones dated [date] and the day
      * before are read, the rest left out. [now] is epoch millis, or null for
      * no clock at all.
+     *
+     * [areas] give each meeting and each task its area (`day-planning.md`
+     * §1.2) and the working day its hours (§2.2), [hours] being the working
+     * day when no area has hours. With a [focus], the free time is counted
+     * in that area's hours when it has any, and the meetings of other areas
+     * are dimmed.
      */
     fun build(
         date: LocalDate,
@@ -141,6 +106,8 @@ object Timeline {
         zone: ZoneId,
         now: Long? = null,
         hours: WorkingHours = WorkingHours(),
+        areas: AreaMap = AreaMap(emptyList()),
+        focus: Focus? = null,
     ): DayTimeline {
         val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd =
@@ -159,14 +126,17 @@ object Timeline {
                 val from = if (start <= dayStart) 0 else minuteOf(start, zone)
                 val until = if (end >= dayEnd) DAY else minuteOf(end, zone)
                 if (until <= from) return@mapNotNull null
-                TimelineItem(from, until, meeting.title, meeting = meeting)
+                val area = MeetingAreas.areaOf(meeting, areas.areas)
+                TimelineItem(from, until, meeting.title, meeting = meeting, area = area, dimmed = !shows(focus, area))
             }
         val day = date.toString()
         val planned =
             tasks
                 .filter { it.open && it.day == day }
                 .mapNotNull { task ->
-                    TaskTime.parse(task.text)?.let { TimelineItem(it.start, it.end, it.text, task = task) }
+                    TaskTime.parse(task.text)?.let {
+                        TimelineItem(it.start, it.end, it.text, task = task, area = areas.areaOf(task.path))
+                    }
                 }
 
         val ordered =
@@ -190,8 +160,11 @@ object Timeline {
                 }
             }
 
-        val workStart = hours.start.hour * HOUR + hours.start.minute
-        val workEnd = hours.end.hour * HOUR + hours.end.minute
+        val working = WorkingDay.of(date, areas.areas, hours)
+        // A day with no working day is drawn over the default range all the same.
+        val drawn = working.ifEmpty { listOf(WorkingDay.span(WorkingHours())) }
+        val workStart = drawn.minOf { it.start }
+        val workEnd = drawn.maxOf { it.end }
         val earliest = listOfNotNull(workStart, items.minOfOrNull { it.start }, minute).min()
         val latest = listOfNotNull(workEnd, items.maxOfOrNull { it.end }, minute).max()
 
@@ -201,10 +174,26 @@ object Timeline {
             allDay = listed.filter { it.allDay && it.date == date },
             axisStart = (earliest / HOUR * HOUR).coerceIn(0, DAY),
             axisEnd = ((latest + HOUR - 1) / HOUR * HOUR).coerceIn(0, DAY),
-            free = free(items, workStart, workEnd),
+            free = WorkingDay.forFocus(date, areas.areas, focus, hours).flatMap { free(items, it.start, it.end) },
             now = minute,
+            working = working,
         )
     }
+
+    /**
+     * Whether [focus] shows a meeting of [area] (`day-planning.md` §1.3):
+     * every one with no focus; with an area, its own and those with No area;
+     * with No area, those alone.
+     */
+    fun shows(
+        focus: Focus?,
+        area: Area?,
+    ): Boolean =
+        when (focus) {
+            null -> true
+            Focus.NoArea -> area == null
+            is Focus.On -> area == null || area.id == focus.id
+        }
 
     /** A length as the free time is labelled: `45m`, `2h`, `1h 30m`. */
     fun duration(minutes: Int): String {
