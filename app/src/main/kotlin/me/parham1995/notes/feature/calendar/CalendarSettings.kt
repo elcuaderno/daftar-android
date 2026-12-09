@@ -46,9 +46,11 @@ import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.calendar.PhoneCalendar
+import me.parham1995.notes.data.calendar.PhoneCalendarBlocks
 import me.parham1995.notes.data.calendar.PhoneCalendars
 import me.parham1995.notes.data.database.VaultEntity
 import me.parham1995.notes.feature.sync.SectionCard
+import me.parham1995.notes.feature.sync.SwitchRow
 import javax.inject.Inject
 
 data class CalendarSettingsState(
@@ -57,6 +59,10 @@ data class CalendarSettingsState(
     val settings: CalendarSettings = CalendarSettings(),
     /** The vaults the week notes can go to: the ones this phone can push to, with an author set. */
     val writable: List<VaultEntity> = emptyList(),
+    /** The phone lets the app write its calendars, which the blocks need. */
+    val canBlock: Boolean = false,
+    /** The last request for calendar access, made to turn the blocks on, was refused. */
+    val blockDenied: Boolean = false,
 )
 
 @HiltViewModel
@@ -64,6 +70,7 @@ class CalendarSettingsViewModel
     @Inject
     constructor(
         private val calendars: PhoneCalendars,
+        private val blocks: PhoneCalendarBlocks,
         private val store: SettingsStore,
         private val writer: SettingsWriter,
         repository: VaultRepository,
@@ -71,18 +78,24 @@ class CalendarSettingsViewModel
     ) : ViewModel() {
         private val phone = MutableStateFlow(false to emptyList<PhoneCalendar>())
 
+        /** Whether the app may write the calendars, and whether asking was refused. */
+        private val writing = MutableStateFlow(false to false)
+
         val state: StateFlow<CalendarSettingsState> =
             combine(
                 phone,
                 store.settings,
                 repository.vaults(),
                 writes.writable,
-            ) { (permitted, found), settings, vaults, ids ->
+                writing,
+            ) { (permitted, found), settings, vaults, ids, (canBlock, denied) ->
                 CalendarSettingsState(
                     permitted = permitted,
                     calendars = found.sortedWith(compareBy({ it.account }, { it.name })),
                     settings = settings.calendar,
                     writable = vaults.filter { it.id in ids },
+                    canBlock = canBlock,
+                    blockDenied = denied,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), CalendarSettingsState())
 
@@ -90,7 +103,22 @@ class CalendarSettingsViewModel
         fun recheck() =
             viewModelScope.launch {
                 phone.value = calendars.permitted() to calendars.calendars()
+                writing.value = blocks.permitted() to writing.value.second
             }
+
+        /**
+         * Block planned tasks in calendars (`day-planning.md` §4.1), written
+         * to the vault's `[android]` table. [granted] is the answer to the
+         * request for calendar access made to turn it on: refused, it stays
+         * off and says why.
+         */
+        fun setBlock(
+            on: Boolean,
+            granted: Boolean = blocks.permitted(),
+        ) = viewModelScope.launch {
+            writing.value = blocks.permitted() to (on && !granted)
+            if (!on || granted) writer.set(VaultOverlay.calendarBlock, on)
+        }
 
         fun setShown(
             id: Long,
@@ -127,6 +155,10 @@ internal fun CalendarCards(viewModel: CalendarSettingsViewModel = hiltViewModel(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.recheck() }
+    val writeAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            viewModel.setBlock(true, granted = answers.values.all { it })
+        }
     LifecycleResumeEffect(Unit) {
         viewModel.recheck()
         onPauseOrDispose { }
@@ -231,5 +263,28 @@ internal fun CalendarCards(viewModel: CalendarSettingsViewModel = hiltViewModel(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+
+    SectionCard(stringResource(R.string.settings_section_blocks)) {
+        SwitchRow(
+            title = stringResource(R.string.calendar_block),
+            // Without access the blocks are not kept, whatever the vault says.
+            checked = state.settings.block && state.canBlock,
+            onCheckedChange = { on ->
+                if (on && !state.canBlock) {
+                    writeAccess.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                } else {
+                    viewModel.setBlock(on)
+                }
+            },
+            help = stringResource(R.string.help_calendar_block),
+        )
+        if (state.blockDenied || (state.settings.block && !state.canBlock)) {
+            Text(
+                stringResource(R.string.calendar_block_denied),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }

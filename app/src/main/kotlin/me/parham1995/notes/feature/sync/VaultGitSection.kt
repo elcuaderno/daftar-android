@@ -27,6 +27,7 @@ import me.parham1995.notes.data.CloneSettings
 import me.parham1995.notes.data.FromVault
 import me.parham1995.notes.data.VaultOverlay
 import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.obsidian.CalendarBlocks
 import me.parham1995.notes.ui.text
 
 /**
@@ -200,6 +201,7 @@ internal fun vaultKeyLabel(key: String): Int =
         VaultOverlay.IMAGE_POLICY -> R.string.card_images
         VaultOverlay.WORK_START -> R.string.calendar_work_start
         VaultOverlay.WORK_END -> R.string.calendar_work_end
+        CalendarBlocks.BLOCK -> R.string.calendar_block
         else -> R.string.card_vault_settings
     }
 

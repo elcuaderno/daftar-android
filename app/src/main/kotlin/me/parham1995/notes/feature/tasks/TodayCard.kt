@@ -40,9 +40,15 @@ import kotlinx.coroutines.delay
 import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.ignoringFailure
+import me.parham1995.notes.markdown.Area
+import me.parham1995.notes.markdown.AreaMap
+import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.TodayLists
 import me.parham1995.notes.obsidian.CalendarWeeks
+import me.parham1995.notes.obsidian.MeetingAreas
+import me.parham1995.notes.obsidian.Timeline
 import me.parham1995.notes.obsidian.WeekMeeting
+import me.parham1995.notes.ui.AreaBadge
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.Accents
@@ -69,6 +75,10 @@ internal data class TodayCounts(
  * button to join it, and how tomorrow starts. The Mac's Today view, folded
  * into the tab whose list already holds the rest of it -- the overdue, due and
  * coming tasks are the groups right under it.
+ *
+ * With [areas], each meeting carries its area's badge before its title, and a
+ * [focus] keeps the meetings of its area and those with No area, or with No
+ * area in focus those alone (`day-planning.md` §1.3).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -76,6 +86,8 @@ internal fun TodayCard(
     calendar: TodayCalendar,
     counts: TodayCounts,
     modifier: Modifier = Modifier,
+    areas: AreaMap = AreaMap(emptyList()),
+    focus: Focus? = null,
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
@@ -144,7 +156,11 @@ internal fun TodayCard(
             day == null ->
                 Quiet(stringResource(R.string.today_no_week_note, CalendarWeeks.DEFAULT_FOLDER))
             day.meetings.isEmpty() -> Quiet(stringResource(R.string.today_no_meetings))
-            else -> day.meetings.forEach { MeetingRow(it, now, time, zone) }
+            else ->
+                day.meetings
+                    .map { it to MeetingAreas.areaOf(it, areas.areas) }
+                    .filter { (_, area) -> Timeline.shows(focus, area) }
+                    .forEach { (meeting, area) -> MeetingRow(meeting, area, now, time, zone) }
         }
         calendar.tomorrowStarts?.let { first ->
             HorizontalDivider(color = blue.copy(alpha = EDGE))
@@ -184,6 +200,7 @@ private fun Chip(
 @Composable
 private fun MeetingRow(
     meeting: WeekMeeting,
+    area: Area?,
     now: Long,
     time: DateTimeFormatter,
     zone: ZoneId,
@@ -227,19 +244,22 @@ private fun MeetingRow(
                 if (live) Badge(stringResource(R.string.today_now), Accents.orange)
                 if (meeting.tentative) Badge(stringResource(R.string.today_maybe), Accents.purple)
             }
-            Text(
-                text = meeting.title,
-                style = MaterialTheme.typography.bodyMedium.inScript(),
-                fontWeight = if (live) FontWeight.SemiBold else null,
-                color =
-                    if (meeting.busyOnly ||
-                        past
-                    ) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (area != null) AreaBadge(area)
+                Text(
+                    text = meeting.title,
+                    style = MaterialTheme.typography.bodyMedium.inScript(),
+                    fontWeight = if (live) FontWeight.SemiBold else null,
+                    color =
+                        if (meeting.busyOnly ||
+                            past
+                        ) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                )
+            }
             meeting.overlaps?.let {
                 Text(
                     text = stringResource(R.string.today_overlaps, it),

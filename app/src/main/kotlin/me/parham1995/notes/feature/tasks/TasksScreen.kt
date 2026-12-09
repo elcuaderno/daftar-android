@@ -64,6 +64,7 @@ import me.parham1995.notes.markdown.EmptyAction
 import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.markdown.StatusType
+import me.parham1995.notes.markdown.TaskTime
 import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
@@ -198,6 +199,7 @@ fun TasksScreen(
                 onAddId = if (state.canWrite) viewModel.taskWork::addId else null,
                 onBlockedBy = if (state.canWrite) ({ row -> viewModel.edit(row, blocking = true) }) else null,
                 onDetails = if (state.canWrite) ({ row -> viewModel.edit(row) }) else null,
+                onClearTime = if (state.canWrite) ({ row -> viewModel.clearTime(row) }) else null,
             )
         // A column, not two things side by side in the scaffold's box.
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -255,6 +257,8 @@ internal class TaskMenuWork(
     val onAddId: ((TaskRow) -> Unit)? = null,
     val onBlockedBy: ((TaskRow) -> Unit)? = null,
     val onDetails: ((TaskRow) -> Unit)? = null,
+    /** Clear Time (`day-planning.md` §3.7), offered for a task whose text starts with a time. */
+    val onClearTime: ((TaskRow) -> Unit)? = null,
 )
 
 /**
@@ -430,6 +434,15 @@ internal fun HeldTask(
                             onMoveToToday(row)
                         },
                     ) { Text(stringResource(R.string.today_move_to_today)) }
+                }
+                val clear = menu.onClearTime
+                if (clear != null && TaskTime.parse(row.text) != null) {
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            clear(row)
+                        },
+                    ) { Text(stringResource(R.string.task_clear_time)) }
                 }
                 TaskWorkChoices(
                     id = menu.marks[row.id]?.id,

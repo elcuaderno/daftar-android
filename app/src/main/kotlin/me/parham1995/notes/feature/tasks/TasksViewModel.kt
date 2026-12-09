@@ -209,6 +209,10 @@ class TasksViewModel
                 writes.undoable({ it.describeMove(date.toString()) }) { writes.rescheduleTask(row, date.toString()) }
         }
 
+        /** Clear Time: takes the time off the start of [row]'s text (`day-planning.md` §3.7). */
+        fun clearTime(row: TaskRow) =
+            viewModelScope.launch { said.value = writes.undoable({ it.describe() }) { writes.clearTaskTime(row) } }
+
         /** Takes back the newest edit, the one the snackbar named. */
         fun undo() =
             viewModelScope.launch {
