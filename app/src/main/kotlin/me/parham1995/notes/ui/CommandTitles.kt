@@ -32,6 +32,7 @@ object CommandTitles {
             "file.new-task" to R.string.command_file_new_task,
             "file.new-folder" to R.string.command_file_new_folder,
             "file.capture" to R.string.command_file_capture,
+            "file.plan-day" to R.string.command_file_plan_day,
             "file.open-vault" to R.string.command_file_open_vault,
             "file.forget-vault" to R.string.command_file_forget_vault,
             "file.sync" to R.string.command_file_sync,

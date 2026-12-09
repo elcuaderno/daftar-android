@@ -76,6 +76,7 @@ import me.parham1995.notes.obsidian.TimelineItem
 import me.parham1995.notes.obsidian.TimelineTask
 import me.parham1995.notes.obsidian.WeekMeeting
 import me.parham1995.notes.ui.AreaBadge
+import me.parham1995.notes.ui.CommandTitles
 import me.parham1995.notes.ui.accent
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
@@ -171,7 +172,7 @@ internal fun TodayTimeline(
             onPlan?.let { plan ->
                 TextButton(onClick = plan, modifier = Modifier.testTag(PLAN_DAY_TAG)) {
                     LucideGlyph("calendar-clock", size = 16.dp)
-                    Text(stringResource(R.string.today_plan_day), Modifier.padding(start = 6.dp))
+                    Text(stringResource(CommandTitles.of("file.plan-day")), Modifier.padding(start = 6.dp))
                 }
             }
         }

@@ -391,7 +391,7 @@ There are no instrumentation tests and CI runs no emulator. The markdown and syn
 
 ### The command table
 
-The three Daftar apps name their commands from one table, `commands.json` beside [the redesign spec](https://github.com/elcuaderno/daftar-linux/blob/main/docs/specs/redesign.md) in daftar-linux. This app keeps a copy at `core/obsidian/src/main/resources/commands.json`: `just commands` copies it from a `daftar-linux` checkout beside this one, and `theCopyIsTheSpecs` fails when the two differ (on CI against daftar-linux's `main`). Every command the phone has is a `command_*` string in sentence case that a test holds to the table's title. This release ships the table's version 2.
+The three Daftar apps name their commands from one table, `commands.json` beside [the redesign spec](https://github.com/elcuaderno/daftar-linux/blob/main/docs/specs/redesign.md) in daftar-linux. This app keeps a copy at `core/obsidian/src/main/resources/commands.json`: `just commands` copies it from a `daftar-linux` checkout beside this one, and `theCopyIsTheSpecs` fails when the two differ (on CI against daftar-linux's branch of the same name when it has one, else its `main`). Every command the phone has is a `command_*` string in sentence case that a test holds to the table's title. This release ships the table's version 3.
 
 ## Related
 

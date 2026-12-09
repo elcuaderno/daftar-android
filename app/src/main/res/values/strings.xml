@@ -307,7 +307,6 @@
     <string name="today_overlaps">Overlaps %1$s</string>
     <string name="today_join">Join</string>
     <string name="today_timeline">Timeline</string>
-    <string name="today_plan_day">Plan day</string>
     <string name="today_timeline_area">Area: %1$s</string>
     <string name="today_budget">Time by area</string>
     <string name="today_budget_of">%1$s of %2$s</string>
@@ -765,6 +764,7 @@
     <string name="command_file_new_task">New task…</string>
     <string name="command_file_new_folder">New folder…</string>
     <string name="command_file_capture">Capture…</string>
+    <string name="command_file_plan_day">Plan day…</string>
     <string name="command_file_open_vault">Open vault…</string>
     <string name="command_file_forget_vault">Forget vault…</string>
     <string name="command_file_sync">Sync now</string>

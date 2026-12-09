@@ -306,7 +306,6 @@
     <string name="today_overlaps">هم‌زمان با %1$s</string>
     <string name="today_join">پیوستن</string>
     <string name="today_timeline">خط زمانی</string>
-    <string name="today_plan_day">برنامه‌ریزی روز</string>
     <string name="today_timeline_area">حوزه: %1$s</string>
     <string name="today_budget">زمان هر حوزه</string>
     <string name="today_budget_of">%1$s از %2$s</string>
@@ -763,6 +762,7 @@
     <string name="command_file_new_task">کار تازه…</string>
     <string name="command_file_new_folder">پوشه تازه…</string>
     <string name="command_file_capture">ثبت سریع…</string>
+    <string name="command_file_plan_day">برنامه‌ریزی روز…</string>
     <string name="command_file_open_vault">باز کردن گنجینه…</string>
     <string name="command_file_forget_vault">فراموش کردن گنجینه…</string>
     <string name="command_file_sync">همگام‌سازی اکنون</string>
