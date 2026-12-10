@@ -1,7 +1,9 @@
 package me.parham1995.notes.markdown
 
 import java.time.LocalDate
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * One task as it is actually written in the file.
@@ -143,28 +145,32 @@ object TaskLine {
                 if (meta.emoji in MOVED && date != null) meta.copy(value = date.plusDays(shift).toString()) else meta
             }
         // The next one names its own days; the one done keeps its text.
-        val jalali = recurrence.unit == RecurrenceUnit.JALALI_MONTH || recurrence.unit == RecurrenceUnit.JALALI_YEAR
-        val text = if (jalali) moveJalaliDays(split.text, MOVED.mapNotNull { dates[it] }, shift) else split.text
+        val text = moveNamedDays(split.text, MOVED.mapNotNull { dates[it] }, shift)
         val next = prefix + "[ ] " + rebuild(text, moved)
         return listOf(next, done)
     }
 
     /**
-     * A Jalali task that names a planned day in its text, `مورخ ۱۶ آذر ۱۴۰۵`,
-     * names the next occurrence's (`jalali-recurrence.md` §2 in daftar-linux):
-     * each of [days] said as its chip says it moves by [shift], in one pass,
-     * so a day moved is not moved again.
+     * A task that names a planned day in its text, `Rent of 16 Dec 2026` or
+     * `مورخ ۱۶ آذر ۱۴۰۵`, names the next occurrence's (`jalali-recurrence.md`
+     * §2 in daftar-linux): each of [days], said in any of [dayForms], moves by
+     * [shift] and keeps its form, in one pass, so a day moved is not moved
+     * again. A form counts only as a whole word: `116 Dec 2026` stays.
      */
-    internal fun moveJalaliDays(
+    internal fun moveNamedDays(
         text: String,
         days: List<LocalDate>,
         shift: Long,
     ): String {
-        val moves = days.map { Jalali.date(it) to Jalali.date(it.plusDays(shift)) }
+        val moves = days.flatMap { dayForms(it).zip(dayForms(it.plusDays(shift))) }
+        val word = { c: Char? -> c != null && c.isLetterOrDigit() }
         val out = StringBuilder()
         var at = 0
         while (at < text.length) {
-            val found = moves.firstOrNull { (old, _) -> text.startsWith(old, at) }
+            val found =
+                moves.firstOrNull { (old, _) ->
+                    text.startsWith(old, at) && !word(out.lastOrNull()) && !word(text.getOrNull(at + old.length))
+                }
             if (found != null) {
                 out.append(found.second)
                 at += found.first.length
@@ -174,6 +180,25 @@ object TaskLine {
             }
         }
         return out.toString()
+    }
+
+    /**
+     * The ways a task's text names [day]: `16 Dec 2026`, `16 December 2026`
+     * (each also with the day as `06`), `2026-12-16`, and its Jalali chip,
+     * `۱۶ آذر ۱۴۰۵`. Each form of a day lines up with the same form of another.
+     */
+    internal fun dayForms(day: LocalDate): List<String> {
+        val long = day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        val short = long.take(3)
+        val padded = day.dayOfMonth.toString().padStart(2, '0')
+        return listOf(
+            "${day.dayOfMonth} $short ${day.year}",
+            "$padded $short ${day.year}",
+            "${day.dayOfMonth} $long ${day.year}",
+            "$padded $long ${day.year}",
+            day.toString(),
+            Jalali.date(day),
+        )
     }
 
     /**
