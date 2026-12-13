@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.15"
-ktlint = "14.2.0"
+ktlint = "15.0.1"
 
 composeBom = "2026.12.00"
 adaptive = "1.3.0"
@@ -29,7 +29,7 @@ serialization = "1.13.0"
 
 okhttp = "5.5.1"
 commonmark = "0.33.0"
-coil = "3.6.3"
+coil = "3.7.0"
 # Pinch, double tap and fling about the fingers, and a large picture read in
 # tiles as it is zoomed so it stays sharp. 0.19.0 asks for Coil 3.2 and
 # Compose 1.8 at least; both are older than what is here.
@@ -37,6 +37,7 @@ telephoto = "0.19.0"
 jlatexmath = "0.2.0"
 webkit = "1.18.0"
 glance = "1.2.0"
+# JGit 8 is built for Java 25, which Android does not run: stay on 7.x.
 jgit = "7.8.1.202611041320-r"
 eddsa = "0.3.0"
 slf4j = "2.0.20"

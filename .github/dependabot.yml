@@ -13,3 +13,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # JGit 8 is built for Java 25, which Android does not run.
+      - dependency-name: "org.eclipse.jgit:*"
+        update-types: ["version-update:semver-major"]
