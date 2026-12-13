@@ -1,0 +1,6 @@
+Four tabs: the calendar opens from Home.
+New task is one line: "Call Sara tomorrow p2 @hatchup every week" becomes chips for the date, priority, repeat and area.
+Search has a search bar with recent searches.
+The tasks widget ticks a task or moves it to tomorrow.
+Job Search lists applications by stage.
+Settings › Appearance: colours from the wallpaper (Material You).
