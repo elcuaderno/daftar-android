@@ -95,7 +95,8 @@ internal fun DirectedLine(
 }
 
 /**
- * A row of a list: a marker and a line of text, in the order the line reads.
+ * A row of a list: a marker, a line of text and what may trail it, in the
+ * order the line reads.
  *
  * A Persian task reads from the right, so its marker goes on the right. Glance
  * lays a row's children out in the locale's direction, so the children are
@@ -109,6 +110,10 @@ internal fun MarkedRow(
     line: DirectedText,
     modifier: GlanceModifier = GlanceModifier,
     textColor: ColorProvider = GlanceTheme.colors.onBackground,
+    /** Laid on the marker, for a marker that is also a tap target. */
+    markerModifier: GlanceModifier = GlanceModifier,
+    /** Drawn after the line in the order it reads, on the edge across from the marker. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val localeRtl = LocalContext.current.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     val markerFirst = line.rtl == localeRtl
@@ -121,9 +126,9 @@ internal fun MarkedRow(
                 text = marker,
                 modifier =
                     if (line.rtl) {
-                        GlanceModifier.absolutePadding(left = MARKER_GAP_DP.dp)
+                        markerModifier.absolutePadding(left = MARKER_GAP_DP.dp)
                     } else {
-                        GlanceModifier.absolutePadding(right = MARKER_GAP_DP.dp)
+                        markerModifier.absolutePadding(right = MARKER_GAP_DP.dp)
                     },
                 style = TextStyle(color = markerColor, fontSize = ROW_SP.sp),
             )
@@ -139,7 +144,9 @@ internal fun MarkedRow(
         if (markerFirst) {
             markerText()
             lineText()
+            trailing?.invoke()
         } else {
+            trailing?.invoke()
             lineText()
             markerText()
         }

@@ -247,6 +247,8 @@
     <string name="settings_digest_filter">Which tasks the digest counts</string>
     <string name="capture_title">Capture</string>
     <string name="widget_capture_glyph" translatable="false">+</string>
+    <string name="widget_task_box_glyph" translatable="false">☐</string>
+    <string name="widget_task_push_glyph" translatable="false">+1</string>
     <string name="shortcut_capture_short">Capture</string>
     <string name="shortcut_capture_long">Write something down</string>
     <string name="capture_hint">A thought, a link, anything</string>
@@ -455,6 +457,9 @@
     <string name="widget_tasks_today">Due today: %1$d</string>
     <string name="widget_tasks_overdue">Overdue: %1$d</string>
     <string name="widget_tasks_both">Overdue: %1$d · today: %2$d</string>
+    <string name="widget_task_tick">Mark “%1$s” as done</string>
+    <string name="widget_task_push">Move “%1$s” to tomorrow</string>
+    <string name="widget_task_failed">Could not change that task from here. Open the app to try again.</string>
     <string name="link_not_found">Nothing in the vault is called %1$s</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>

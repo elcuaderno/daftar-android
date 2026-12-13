@@ -12,6 +12,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
@@ -34,6 +35,7 @@ import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.TaskBucket
 import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.runCatchingUnlessCancelled
 import java.time.LocalDate
@@ -51,6 +53,8 @@ interface WidgetEntryPoint {
     fun pinnedNotes(): PinnedNotes
 
     fun settingsStore(): SettingsStore
+
+    fun vaultWriteRepository(): VaultWriteRepository
 }
 
 internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
@@ -59,10 +63,10 @@ internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
 /**
  * What is open, on the home screen.
  *
- * The same question the Tasks screen answers, without opening the app -- which
- * for a read-only reader is most of the value: you are not going to tick
- * anything off here, you want to know whether there is anything to go and look
- * at.
+ * The same question the Tasks screen answers, without opening the app. When
+ * the vault can be written to, each row also has a box that ticks the task
+ * and a `+1` that moves it to tomorrow, the two things the task list's swipes
+ * do; a read-only vault gets the list alone.
  *
  * A count first and a few lines after it. The vault this was built for has 120
  * overdue tasks, so a widget that tried to list them would be a wall of text
@@ -84,7 +88,18 @@ class TasksAppWidget : GlanceAppWidget() {
         val open =
             runCatchingUnlessCancelled { entry.vaultRepository().openTasks().first() }
                 .getOrDefault(emptyList())
-        val model = TasksModel(open.size, open.filter { TaskBuckets.of(it.actionableOn, today) in PRESSING }, today)
+        // Every open task is in the vault being read, so one answer serves every row.
+        val writable =
+            runCatchingUnlessCancelled {
+                entry.vaultRepository().activeVaultId.first() in entry.vaultWriteRepository().writable.first()
+            }.getOrDefault(false)
+        val model =
+            TasksModel(
+                open.size,
+                open.filter { TaskBuckets.of(it.actionableOn, today) in PRESSING },
+                today,
+                writable,
+            )
         provideContent {
             GlanceTheme(entry.liveColors(colors)) { TasksContent(model) }
         }
@@ -110,6 +125,8 @@ internal data class TasksModel(
     /** Overdue and due today, in the order the task list shows them. */
     val due: List<TaskRow>,
     val today: LocalDate,
+    /** Whether the rows offer to tick and to push: the credential can push and an author is set. */
+    val writable: Boolean = false,
 )
 
 @Composable
@@ -151,13 +168,41 @@ internal fun TasksContent(model: TasksModel) {
         }
         Stack(model.due.take(rows), GlanceModifier.padding(top = HEADLINE_GAP_DP.dp)) { task ->
             val late = task.isLate(model.today)
-            MarkedRow(
-                marker = if (late) LATE_MARKER else DUE_MARKER,
-                markerColor = if (late) GlanceTheme.colors.error else GlanceTheme.colors.onSurfaceVariant,
-                // The reason after the text, as a task row draws it; the
-                // widget's one line has no room for a second.
-                line = directed(task.text + task.reason?.let { " \uD83D\uDCAC $it" }.orEmpty()),
-            )
+            val markerColor = if (late) GlanceTheme.colors.error else GlanceTheme.colors.onSurfaceVariant
+            // The reason after the text, as a task row draws it; the
+            // widget's one line has no room for a second.
+            val line = directed(task.text + task.reason?.let { " \uD83D\uDCAC $it" }.orEmpty())
+            if (model.writable) {
+                // The box takes the marker's place and keeps its colour, so a
+                // late task still reads late. The text keeps no tap of its
+                // own: it falls through to the card and opens the task list.
+                val parameters = TaskActions.parametersOf(task)
+                MarkedRow(
+                    marker = context.getString(R.string.widget_task_box_glyph),
+                    markerColor = markerColor,
+                    line = line,
+                    markerModifier =
+                        GlanceModifier
+                            .padding(horizontal = ACTION_PAD_DP.dp)
+                            .clickable(actionRunCallback<TickTask>(parameters))
+                            .semantics { contentDescription = context.getString(R.string.widget_task_tick, task.text) },
+                    trailing = {
+                        Text(
+                            text = context.getString(R.string.widget_task_push_glyph),
+                            modifier =
+                                GlanceModifier
+                                    .padding(horizontal = ACTION_PAD_DP.dp)
+                                    .clickable(actionRunCallback<PushTask>(parameters))
+                                    .semantics {
+                                        contentDescription = context.getString(R.string.widget_task_push, task.text)
+                                    },
+                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = ROW_SP.sp),
+                        )
+                    },
+                )
+            } else {
+                MarkedRow(marker = if (late) LATE_MARKER else DUE_MARKER, markerColor = markerColor, line = line)
+            }
         }
     }
 }
@@ -169,4 +214,7 @@ private const val DUE_MARKER = "-"
 private const val CAPTURE_SP = 18
 private const val CAPTURE_PAD_START_DP = 10
 private const val CAPTURE_PAD_END_DP = 2
+
+/** Widens the box's and the push glyph's tap targets without making the row taller. */
+private const val ACTION_PAD_DP = 6
 internal const val HEADLINE_GAP_DP = 6

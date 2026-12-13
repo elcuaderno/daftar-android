@@ -35,5 +35,5 @@
 # Glance starts a widget's ActionCallback by class name when its tap arrives,
 # and creates it through the no-argument constructor. Glance's own rule keeps
 # the class; this keeps the constructor too, which nothing calls by symbol, so
-# a tap on the quote widget does not fail in release builds only.
+# a tap on the quote widget or a task row does not fail in release builds only.
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

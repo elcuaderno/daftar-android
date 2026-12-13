@@ -454,6 +454,9 @@
     <string name="widget_tasks_today">برای امروز: %1$d</string>
     <string name="widget_tasks_overdue">عقب‌افتاده: %1$d</string>
     <string name="widget_tasks_both">عقب‌افتاده: %1$d · امروز: %2$d</string>
+    <string name="widget_task_tick">«%1$s» انجام شد</string>
+    <string name="widget_task_push">«%1$s» به فردا برود</string>
+    <string name="widget_task_failed">این کار از اینجا تغییر نکرد. برنامه را باز کنید و دوباره امتحان کنید.</string>
     <string name="link_not_found">چیزی در این دفتر به نام %1$s نیست</string>
     <string name="state_expanded">باز</string>
     <string name="state_collapsed">بسته</string>

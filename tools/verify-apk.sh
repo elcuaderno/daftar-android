@@ -30,6 +30,9 @@ required=(
     "Lorg/eclipse/jgit/api/Git;"
     # Glance starts it by name on a tap on the quote widget.
     "Lme/parham1995/notes/widget/NextQuote;"
+    # And these on a tap on a task row's box and its push glyph.
+    "Lme/parham1995/notes/widget/TickTask;"
+    "Lme/parham1995/notes/widget/PushTask;"
 )
 
 # Every implementation JGit or sshd registers through ServiceLoader is named in
