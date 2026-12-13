@@ -1478,10 +1478,7 @@ fun NoteScreen(
                 initialSection = draft.section,
                 onDismiss = { taskDraft = null },
                 scheduledDays = scheduledDays,
-                onAdd = { _, section, text, created, scheduled ->
-                    viewModel.addTask(section, text, created, scheduled)
-                    taskDraft = null
-                },
+                onAdd = viewModel::addTask,
             )
         }
 

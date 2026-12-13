@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.google.common.truth.Truth.assertThat
+import me.parham1995.notes.markdown.Area
 import me.parham1995.notes.markdown.TaskFields
 import me.parham1995.notes.markdown.TaskLine
 import org.junit.Rule
@@ -87,6 +88,59 @@ class AddTaskDialogTest {
         compose.onNodeWithText(LocalDate.now().plusDays(3).toString()).assertExists()
         compose.onAllNodesWithText("Clear")[1].performClick()
         assertThat(form.scheduled).isNull()
+    }
+
+    private val areas = listOf(Area("hatchup", "HatchUp", tasks = listOf("Tasks/HatchUp.md")))
+    private val files = listOf("Work" to "Tasks/Work.md", "HatchUp" to "Tasks/HatchUp.md")
+
+    /** `quickAddWritesWhatItShows` of `quick-add.md`: the chips are the line written. */
+    @Test
+    fun quickAddWritesWhatItShows() {
+        val today = LocalDate.of(2026, 12, 9)
+        val quick = AddTaskState("Tasks/Work.md", "Beta", today = today, scheduledDays = 3)
+        quick.text = "Call Sara tomorrow p2 @hatchup every week"
+        val task = quick.task(areas, files)!!
+        // The area's file, and the end of it: the section belonged to the other file.
+        assertThat(task.path).isEqualTo("Tasks/HatchUp.md")
+        assertThat(task.section).isEmpty()
+        assertThat(task.text).isEqualTo("Call Sara")
+        assertThat(task.scheduled).isEqualTo("2026-12-10")
+        assertThat(task.priority).isEqualTo("⏫")
+        assertThat(task.recurring).isEqualTo("every week")
+    }
+
+    @Test
+    fun aFilePickedByHandWinsOverTheArea() {
+        val quick = AddTaskState("Tasks/HatchUp.md")
+        quick.pick("Tasks/Work.md")
+        quick.text = "Call @hatchup"
+        assertThat(quick.task(areas, files)!!.path).isEqualTo("Tasks/Work.md")
+    }
+
+    @Test
+    fun theFormsScheduledDayStaysBeforeTheDueDay() {
+        val today = LocalDate.of(2026, 12, 9)
+        val quick = AddTaskState("Tasks/Work.md", today = today, scheduledDays = 3)
+        quick.text = "Pay rent due tomorrow"
+        val task = quick.task(areas, files)!!
+        assertThat(task.due).isEqualTo("2026-12-10")
+        assertThat(task.scheduled).isNull()
+        quick.text = "Pay rent due dec 31"
+        assertThat(quick.task(areas, files)!!.scheduled).isEqualTo("2026-12-12")
+    }
+
+    @Test
+    fun aChipTurnedOffStaysOffWhileTheLineGrows() {
+        val quick = AddTaskState("Tasks/Work.md", today = LocalDate.of(2026, 12, 9), scheduledDays = 0)
+        quick.text = "Plan the monday meeting"
+        quick.keep(quick.read(areas).pieces.single())
+        quick.text = "Plan the monday meeting notes"
+        val task = quick.task(areas, files)!!
+        assertThat(task.text).isEqualTo("Plan the monday meeting notes")
+        assertThat(task.scheduled).isNull()
+        quick.next()
+        assertThat(quick.text).isEmpty()
+        assertThat(quick.task(areas, files)).isNull()
     }
 
     private fun line(form: AddTaskState): String? =

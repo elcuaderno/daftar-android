@@ -53,9 +53,11 @@ import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.FocusChip
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.SaidEffect
+import me.parham1995.notes.ui.addTask
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.undoSaid
 import me.parham1995.notes.ui.undoable
@@ -162,17 +164,11 @@ class UpcomingViewModel
         fun setFocus(focus: Focus?) =
             viewModelScope.launch { placesRepository.setFocus(repository.activeVaultId.first(), focus) }
 
-        fun addTask(
-            path: String,
-            section: String,
-            text: String,
-            created: String?,
-            scheduled: String?,
-        ) = viewModelScope.launch {
-            val vaultId = repository.activeVaultId.first()
-            message.value =
-                writes.undoable({ it.describe() }) { writes.addTask(vaultId, path, section, text, created, scheduled) }
-        }
+        fun addTask(task: NewTask) =
+            viewModelScope.launch {
+                val vaultId = repository.activeVaultId.first()
+                message.value = writes.undoable({ it.describe() }) { writes.addTask(vaultId, task) }
+            }
 
         fun dismissMessage() {
             message.value = null
@@ -203,10 +199,8 @@ fun UpcomingScreen(
             sectionsOf = { state.sectionsByPath[it].orEmpty() },
             onDismiss = { adding = false },
             scheduledDays = scheduledDays,
-            onAdd = { path, section, text, created, scheduled ->
-                viewModel.addTask(path, section, text, created, scheduled)
-                adding = false
-            },
+            onAdd = viewModel::addTask,
+            areas = state.places.areas.areas,
         )
     }
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

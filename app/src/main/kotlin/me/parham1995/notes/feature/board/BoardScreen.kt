@@ -167,10 +167,7 @@ fun BoardScreen(
             sectionsOf = { creating.sectionsByPath[it].orEmpty() },
             onDismiss = { adding = false },
             scheduledDays = scheduledDays,
-            onAdd = { path, section, text, created, scheduled ->
-                creation.addTask(path, section, text, created, scheduled)
-                adding = false
-            },
+            onAdd = creation::addTask,
         )
     }
     val added = creating.message?.text()

@@ -694,7 +694,8 @@ class VaultWriteRepository
         /**
          * Adds a task under [section] in [path], with this vault's own default
          * dates -- created on [created] (today unless the person picked
-         * another day; null for none), scheduled three days out.
+         * another day; null for none), scheduled three days out -- and the
+         * due day, priority and repeat rule the one-line form read.
          */
         suspend fun addTask(
             vaultId: Long,
@@ -703,11 +704,22 @@ class VaultWriteRepository
             text: String,
             created: String? = today(),
             scheduled: String? = today(WriteSettings.DEFAULT_SCHEDULED_DAYS.toLong()),
+            due: String? = null,
+            priority: String? = null,
+            recurring: String? = null,
         ): WriteResult {
             val vault = writableVault(vaultId) ?: return refusal(vaultId)
             val line =
-                TaskLine.written(TaskFields(text = text, created = created, scheduled = scheduled))
-                    ?: return WriteResult.Unchanged
+                TaskLine.written(
+                    TaskFields(
+                        text = text,
+                        priority = priority,
+                        recurring = recurring,
+                        created = created,
+                        scheduled = scheduled,
+                        due = due,
+                    ),
+                ) ?: return WriteResult.Unchanged
             // The commit names the task by its words, not its dates.
             val body =
                 text

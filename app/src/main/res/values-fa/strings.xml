@@ -228,6 +228,19 @@
     <string name="tasks_add_created_none">بدون تاریخ</string>
     <string name="tasks_add_created_set">تأیید</string>
     <string name="tasks_add_scheduled">زمان‌بندی</string>
+    <string name="tasks_add_hint">Call Sara tomorrow p2 every week</string>
+    <string name="tasks_add_added">افزوده شد: %1$s</string>
+    <string name="tasks_add_details">جزئیات</string>
+    <string name="tasks_add_fewer">جزئیات کمتر</string>
+    <string name="tasks_add_in">در %1$s</string>
+    <string name="tasks_add_keep_words">برای نگه داشتن واژه‌ها در متن بزنید</string>
+    <string-array name="tasks_add_priorities">
+        <item>بالاترین</item>
+        <item>بالا</item>
+        <item>متوسط</item>
+        <item>پایین</item>
+        <item>پایین‌ترین</item>
+    </string-array>
     <string name="settings_working_day">ساعت‌های کاری</string>
     <string name="settings_default_scheduled">روز زمان‌بندی کار تازه</string>
     <string name="settings_digest_filter">کارهایی که خلاصهٔ روزانه می‌شمارد</string>

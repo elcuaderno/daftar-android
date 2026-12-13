@@ -32,8 +32,10 @@ import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.work.TaskWorkController
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.TaskStatuses
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.addTask
 import me.parham1995.notes.ui.undoSaid
 import me.parham1995.notes.ui.undoable
 import java.time.LocalDate
@@ -219,17 +221,11 @@ class TasksViewModel
                 said.value = writes.undoSaid(repository.activeVaultId.first())
             }
 
-        fun addTask(
-            path: String,
-            section: String,
-            text: String,
-            created: String?,
-            scheduled: String?,
-        ) = viewModelScope.launch {
-            val vaultId = repository.activeVaultId.first()
-            said.value =
-                writes.undoable({ it.describe() }) { writes.addTask(vaultId, path, section, text, created, scheduled) }
-        }
+        fun addTask(task: NewTask) =
+            viewModelScope.launch {
+                val vaultId = repository.activeVaultId.first()
+                said.value = writes.undoable({ it.describe() }) { writes.addTask(vaultId, task) }
+            }
 
         /** Sets the focus, or clears it with null (`redesign.md`, section 6). */
         fun setFocus(focus: Focus?) =

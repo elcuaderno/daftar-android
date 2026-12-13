@@ -228,6 +228,19 @@
     <string name="tasks_add_created_none">No date</string>
     <string name="tasks_add_created_set">Set</string>
     <string name="tasks_add_scheduled">Scheduled</string>
+    <string name="tasks_add_hint">Call Sara tomorrow p2 every week</string>
+    <string name="tasks_add_added">Added: %1$s</string>
+    <string name="tasks_add_details">Details</string>
+    <string name="tasks_add_fewer">Fewer details</string>
+    <string name="tasks_add_in">In %1$s</string>
+    <string name="tasks_add_keep_words">tap to keep the words as text</string>
+    <string-array name="tasks_add_priorities">
+        <item>Highest</item>
+        <item>High</item>
+        <item>Medium</item>
+        <item>Low</item>
+        <item>Lowest</item>
+    </string-array>
     <string name="settings_working_day">Working day</string>
     <string name="settings_default_scheduled">A new task\'s scheduled day</string>
     <string name="settings_digest_filter">Which tasks the digest counts</string>

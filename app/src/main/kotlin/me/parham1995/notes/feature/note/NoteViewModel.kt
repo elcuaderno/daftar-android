@@ -77,9 +77,11 @@ import me.parham1995.notes.markdown.footnotes
 import me.parham1995.notes.markdown.plainText
 import me.parham1995.notes.obsidian.FolderDirection
 import me.parham1995.notes.obsidian.Templates
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.UiText
 import me.parham1995.notes.ui.VaultRowItem
+import me.parham1995.notes.ui.addTask
 import me.parham1995.notes.ui.render.TasksQueryResult
 import me.parham1995.notes.ui.render.Transcluded
 import me.parham1995.notes.ui.undoSaid
@@ -594,21 +596,15 @@ class NoteViewModel
             return TaskDraft(path = note.path, title = note.title, sections = sections, section = section)
         }
 
-        /** Adds a task to this note, as the Tasks screen's New task does. */
-        fun addTask(
-            section: String,
-            text: String,
-            created: String?,
-            scheduled: String?,
-        ) = viewModelScope.launch {
-            val note = _state.value.note ?: return@launch
-            val said =
-                writes.undoable(
-                    { it.describe() },
-                ) { writes.addTask(note.vaultId, note.path, section, text, created, scheduled) }
-            say(said)
-            if (!said.failure) reload()
-        }
+        /** Adds [task] to this note, as the Tasks screen's New task does; the sheet here offers only this note. */
+        fun addTask(task: NewTask) =
+            viewModelScope.launch {
+                val note = _state.value.note ?: return@launch
+                val said =
+                    writes.undoable({ it.describe() }) { writes.addTask(note.vaultId, task.copy(path = note.path)) }
+                say(said)
+                if (!said.failure) reload()
+            }
 
         /**
          * Sorts this note's tasks done first and open last, section by

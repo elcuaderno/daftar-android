@@ -128,10 +128,8 @@ fun TasksScreen(
             sectionsOf = { state.sectionsByPath[it].orEmpty() },
             onDismiss = { adding = false },
             scheduledDays = scheduledDays,
-            onAdd = { path, section, text, created, scheduled ->
-                viewModel.addTask(path, section, text, created, scheduled)
-                adding = false
-            },
+            onAdd = viewModel::addTask,
+            areas = state.places.areas.areas,
         )
     }
 

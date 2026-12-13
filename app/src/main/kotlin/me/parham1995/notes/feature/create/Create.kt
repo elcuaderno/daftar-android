@@ -71,6 +71,7 @@ import me.parham1995.notes.data.Destination
 import me.parham1995.notes.data.Destinations
 import me.parham1995.notes.data.NoteTemplates
 import me.parham1995.notes.data.ObsidianConfigStore
+import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
@@ -82,11 +83,14 @@ import me.parham1995.notes.feature.capture.CaptureActivity
 import me.parham1995.notes.feature.tasks.TaskSource
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.taskSources
+import me.parham1995.notes.markdown.Area
 import me.parham1995.notes.obsidian.Creation
 import me.parham1995.notes.obsidian.Period
 import me.parham1995.notes.obsidian.Templates
 import me.parham1995.notes.ui.AddTaskDialog
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.addTask
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.noteNoun
 import java.time.LocalDate
@@ -99,6 +103,8 @@ data class CreationUiState(
     val canWrite: Boolean = false,
     val sources: List<TaskSource> = emptyList(),
     val sectionsByPath: Map<String, List<String>> = emptyMap(),
+    /** The vault's areas, which an `@word` in a new task's line names. */
+    val areas: List<Area> = emptyList(),
     val message: UiText? = null,
 )
 
@@ -117,6 +123,7 @@ class CreationViewModel
         private val destinations: Destinations,
         private val configs: ObsidianConfigStore,
         private val templates: NoteTemplates,
+        placesRepository: PlacesRepository,
         syncState: SyncStateDao,
         settings: SettingsStore,
     ) : ViewModel() {
@@ -151,7 +158,11 @@ class CreationViewModel
                             .groupBy { it.notePath }
                             .mapValues { (_, rows) -> rows.map { it.section }.filter { it.isNotBlank() }.distinct() },
                 )
-            }.let { base -> combine(base, message) { ui, said -> ui.copy(message = said) } }
+            }.let { base ->
+                combine(base, message, placesRepository.places(repository.activeVaultId)) { ui, said, places ->
+                    ui.copy(message = said, areas = places.areas.areas)
+                }
+            }
                 // Every open task is grouped by note here: off the main thread.
                 .flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), CreationUiState())
@@ -160,16 +171,11 @@ class CreationViewModel
         suspend fun templateOf(folder: String): String? =
             Creation.template(folder, configs.folders(repository.activeVaultId.first()))
 
-        fun addTask(
-            path: String,
-            section: String,
-            text: String,
-            created: String?,
-            scheduled: String?,
-        ) = viewModelScope.launch {
-            val vaultId = repository.activeVaultId.first()
-            message.value = writes.addTask(vaultId, path, section, text, created, scheduled).describe()
-        }
+        fun addTask(task: NewTask) =
+            viewModelScope.launch {
+                val vaultId = repository.activeVaultId.first()
+                message.value = writes.addTask(vaultId, task).describe()
+            }
 
         /**
          * Makes `[folder]/[name].md`, reading [text] when it is given and else
@@ -329,10 +335,8 @@ fun CreateActions(
             sectionsOf = { state.sectionsByPath[it].orEmpty() },
             onDismiss = { adding = false },
             scheduledDays = scheduledDays,
-            onAdd = { path, section, text, created, scheduled ->
-                viewModel.addTask(path, section, text, created, scheduled)
-                adding = false
-            },
+            onAdd = viewModel::addTask,
+            areas = state.areas,
         )
     }
     if (naming) {
