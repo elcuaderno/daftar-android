@@ -57,6 +57,12 @@ class JobSearch(
 
     fun isGoing(application: JobApplication): Boolean = application.stage !in waiting && application.stage !in closed
 
+    /** Whether [stage] ends an application (`jobs.closed`). */
+    fun isClosed(stage: String): Boolean = stage in closed
+
+    /** The closed stages, in the settings' order: the board's closed columns. */
+    val closedStages: List<String> = closed.toList()
+
     /** The applications whose stage is going: neither waiting nor closed. */
     val going: Int get() = applications.count(::isGoing)
 

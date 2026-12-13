@@ -1124,4 +1124,32 @@
         <item quantity="other">%1$s، %2$d کار باز</item>
     </plurals>
     <string name="area_focused">در تمرکز</string>
+    <!-- The Job Search place (job-board.md) -->
+    <string name="empty_job_search">درخواستی نیست</string>
+    <string name="empty_job_search_line">درخواست یادداشتی است با ویژگی job_stage، مانند job_stage: applied.</string>
+    <string name="job_search_moved">%1$s به %2$s رفت</string>
+    <string name="job_search_note_gone">این یادداشت دیگر نیست.</string>
+    <string name="job_search_passed">گذشته</string>
+    <string name="job_search_today">امروز</string>
+    <string name="job_search_tomorrow">فردا</string>
+    <plurals name="job_search_in_days">
+        <item quantity="one">%1$d روز دیگر</item>
+        <item quantity="other">%1$d روز دیگر</item>
+    </plurals>
+    <plurals name="job_search_quiet">
+        <item quantity="one">%1$d روز بی‌خبر</item>
+        <item quantity="other">%1$d روز بی‌خبر</item>
+    </plurals>
+    <plurals name="job_search_going">
+        <item quantity="one">%1$d در جریان</item>
+        <item quantity="other">%1$d در جریان</item>
+    </plurals>
+    <plurals name="job_search_closed">
+        <item quantity="one">%1$d بسته</item>
+        <item quantity="other">%1$d بسته</item>
+    </plurals>
+    <plurals name="place_spoken_applications">
+        <item quantity="one">%1$s، %2$d درخواست</item>
+        <item quantity="other">%1$s، %2$d درخواست</item>
+    </plurals>
 </resources>

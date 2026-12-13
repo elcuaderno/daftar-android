@@ -321,6 +321,7 @@ internal fun PlaceRow(
         when {
             count == 0 -> title
             id == Place.INBOX.id -> pluralStringResource(R.plurals.place_spoken_items, count, title, count)
+            id == Place.JOB_SEARCH.id -> pluralStringResource(R.plurals.place_spoken_applications, count, title, count)
             DrawerPlaces.areaOf(
                 id,
             ) != null -> pluralStringResource(R.plurals.place_spoken_open_tasks, count, title, count)
@@ -357,6 +358,7 @@ private fun countOf(
         Place.INBOX.id -> counts.inbox
         Place.TODAY.id -> counts.today
         Place.TASKS.id -> counts.tasks
+        Place.JOB_SEARCH.id -> counts.jobSearch
         else -> null
     }
 

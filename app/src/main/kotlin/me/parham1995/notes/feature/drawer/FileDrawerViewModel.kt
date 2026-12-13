@@ -138,7 +138,15 @@ class FileDrawerViewModel
             ) { places, vault ->
                 DrawerPlacesState(
                     groups = DrawerPlaces.groups(places.areas.areas.map { it.id }, places.layout.sidebar.hidden),
-                    counts = PlaceCounts.of(vault.items, places.areas, LocalDate.now(), places.focus, places.inbox),
+                    counts =
+                        PlaceCounts.of(
+                            vault.items,
+                            places.areas,
+                            LocalDate.now(),
+                            places.focus,
+                            places.inbox,
+                            places.jobs,
+                        ),
                     places = places,
                 )
             }.flowOn(Dispatchers.Default)

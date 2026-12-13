@@ -119,6 +119,7 @@ class EmptyStateTest {
                 EmptyStates.epics(),
                 EmptyStates.epics(closed = 9),
                 EmptyStates.epics(closed = 1),
+                EmptyStates.jobSearch(today),
                 EmptyStates.board(note = "Work"),
                 EmptyStates.board(anyOpen = false),
                 EmptyStates.board(anyTask = false, anyOpen = false),

@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.today
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -88,6 +89,8 @@ fun TodayScreen(
     onOpenHeading: (Long, String?) -> Unit,
     onOpenNote: (Long) -> Unit,
     onOpenUpcoming: () -> Unit,
+    /** The job search's part, tapped: the Job Search place. */
+    onOpenJobSearch: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
     reminders: ReminderViewModel = hiltViewModel(),
@@ -149,6 +152,7 @@ fun TodayScreen(
             onMoveToToday = viewModel::moveToToday,
             onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
             onOpenUpcoming = onOpenUpcoming,
+            onOpenJobSearch = onOpenJobSearch,
             onOpenPath = { viewModel.openPath(it, onOpenNote) },
             onFocus = viewModel::setFocus,
             onSwitchVault = viewModel::switchTo,
@@ -183,6 +187,8 @@ internal fun TodayPage(
     onClearTime: (TaskRow) -> Unit = {},
     /** A reminder set from a held task's sheet, kept on the phone. */
     onRemind: (TaskRow, LocalDateTime) -> Unit = { _, _ -> },
+    /** The job search's part, tapped: the Job Search place. */
+    onOpenJobSearch: () -> Unit = {},
     /** The day the page is of: today, but a test's picture is of one day. */
     today: LocalDate = LocalDate.now(),
 ) {
@@ -274,7 +280,7 @@ internal fun TodayPage(
                         }
                     }
                 }
-                TodaySection.JOBS -> item(key = "jobs") { JobPart(state) }
+                TodaySection.JOBS -> item(key = "jobs") { JobPart(state, onOpenJobSearch) }
                 TodaySection.SLIPPED_WAITING, TodaySection.SLIPPED, TodaySection.WAITING -> {
                     val slipped = section != TodaySection.WAITING
                     val waiting = section != TodaySection.SLIPPED
@@ -465,8 +471,13 @@ private fun Mark(item: DoTodayItem) {
 
 /** The job search's next booked event, or `Nothing booked` when the vault has applications and none is booked. */
 @Composable
-private fun JobPart(state: TodayUiState) {
-    Column { JobLines(state) }
+private fun JobPart(
+    state: TodayUiState,
+    onOpen: () -> Unit,
+) {
+    Column(Modifier.clickable(onClickLabel = stringResource(R.string.place_job_search), onClick = onOpen)) {
+        JobLines(state)
+    }
 }
 
 /** Under the job search's header: the next booked event, or that nothing is booked. */

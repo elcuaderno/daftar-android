@@ -261,7 +261,7 @@ The settings are kept in the repository: the vault's `.daftar.toml` is read over
 
 ## More of a vault's settings
 
-`more-vault-settings.md` there. `calendar.working_day`, `tasks.default_scheduled` and `notifications.digest_filter` are read-only bindings in `VaultOverlay` (never stored, no control). A new task's ⏳ is three days by default on the phone, as it always was, not the spec's 0. The rule kinds `days`, `query` and `quiet_days` are `NotificationRule`'s; a quiet rule's last change is `NoteHistoryRepository`'s newest commit (JGit for a clone, GitHub for REST), else the file's time. `[folders."…"]` is `FolderRules`: `direction` is `LocalNoteDirection` in the reader (not the editor), `folded` is in `NoteViewModel.opensFolded`, and `template` starts a note made from a link to nothing (`NoteTemplates.startOf`). The phone has no job board, so `jobs.*` are only on the allow-list.
+`more-vault-settings.md` there. `calendar.working_day`, `tasks.default_scheduled` and `notifications.digest_filter` are read-only bindings in `VaultOverlay` (never stored, no control). A new task's ⏳ is three days by default on the phone, as it always was, not the spec's 0. The rule kinds `days`, `query` and `quiet_days` are `NotificationRule`'s; a quiet rule's last change is `NoteHistoryRepository`'s newest commit (JGit for a clone, GitHub for REST), else the file's time. `[folders."…"]` is `FolderRules`: `direction` is `LocalNoteDirection` in the reader (not the editor), `folded` is in `NoteViewModel.opensFolded`, and `template` starts a note made from a link to nothing (`NoteTemplates.startOf`). `jobs.waiting` and `jobs.closed` are read by the job search (see [The Job Search](#the-job-search)).
 
 ## Notification rules
 
@@ -319,7 +319,16 @@ Areas and the focus, the drawer's places, the Inbox, Today on its own screen, th
 - **Settings are pages of `SettingsTable`** (`SettingsPages.kt`): a row's control is placed by its key, a reading control through `ReadingControl`, a card of the app's once per section, and a key the phone has no control for is listed with its value. A new setting gets a row in `SettingsTable.ROWS` (or a reason in `FILE_ONLY`), which `everyTemplateKeyHasARowOrAReason` asks of every key of the allow-list.
 - **The editor's keyboard bar** (`KeyboardBar`) is always over the keyboard while editing; its line commands (`EditorCommands.task`, `list`, `heading`, `indent`, `insert`) are core's. A task row swipes (`SwipeableTask`) to complete or to push to tomorrow.
 - **The board drags a card by its grip** (`BoardDrag`, `Grip` in `BoardScreen`): a drag from the grip starts at once, so a hold on the card still opens its menu; the columns report their bounds in the window, the column under the finger that is not the card's own and takes a drop is washed and outlined, a finger near a side scrolls the board, and the card's lazy item is pinned (`LocalPinnableContainer`) so the scroll cannot dispose the gesture. A drop and the menu ask the same first (`askBeforeDrop`: a cancel's reason, an on-hold status's whom).
-- **Not built in wave 2**: the board's column picker, Open .daftar.toml from Settings, a drawer on the Tasks and Notes tabs (Home's and the note's have the places), the Job Search and Review places, and the Areas switches of `[sidebar] hidden` in Settings (it is listed).
+- **Not built in wave 2**: the board's column picker, Open .daftar.toml from Settings, a drawer on the Tasks and Notes tabs (Home's and the note's have the places), the Review place, and the Areas switches of `[sidebar] hidden` in Settings (it is listed).
+
+## The Job Search
+
+`job-board.md` in daftar-linux's `docs/specs/`, which Daftar for Linux and the Mac follow too; change a rule here and theirs have to follow. On a phone it is a list by stage, not a board.
+
+- **The rules are core/obsidian's `JobBoard`**: the stages in a search's order (`stages`), a stage's card order, when an event is (`whenOf`), `QuietRules` (section 4, from `[check]` and `[audit]`), and `stageEdit`, the move as the Properties form writes it. `JobBoardTest` has section 7's tests by name where the phone has what they test; `aTimeIsReadWithOrWithoutItsClock` is `RedesignWave2Test`'s.
+- **The index has the stage, `job_next` and `job_next_step`** (`NoteDao.jobs`), not `job_applied`, the roles or the channel. `JobSearchViewModel` reads the notes that are not closed from disk for `job_applied` and the quiet rule; a closed note is never read, so the closed sections are ordered without `job_applied`.
+- **A move is `VaultWriteRepository.setProperty`** (`EditKind.SET_PROPERTY`), anchored on the front matter read at the move and checked against the stage the card showed first. It has no Undo yet: `setProperty` passes no `what`.
+- **Not built**: the logo, the roles, the channel, the Preparation link, the 14-day events and the Channels table; the focus does not narrow it, as section 6.3 of `redesign.md` says. `go.job-search` still has `later` for Android in `commands.json`, which is the spec's copy.
 
 ## Planning the day
 

@@ -56,6 +56,7 @@ object Places {
             Place.WAITING,
             Place.BOARD,
             Place.EPICS,
+            Place.JOB_SEARCH,
         )
 
     /** The old names a link may still use. */

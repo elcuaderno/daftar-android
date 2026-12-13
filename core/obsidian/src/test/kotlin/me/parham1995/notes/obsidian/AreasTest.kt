@@ -241,7 +241,7 @@ class AreasTest {
         assertThat(Focus.said(Focus.NoArea)).isEqualTo("none")
     }
 
-    /** Android's drawer: Now, Work (Tasks and Epics, Job Search and Review when built), the areas, then the notes' parts. */
+    /** Android's drawer: Now, Work (Tasks, Epics and Job Search; Review when built), the areas, then the notes' parts. */
     @Test
     fun thePlacesAreInTheirOrder() {
         val groups = DrawerPlaces.groups(areas.map { it.id })
@@ -252,6 +252,7 @@ class AreasTest {
                 "upcoming",
                 "tasks",
                 "epics",
+                "job-search",
                 "area:hatchup",
                 "area:avee",
                 "area:baly",

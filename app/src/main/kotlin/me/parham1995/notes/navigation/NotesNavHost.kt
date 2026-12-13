@@ -58,6 +58,7 @@ import me.parham1995.notes.feature.graph.GraphScreen
 import me.parham1995.notes.feature.home.HomeActions
 import me.parham1995.notes.feature.home.HomeScreen
 import me.parham1995.notes.feature.inbox.InboxScreen
+import me.parham1995.notes.feature.jobs.JobSearchScreen
 import me.parham1995.notes.feature.note.NoteScreen
 import me.parham1995.notes.feature.search.SearchScreen
 import me.parham1995.notes.feature.ssh.SshScreen
@@ -135,6 +136,10 @@ object BoardRoute
 /** The epics as a board (`work-items.md`, section 5.4), from the drawer, the tasks and `daftar://open?path=epics`. */
 @Serializable
 object EpicsRoute
+
+/** The job search by stage (`job-board.md`), from the drawer, Today and `daftar://open?path=job-search`. */
+@Serializable
+object JobSearchRoute
 
 @Serializable
 object CalendarRoute
@@ -721,6 +726,7 @@ private fun openPlace(
                 Place.UPCOMING -> navController.navigate(UpcomingRoute) { launchSingleTop = true }
                 Place.TODAY -> navController.navigate(TodayRoute) { launchSingleTop = true }
                 Place.INBOX -> navController.navigate(InboxRoute) { launchSingleTop = true }
+                Place.JOB_SEARCH -> navController.navigate(JobSearchRoute) { launchSingleTop = true }
                 Place.READY, Place.WAITING, Place.BOARD, Place.EPICS ->
                     navController.switchTab(
                         TasksRoute(link.place.id),
@@ -785,6 +791,7 @@ private fun NavController.openPlaceRow(id: String) {
         Place.INBOX.id -> navigate(InboxRoute) { launchSingleTop = true }
         Place.TODAY.id -> navigate(TodayRoute) { launchSingleTop = true }
         Place.UPCOMING.id -> navigate(UpcomingRoute) { launchSingleTop = true }
+        Place.JOB_SEARCH.id -> navigate(JobSearchRoute) { launchSingleTop = true }
         else -> switchTab(TasksRoute(), restore = false)
     }
 }
@@ -887,6 +894,7 @@ private fun NavGraphBuilder.graph(
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
             onOpenNote = { open.note(it, fresh = true) },
             onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+            onOpenJobSearch = { navController.navigate(JobSearchRoute) { launchSingleTop = true } },
         )
     }
     screen<InboxRoute> {
@@ -904,6 +912,13 @@ private fun NavGraphBuilder.graph(
         UpcomingScreen(
             onBack = { navController.popBackStack() },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+        )
+    }
+    screen<JobSearchRoute> {
+        JobSearchScreen(
+            onBack = { navController.popBackStack() },
+            onOpenNote = { open.note(it, fresh = true) },
+            onOpenNew = { open.note(it, fresh = true, edit = true) },
         )
     }
     screen<EpicsRoute> {

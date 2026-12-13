@@ -128,6 +128,7 @@ private fun title(state: EmptyState): String =
         EmptyKind.WAITING, EmptyKind.WAITING_NO_STATUS -> stringResource(R.string.empty_waiting)
         EmptyKind.EPICS -> stringResource(R.string.empty_epics)
         EmptyKind.EPICS_ALL_CLOSED -> stringResource(R.string.empty_epics_all_closed)
+        EmptyKind.JOB_SEARCH -> stringResource(R.string.empty_job_search)
         EmptyKind.BOARD_NOTE -> stringResource(R.string.empty_board_note, state.name)
         EmptyKind.BOARD_NOTHING_OPEN -> stringResource(R.string.empty_board_nothing_open)
         EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks)
@@ -162,6 +163,7 @@ private fun line(state: EmptyState): String =
         EmptyKind.EPICS -> stringResource(R.string.empty_epics_line)
         EmptyKind.EPICS_ALL_CLOSED ->
             pluralStringResource(R.plurals.empty_epics_all_closed_line, state.count, state.count)
+        EmptyKind.JOB_SEARCH -> stringResource(R.string.empty_job_search_line)
         EmptyKind.BOARD_NOTE -> stringResource(R.string.empty_board_note_line)
         EmptyKind.BOARD_NOTHING_OPEN -> stringResource(R.string.empty_board_nothing_open_line)
         EmptyKind.BOARD_NO_TASKS -> stringResource(R.string.empty_board_no_tasks_line)
