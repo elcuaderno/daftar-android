@@ -192,6 +192,7 @@ internal fun vaultKeyLabel(key: String): Int =
         VaultOverlay.STYLUS_SPOTLIGHT -> R.string.settings_stylus
         VaultOverlay.HIDE_COMPLETED -> R.string.settings_hide_done
         VaultOverlay.HOLD_TO_DEFINE -> R.string.settings_hold_to_define
+        VaultOverlay.DYNAMIC_COLOR -> R.string.settings_dynamic_color
         VaultOverlay.KEEP_SCREEN_ON -> R.string.settings_keep_screen_on
         VaultOverlay.TAP_FULL_SCREEN -> R.string.settings_tap_full_screen
         VaultOverlay.WIDGET_OPACITY -> R.string.settings_widget_background

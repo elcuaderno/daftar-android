@@ -437,6 +437,8 @@ class SyncViewModel
 
         fun setHoldToDefine(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.holdToDefine, enabled) }
 
+        fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.dynamicColor, enabled) }
+
         fun setRemoteImages(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.remoteImages, enabled) }
 
         fun setSoftDark(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.softDark, enabled) }

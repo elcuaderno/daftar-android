@@ -1,5 +1,6 @@
 package me.parham1995.notes.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -7,10 +8,13 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.data.ThemeChoice
 
@@ -180,12 +184,18 @@ fun ThemeChoice.isDark(): Boolean =
 fun NotesTheme(
     theme: ThemeChoice = ThemeChoice.DARK,
     softDark: Boolean = false,
+    /** The wallpaper's colours (Material You) for the app's chrome, from Android 12; naz's otherwise. */
+    dynamic: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val dark = theme.isDark()
+    val context = LocalContext.current
     MaterialExpressiveTheme(
         colorScheme =
             when {
-                !theme.isDark() -> DaylightScheme
+                dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                !dark -> DaylightScheme
                 softDark -> NazSoftScheme
                 else -> NazScheme
             },

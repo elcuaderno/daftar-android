@@ -131,6 +131,13 @@ object SettingsTable {
             ),
             SettingRow(
                 SettingsPage.APPEARANCE,
+                "Theme",
+                "android.appearance.dynamic_color",
+                "Colours from the wallpaper",
+                listOf("material you", "dynamic colour", "dynamic color"),
+            ),
+            SettingRow(
+                SettingsPage.APPEARANCE,
                 "Text",
                 "android.appearance.text_scale",
                 "Text size",

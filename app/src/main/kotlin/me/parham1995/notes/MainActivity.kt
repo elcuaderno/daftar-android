@@ -175,7 +175,11 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             val statuses by taskStatuses.collectAsStateWithLifecycle()
-            NotesTheme(theme = current.reading.theme, softDark = current.reading.softDark) {
+            NotesTheme(
+                theme = current.reading.theme,
+                softDark = current.reading.softDark,
+                dynamic = current.reading.dynamicColor,
+            ) {
                 CompositionLocalProvider(
                     LocalReading provides current.reading,
                     LocalTaskStatuses provides statuses,

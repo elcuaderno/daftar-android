@@ -214,6 +214,12 @@ data class ReadingSettings(
      * only selects.
      */
     val holdToDefine: Boolean = true,
+    /**
+     * The app's colours from the phone's wallpaper (Material You), from
+     * Android 12; off, naz and Daylight as always. The note's own accents
+     * stay naz's, since they carry meaning.
+     */
+    val dynamicColor: Boolean = false,
     val browserSort: BrowserSort = BrowserSort.NAME,
     val lineWidth: LineWidth = LineWidth.COMFORTABLE,
     /**
@@ -589,6 +595,7 @@ class SettingsStore
                             stylusSpotlight = preferences[STYLUS_SPOTLIGHT] ?: true,
                             hideCompletedTasks = preferences[HIDE_DONE_TASKS] ?: false,
                             holdToDefine = preferences[HOLD_TO_DEFINE] ?: true,
+                            dynamicColor = preferences[DYNAMIC_COLOR] ?: false,
                             startScreen = StartScreen.parse(preferences[START_SCREEN]),
                             browserSort = BrowserSort.parse(preferences[BROWSER_SORT]),
                             lineWidth = LineWidth.parse(preferences[LINE_WIDTH]),
@@ -824,6 +831,10 @@ class SettingsStore
             context.settingsDataStore.edit { it[HOLD_TO_DEFINE] = enabled }
         }
 
+        suspend fun setDynamicColor(enabled: Boolean) {
+            context.settingsDataStore.edit { it[DYNAMIC_COLOR] = enabled }
+        }
+
         suspend fun setKeepScreenOn(enabled: Boolean) {
             context.settingsDataStore.edit { it[KEEP_SCREEN_ON] = enabled }
         }
@@ -969,6 +980,7 @@ class SettingsStore
             val SCRATCHPAD_VAULT = longPreferencesKey("scratchpad_vault")
             val HIDE_DONE_TASKS = booleanPreferencesKey("hide_completed_tasks")
             val HOLD_TO_DEFINE = booleanPreferencesKey("hold_to_define")
+            val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
             val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
             val TAP_FULL_SCREEN = booleanPreferencesKey("reading_tap_full_screen")
             val HIDE_RAIL = booleanPreferencesKey("hide_rail")

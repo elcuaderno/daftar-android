@@ -1,5 +1,6 @@
 package me.parham1995.notes.feature.sync
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -148,6 +149,18 @@ internal fun ReadingControl(
                 enabled = !fromVault.locks(VaultOverlay.DARK_PALETTE),
             )
             FromVaultNote(fromVault, VaultOverlay.DARK_PALETTE)
+        }
+        "android.appearance.dynamic_color" -> {
+            SwitchRow(
+                title = stringResource(R.string.settings_dynamic_color),
+                vault = state.vaultKey(VaultOverlay.DYNAMIC_COLOR, viewModel),
+                help = stringResource(R.string.help_dynamic_color),
+                checked = reading.dynamicColor,
+                onCheckedChange = viewModel::setDynamicColor,
+                // Android 12 is the first to give the wallpaper's colours.
+                enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            )
+            FromVaultNote(fromVault, VaultOverlay.DYNAMIC_COLOR)
         }
         "android.appearance.widget_opacity" -> {
             SettingLabel(
@@ -336,6 +349,7 @@ internal val READING_KEYS: Set<String> =
         "android.appearance.line_width",
         "appearance.theme",
         "appearance.dark_palette",
+        "android.appearance.dynamic_color",
         "android.appearance.widget_opacity",
         "android.appearance.persian_font",
         "appearance.fold_sections",

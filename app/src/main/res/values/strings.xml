@@ -623,6 +623,8 @@
     <string name="shortcut_define_short">Dictionary</string>
     <string name="shortcut_define_long">Look up a word</string>
     <string name="settings_hold_to_define">Hold a word to look it up</string>
+    <string name="settings_dynamic_color">Colours from the wallpaper</string>
+    <string name="help_dynamic_color">The app’s bars, buttons and backgrounds take the phone’s wallpaper colours (Material You). A note’s headings, tags and highlights keep their own colours. From Android 12.</string>
     <string name="settings_remote_images">Pictures from the web</string>
     <string name="settings_soft_dark">Soft dark colours</string>
     <string name="help_soft_dark">On, the dark theme keeps naz\'s hues with less colour strength, which is easier on the eyes in a long session.</string>
@@ -1057,6 +1059,7 @@
     <string name="setting_appearance_remote_images">Pictures from the web</string>
     <string name="setting_android_appearance_hide_completed_tasks">Hide done tasks</string>
     <string name="setting_android_appearance_hold_to_define">Hold to define</string>
+    <string name="setting_android_appearance_dynamic_color">Colours from the wallpaper</string>
     <string name="setting_android_appearance_stylus_spotlight">Stylus spotlight</string>
     <string name="setting_android_appearance_keep_screen_on">Keep the screen on</string>
     <string name="setting_android_appearance_tap_full_screen">Tap for full screen</string>

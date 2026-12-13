@@ -63,6 +63,7 @@ internal object SettingsWords {
             "android.appearance.line_width" to R.string.setting_android_appearance_line_width,
             "android.appearance.persian_font" to R.string.setting_android_appearance_persian_font,
             "android.appearance.widget_opacity" to R.string.setting_android_appearance_widget_opacity,
+            "android.appearance.dynamic_color" to R.string.setting_android_appearance_dynamic_color,
             "appearance.fold_sections" to R.string.setting_appearance_fold_sections,
             "appearance.remote_images" to R.string.setting_appearance_remote_images,
             "android.appearance.hide_completed_tasks" to R.string.setting_android_appearance_hide_completed_tasks,

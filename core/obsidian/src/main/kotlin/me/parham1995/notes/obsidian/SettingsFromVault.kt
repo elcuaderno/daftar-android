@@ -348,6 +348,7 @@ object SettingsFromVault {
             "appearance.stylus_spotlight" to flag,
             "appearance.hide_completed_tasks" to flag,
             "appearance.hold_to_define" to flag,
+            "appearance.dynamic_color" to flag,
             "appearance.keep_screen_on" to flag,
             "appearance.tap_full_screen" to flag,
             "appearance.widget_opacity" to whole(0..PERCENT),

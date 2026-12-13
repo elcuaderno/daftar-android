@@ -246,6 +246,7 @@ The settings only this app has live in `[android]`:
 | `android.appearance.stylus_spotlight` | a boolean | the mark under a hovering pen |
 | `android.appearance.hide_completed_tasks` | a boolean | finished tasks left out of a note |
 | `android.appearance.hold_to_define` | a boolean | a hold on a word opens the dictionary |
+| `android.appearance.dynamic_color` | a boolean | the app's chrome in the wallpaper's colours (Material You), from Android 12; the notes keep naz's accents |
 | `android.appearance.keep_screen_on` | a boolean | the screen held awake in a note |
 | `android.appearance.tap_full_screen` | a boolean | a tap hides the bars on a wide window |
 | `android.appearance.widget_opacity` | 0 to 100 | the widgets' background |

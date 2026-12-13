@@ -225,6 +225,7 @@ object VaultOverlay {
     const val STYLUS_SPOTLIGHT = "android.appearance.stylus_spotlight"
     const val HIDE_COMPLETED = "android.appearance.hide_completed_tasks"
     const val HOLD_TO_DEFINE = "android.appearance.hold_to_define"
+    const val DYNAMIC_COLOR = "android.appearance.dynamic_color"
     const val KEEP_SCREEN_ON = "android.appearance.keep_screen_on"
     const val TAP_FULL_SCREEN = "android.appearance.tap_full_screen"
     const val WIDGET_OPACITY = "android.appearance.widget_opacity"
@@ -504,6 +505,15 @@ object VaultOverlay {
             store.setHideCompletedTasks(v)
         }
 
+    val dynamicColor =
+        flag(
+            DYNAMIC_COLOR,
+            { it.reading.dynamicColor },
+            { s, v -> s.reading { copy(dynamicColor = v) } },
+        ) { store, v ->
+            store.setDynamicColor(v)
+        }
+
     val holdToDefine =
         flag(
             HOLD_TO_DEFINE,
@@ -663,6 +673,7 @@ object VaultOverlay {
             stylusSpotlight,
             hideCompleted,
             holdToDefine,
+            dynamicColor,
             keepScreenOn,
             tapFullScreen,
             widgetOpacity,
