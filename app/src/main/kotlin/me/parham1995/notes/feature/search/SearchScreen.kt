@@ -1,8 +1,10 @@
 package me.parham1995.notes.feature.search
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -23,18 +26,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -42,7 +50,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -57,6 +64,7 @@ import me.parham1995.notes.markdown.EmptyAction
 import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
+import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.icon.VaultIcon
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.noteTitleKey
@@ -100,29 +108,56 @@ fun SearchScreen(
     }
     LaunchedEffect(initialQuery) { viewModel.start(initialQuery) }
 
+    // The bar's own text, kept in step with the query the view model holds:
+    // typed here it goes there, and a query set there (a link, Clear, a
+    // recent search) comes back here.
+    val text = rememberTextFieldState(state.query)
+    val bar = rememberSearchBarState()
+    LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect(viewModel::onQueryChange) }
+    LaunchedEffect(state.query) {
+        if (text.text.toString() != state.query) text.setTextAndPlaceCursorAtEnd(state.query)
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val opened = { id: Long ->
+        viewModel.keep()
+        onOpenNote(id)
+    }
+    val openedInNewTab = { id: Long ->
+        viewModel.keep()
+        onOpenNoteInNewTab(id)
+    }
+
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = viewModel::onQueryChange,
-            // The status bar's height, once: on a phone the tab frame above has
-            // applied and consumed it already, and beside the rail on a tablet
-            // nothing has, so without this the field sat under the clock.
+        // The status bar's height, once: on a phone the tab frame above has
+        // applied and consumed it already, and beside the rail on a tablet
+        // nothing has, so without this the field sat under the clock.
+        SearchBar(
+            state = bar,
+            inputField = {
+                SearchBarDefaults.InputField(
+                    textFieldState = text,
+                    searchBarState = bar,
+                    onSearch = { query ->
+                        viewModel.keep(query)
+                        keyboard?.hide()
+                    },
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(onClick = viewModel::clear) {
+                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.action_clear))
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag(SEARCH_FIELD_TAG),
+                )
+            },
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(16.dp),
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = {
-                if (state.query.isNotEmpty()) {
-                    IconButton(onClick = viewModel::clear) {
-                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.action_clear))
-                    }
-                }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
         )
 
         if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -135,8 +170,8 @@ fun SearchScreen(
                 items(state.quick, key = { "q-${it.note.id}" }, contentType = { "note" }) { row ->
                     ResultRow(
                         icon = row.icon,
-                        onClick = { onOpenNote(row.note.id) },
-                        onLongClick = { onOpenNoteInNewTab(row.note.id) },
+                        onClick = { opened(row.note.id) },
+                        onLongClick = { openedInNewTab(row.note.id) },
                         dimmed = row.note.deprecated,
                     ) {
                         Text(
@@ -162,8 +197,8 @@ fun SearchScreen(
                 items(state.hits, key = { "h-${it.hit.noteId}" }, contentType = { "hit" }) { row ->
                     ResultRow(
                         icon = row.icon,
-                        onClick = { onOpenNote(row.hit.noteId) },
-                        onLongClick = { onOpenNoteInNewTab(row.hit.noteId) },
+                        onClick = { opened(row.hit.noteId) },
+                        onLongClick = { openedInNewTab(row.hit.noteId) },
                         spacing = 2.dp,
                         dimmed = row.hit.deprecated,
                     ) {
@@ -197,6 +232,35 @@ fun SearchScreen(
 
             // What the box understands, where there is nothing else to show.
             // Operators nobody knows about are operators nobody uses.
+            if (state.query.isBlank() && state.recent.isNotEmpty()) {
+                item(key = "recent", contentType = "label") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Label(stringResource(R.string.search_recent)) }
+                        TextButton(onClick = viewModel::forgetRecent, modifier = Modifier.padding(end = 8.dp)) {
+                            Text(stringResource(R.string.action_clear))
+                        }
+                    }
+                }
+                items(state.recent, key = { "r-$it" }, contentType = { "recent" }) { query ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.onQueryChange(query) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        LucideGlyph("history", size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            query,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
             if (state.query.isBlank()) {
                 item {
                     Text(
@@ -287,3 +351,4 @@ private fun ResultRow(
 private const val DIMMED = 0.5f
 internal const val DIMMED_ROW = "search-row-dimmed"
 internal const val PLAIN_ROW = "search-row"
+internal const val SEARCH_FIELD_TAG = "search-field"

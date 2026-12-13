@@ -4,15 +4,19 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.FtsQuery
 import me.parham1995.notes.data.IconStore
+import me.parham1995.notes.data.RecentSearchStore
 import me.parham1995.notes.data.SearchHit
 import me.parham1995.notes.data.VaultIcons
 import me.parham1995.notes.data.VaultRepository
@@ -37,14 +41,18 @@ data class SearchUiState(
     val quick: List<QuickRow> = emptyList(),
     val hits: List<HitRow> = emptyList(),
     val searching: Boolean = false,
+    /** The searches made last in this vault, newest first: offered before anything is typed. */
+    val recent: List<String> = emptyList(),
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel
     @Inject
     constructor(
         private val repository: VaultRepository,
         icons: IconStore,
+        private val recents: RecentSearchStore,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         /**
@@ -65,6 +73,11 @@ class SearchViewModel
             icons.config.stateIn(viewModelScope, SharingStarted.Eagerly, VaultIcons.EMPTY)
 
         init {
+            viewModelScope.launch {
+                repository.activeVaultId
+                    .flatMapLatest { recents.inVault(it) }
+                    .collect { list -> _state.update { it.copy(recent = list) } }
+            }
             viewModelScope.launch {
                 queries
                     .searchSteps(
@@ -103,6 +116,12 @@ class SearchViewModel
         }
 
         fun clear() = onQueryChange("")
+
+        /** Keeps what was searched for, when it was searched for in earnest: the keyboard's Search, or a result opened. */
+        fun keep(query: String = _state.value.query) =
+            viewModelScope.launch { recents.add(repository.activeVaultId.first(), query) }
+
+        fun forgetRecent() = viewModelScope.launch { recents.clear(repository.activeVaultId.first()) }
 
         /**
          * Searches for [initial] if it was asked for from outside -- a

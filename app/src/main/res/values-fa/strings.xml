@@ -103,6 +103,7 @@
     <string name="task_complete_action">انجام شد</string>
     <string name="note_contents">محتویات · %1$d</string>
     <string name="search_hint">جستجو در دفتر</string>
+    <string name="search_recent">جست‌وجوهای اخیر</string>
     <string name="tasks_title">کارها</string>
     <string name="tasks_all_files">همهٔ فایل‌ها</string>
     <string name="pdf_unreadable">این PDF اینجا خوانده نشد</string>

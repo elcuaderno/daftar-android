@@ -103,6 +103,7 @@
     <string name="task_complete_action">Mark as done</string>
     <string name="note_contents">Contents · %1$d</string>
     <string name="search_hint">Search the vault</string>
+    <string name="search_recent">Recent searches</string>
     <string name="tasks_title">Tasks</string>
     <string name="tasks_all_files">All files</string>
     <string name="pdf_unreadable">This PDF could not be read here.</string>
