@@ -278,15 +278,15 @@ internal data class Tab(
 )
 
 /**
- * The five tabs of `redesign.md` (daftar-linux's `docs/specs/`, section 4.3),
- * in its order; Settings is the gear on Home's bar.
+ * The four tabs of `redesign.md` (daftar-linux's `docs/specs/`, section 4.3),
+ * in its order. Settings is the gear on Home's bar, and Calendar the button
+ * beside it: Home's Today card already shows the day's meetings.
  */
 internal fun barTabs(): List<Tab> =
     listOf(
         Tab("home", HomeRoute, R.string.home_title, "house"),
         Tab("tasks", TasksRoute(), R.string.tasks_title, "list-todo"),
         Tab("notes", BrowseRoute(), R.string.nav_notes, "folder-tree"),
-        Tab("calendar", CalendarRoute, R.string.calendar_title, "calendar-days"),
         Tab("search", SearchRoute(), R.string.nav_search, "search"),
     )
 
@@ -413,10 +413,16 @@ fun NotesNavHost(
             (openScreen as? MutableStateFlow)?.value = null
             return@LaunchedEffect
         }
+        if (requested == SCREEN_CALENDAR) {
+            // No tab of its own any more: pushed above Home, as Upcoming is.
+            resumed = true
+            navController.navigate(CalendarRoute) { launchSingleTop = true }
+            (openScreen as? MutableStateFlow)?.value = null
+            return@LaunchedEffect
+        }
         val destination =
             when (requested) {
                 "tasks" -> TasksRoute()
-                "calendar" -> CalendarRoute
                 "search" -> SearchRoute()
                 else -> null
             }
@@ -621,6 +627,7 @@ fun NotesNavHost(
                                     actions =
                                         HomeActions(
                                             onOpenSettings = { inList { navController.navigate(SettingsRoute) } },
+                                            onOpenCalendar = { inList { navController.navigate(CalendarRoute) } },
                                             onOpenUpcoming = { inList { navController.navigate(UpcomingRoute) } },
                                             onOpenToday = { inList { navController.navigate(TodayRoute) } },
                                             onOpenInbox = { inList { navController.navigate(InboxRoute) } },
@@ -850,6 +857,7 @@ private fun NavGraphBuilder.graph(
                 actions =
                     HomeActions(
                         onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+                        onOpenCalendar = { navController.navigate(CalendarRoute) { launchSingleTop = true } },
                         onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
                         onOpenToday = { navController.navigate(TodayRoute) { launchSingleTop = true } },
                         onOpenInbox = { navController.navigate(InboxRoute) { launchSingleTop = true } },
@@ -915,6 +923,7 @@ private fun NavGraphBuilder.graph(
     }
     screen<CalendarRoute> {
         CalendarScreen(
+            onBack = { navController.popBackStack() },
             onOpenNote = { open.note(it, fresh = true) },
             onOpenSettings = { navController.navigate(SettingsPageRoute(SettingsPage.CALENDAR.name)) },
         )

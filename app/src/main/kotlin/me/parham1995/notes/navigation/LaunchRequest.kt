@@ -94,3 +94,6 @@ const val PLACE_PREFIX = "place:"
 
 /** Today's daily note, from the launcher shortcut of that name. */
 const val SCREEN_TODAY = "today"
+
+/** The calendar's agenda, pushed above Home: it has no tab of its own. */
+const val SCREEN_CALENDAR = "calendar"

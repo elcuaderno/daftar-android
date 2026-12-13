@@ -98,6 +98,8 @@ import java.time.temporal.ChronoUnit
 /** Where the Home tab's own buttons go (`redesign.md` in daftar-linux's `docs/specs/`, section 4.3). */
 class HomeActions(
     val onOpenSettings: () -> Unit,
+    /** The calendar's agenda, which has no tab of its own. */
+    val onOpenCalendar: () -> Unit,
     val onOpenUpcoming: () -> Unit,
     val onOpenToday: () -> Unit,
     val onOpenInbox: () -> Unit,
@@ -181,6 +183,7 @@ fun HomeScreen(
                 onSearch = onSearch,
                 onOpenDrawer = { scope.launch { drawer.open() } },
                 onOpenSettings = actions.onOpenSettings,
+                onOpenCalendar = actions.onOpenCalendar,
                 onOpenUpcoming = actions.onOpenUpcoming,
                 cards =
                     HomeTodayCards(
@@ -229,6 +232,8 @@ internal fun HomePage(
     onOpenDrawer: (() -> Unit)? = null,
     /** Settings' gear at the end of the bar; null draws none. */
     onOpenSettings: (() -> Unit)? = null,
+    /** The calendar's button, before the gear; null draws none. */
+    onOpenCalendar: (() -> Unit)? = null,
     onOpenUpcoming: () -> Unit = {},
     /** The Inbox and Today cards above Upcoming; null draws neither. */
     cards: HomeTodayCards? = null,
@@ -341,6 +346,15 @@ internal fun HomePage(
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                onOpenCalendar?.let {
+                    IconButton(onClick = it) {
+                        LucideGlyph(
+                            "calendar-days",
+                            size = 22.dp,
+                            contentDescription = stringResource(R.string.calendar_title),
+                        )
+                    }
+                }
                 onOpenSettings?.let {
                     IconButton(onClick = it) {
                         LucideGlyph(

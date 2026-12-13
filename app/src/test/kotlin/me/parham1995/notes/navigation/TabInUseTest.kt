@@ -44,6 +44,6 @@ class TabInUseTest {
     fun thePlacesAreInTheirOrder() {
         // redesign.md in daftar-linux's docs/specs/, section 17.2, test 9:
         // Android's bar, with Settings on Home's bar, not in it.
-        assertThat(barTabs().map { it.id }).containsExactly("home", "tasks", "notes", "calendar", "search").inOrder()
+        assertThat(barTabs().map { it.id }).containsExactly("home", "tasks", "notes", "search").inOrder()
     }
 }
