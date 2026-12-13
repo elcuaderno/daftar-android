@@ -773,6 +773,7 @@
     <string name="command_go_today">Go to today</string>
     <string name="command_go_upcoming">Go to upcoming</string>
     <string name="command_go_tasks">Go to tasks</string>
+    <string name="command_go_job_search">Go to job search</string>
     <string name="command_go_ready">Show ready</string>
     <string name="command_go_waiting">Show waiting</string>
     <string name="command_go_board">Show board</string>

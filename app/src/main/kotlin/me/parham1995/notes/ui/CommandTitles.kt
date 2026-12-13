@@ -28,6 +28,7 @@ object CommandTitles {
             "go.periodic-note" to R.string.command_go_periodic_note,
             "go.notes" to R.string.command_go_notes,
             "go.calendar" to R.string.command_go_calendar,
+            "go.job-search" to R.string.command_go_job_search,
             "file.new-note" to R.string.command_file_new_note,
             "file.new-task" to R.string.command_file_new_task,
             "file.new-folder" to R.string.command_file_new_folder,

@@ -125,8 +125,8 @@ class CommandTableTest {
     @Test
     fun wave2RowsAreOnThePhone() {
         val ids = table.onAndroid.map { it.id }
-        assertThat(ids).containsAtLeast("go.inbox", "go.focus", "go.clear-focus")
-        assertThat(ids).containsNoneOf("go.job-search", "go.review", "go.weekly-review", "go.review-cards")
+        assertThat(ids).containsAtLeast("go.inbox", "go.focus", "go.clear-focus", "go.job-search")
+        assertThat(ids).containsNoneOf("go.review", "go.weekly-review", "go.review-cards")
         assertThat(ids).containsAtLeast("go.upcoming", "go.today", "file.capture", "note.edit")
     }
 

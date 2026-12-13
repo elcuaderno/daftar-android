@@ -769,6 +769,7 @@
     <string name="command_go_today">رفتن به امروز</string>
     <string name="command_go_upcoming">رفتن به پیش رو</string>
     <string name="command_go_tasks">رفتن به کارها</string>
+    <string name="command_go_job_search">رفتن به جست‌وجوی کار</string>
     <string name="command_go_ready">نمایش آماده‌ها</string>
     <string name="command_go_waiting">نمایش در انتظارها</string>
     <string name="command_go_board">نمایش تخته</string>
