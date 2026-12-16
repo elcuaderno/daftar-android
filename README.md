@@ -1,14 +1,14 @@
 <div align="center">
-   <h1>Notes Droid</h1>
+   <h1>Daftar for Android</h1>
    <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/elcuaderno/daftar-android/ci.yaml?style=for-the-badge&logo=github">
    <img alt="License" src="https://img.shields.io/github/license/elcuaderno/daftar-android?style=for-the-badge">
 </div>
 
 ## Introduction
 
-An Android reader for an [Obsidian](https://obsidian.md) vault kept in a Git repository. It syncs the vault's markdown directly from GitHub — no server in between, no Obsidian account — and renders it the way Obsidian does, including the parts plain CommonMark gets wrong.
+Daftar for Android keeps an [Obsidian](https://obsidian.md) vault that is kept in a Git repository on the phone. It syncs the vault's Markdown straight from GitHub, over the REST API or Git over SSH, with no server in between and no account, and renders it the way Obsidian does, including the parts plain CommonMark gets wrong. It is the phone of [Daftar for Linux](https://github.com/elcuaderno/daftar-linux) and [Daftar for macOS](https://github.com/elcuaderno/daftar-mac), and keeps their rules for links, tasks and settings.
 
-It is **a reader first**. Editing on a phone means merge conflicts, and the thing worth having on a phone is the reading — so the only writing it does is the small amount that is worse to postpone: ticking a task off, adding one, pushing one to another day, and writing a thought down before it goes. Everything else is read.
+Reading comes first: the app works offline, opens where you left each note, and has Home, Tasks, Notes and Search a tap away. It also writes: an editor with live preview and a format bar, new notes from the vault's templates, a properties form, and the quick writes that are worse to postpone (ticking a task off, adding one, moving one to another day, capturing a thought). Each change is a commit, and nothing is offered unless the credential can push.
 
 ## Status
 
@@ -78,7 +78,7 @@ All seven milestones are implemented, and the app has been running against a rea
 - **The vault's own icons** — the assignments from the [Iconic](https://github.com/gfxholo/iconic) plugin, glyphs and colours included
 - **Tablets and landscape** — the note beside the list it was picked from on an expanded window, held to a comfortable reading width (narrow, comfortable or full), and a navigation rail in place of the bottom bar; a tap on the page — not on a link, a box or a picture — hides the bars, the rail and the system bars for full-screen reading, and the next tap brings them back (a setting turns it off)
 - **Right-to-left support**, detected per block rather than declared — in the note, and in every list that shows a line taken out of one
-- **A little writing** — tick a task off, add one, move one to another day, capture a thought, start a note from one of the vault's templates, sort a note's tasks — each a commit, and offered only where the credential can actually push
+- **Writing** — an editor with live preview and a format bar, a note started from one of the vault's templates, and the quick writes: tick a task off, add one, move one to another day, capture a thought, sort a note's tasks — each a commit, and offered only where the credential can actually push
 - **A read-only vault** — a clone can be made read-only in Settings: it is pulled by fast-forward and never written, and says so by its name. See [A read-only vault](#a-read-only-vault)
 - **Settings from the vault** — the vault's `.daftar.toml` can carry some of the app's settings, so a new phone is set up by its first sync. See [Settings from the vault](#settings-from-the-vault)
 - **Open Knowledge Format** — a note whose front matter has a `type` is a concept: its trust tier, status and staleness are shown with its properties, a deprecated or stale one says so above its text, and Markdown links resolve as OKF says. See [Open Knowledge Format](#open-knowledge-format)
@@ -276,7 +276,7 @@ The audit, the MCP server and the bundle export are `daftar-cli`'s, which does n
 
 ## Writing
 
-Four edits, and no more: tick an open task, add a task under a project heading, move a task to another day, and append a captured line to a scratchpad. There is no editor, and there never will be one — a phone is a poor place to write a note and an excellent place to lose one to a merge.
+The editor writes a whole note, and the quick writes change one line: tick an open task, add a task under a project heading, move a task to another day, and append a captured line to a scratchpad. Each is a commit of its own, and each reads the file again before it writes, so a change that came from another device in the meantime is never written over.
 
 **Nothing is offered unless the host says it can be done.** A read-only deploy key and a `Contents: read-only` token both behave exactly like working credentials until the moment of the push. So the app asks outright — `permissions.push` on the REST transport, an SSH push opened and abandoned at the advertisement on the other — records the answer per vault, and hides every write affordance where the answer is no. It also asks for a name and an email to commit as: a commit attributed to the app rather than to the person who made it is worse than no commit.
 
