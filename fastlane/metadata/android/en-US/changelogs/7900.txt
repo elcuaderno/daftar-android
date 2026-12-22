@@ -1,0 +1,6 @@
+The app lock also covers an open sheet, dialog, PDF or diagram.
+A sync over SSH never writes through a symbolic link, and one bad link no longer stops the index.
+A link to another app shows its address and asks first.
+Easier to read: stronger contrast, and past items say so in words.
+TalkBack: task states in your language, names for pictures and buttons in the graph.
+The graph has a list view, and the back arrows turn in Persian.
