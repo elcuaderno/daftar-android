@@ -1,7 +1,9 @@
 package me.parham1995.notes.feature.sync
 
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -44,9 +46,11 @@ class AboutCardTest {
             "License",
             "GPL-3.0",
             "Credits",
+            "Literata",
             "Vazirmatn",
-            "OFL 1.1",
         ).forEach { compose.onNodeWithText(it).assertExists() }
+        // Both fonts have the one licence.
+        compose.onAllNodesWithText("OFL 1.1").assertCountEquals(2)
     }
 
     @Test

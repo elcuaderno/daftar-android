@@ -461,6 +461,7 @@ data class WorkTaskRow(
             vaultId = vaultId,
             status = status,
             reason = reason,
+            due = due,
         )
 }
 
@@ -499,6 +500,8 @@ data class TaskRow(
     /** As the index stored it; empty in a row made without one. */
     val status: String = "",
     val reason: String? = null,
+    /** Its `📅` as written: with one, [actionableOn] is a due day, which can be late. */
+    val due: String? = null,
 ) {
     /** The status character, or the one its state stands for when the row has none. */
     val symbol: Char get() = symbolOf(status, state)
@@ -556,6 +559,7 @@ data class QueryTaskRow(
             vaultId = vaultId,
             status = status,
             reason = reason,
+            due = due,
         )
 }
 

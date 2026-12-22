@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +99,7 @@ import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.AccentColors
 import me.parham1995.notes.ui.theme.Accents
@@ -107,9 +109,10 @@ import me.parham1995.notes.ui.theme.NazSoftScheme
 import me.parham1995.notes.ui.theme.ReaderTints
 import me.parham1995.notes.ui.theme.ReaderType
 import me.parham1995.notes.ui.theme.SoftBlack
-import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.accent
+import me.parham1995.notes.ui.theme.headingColor
 import me.parham1995.notes.ui.theme.legibleOn
+import me.parham1995.notes.ui.theme.literataHeading
 import me.parham1995.notes.ui.theme.markup
 import me.parham1995.notes.ui.theme.washOver
 
@@ -197,12 +200,9 @@ fun MdBlockView(
     val rtl = (LocalNoteDirection.current ?: block.direction) == MdDirection.RTL
     CompositionLocalProvider(
         LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-        // Persian prose is set in Vazirmatn; the Latin paragraph after it, and
-        // the code block after that, are not. Per block, like the direction.
-        LocalTextStyle provides
-            LocalTextStyle.current.copy(
-                fontFamily = if (rtl && LocalReading.current.persianFont) Vazirmatn else null,
-            ),
+        // The phone's own face; Persian letters are set in Vazirmatn by
+        // themselves (`inPersianFont`), and a heading in Literata.
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = null),
     ) {
         when (block) {
             is MdBlock.Heading -> HeadingView(block, actions, brokenLinks, modifier, fold)
@@ -283,9 +283,13 @@ private fun HeadingView(
                     // A heading to a screen reader too, so it can be jumped between
                     // the way the outline jumps between them.
                     modifier = Modifier.fillMaxWidth().semantics { heading() },
-                    // naz gives @markup.heading.1 through .4 their own colours, and
-                    // this follows them rather than picking a scale.
-                    style = style.copy(color = Markup.heading(block.level)).inScript(),
+                    // Only level 1 has a colour of its own; the size and
+                    // the face tell the others apart.
+                    style =
+                        style
+                            .copy(color = MaterialTheme.colorScheme.headingColor(block.level))
+                            .inScript()
+                            .copy(fontFamily = literataHeading(block.level)),
                     actions = actions.inline,
                     brokenLinks = brokenLinks,
                 )
@@ -333,7 +337,7 @@ private fun FoldHintLine(hint: FoldHint.Parts) {
     val spoken = hint.join(words, sections, separator = ", ")
     DisableSelection {
         Text(
-            hint.join(words, sections),
+            hint.join(words, sections).inPersianFont(),
             modifier =
                 Modifier
                     .padding(top = 2.dp)
@@ -584,7 +588,7 @@ private fun CalloutView(
                 // just words.
                 if (block.title.isEmpty()) {
                     Text(
-                        text = block.label(),
+                        text = block.label().inPersianFont(),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall.inScript(),
                         color = title,
@@ -688,7 +692,7 @@ private fun ListBlockView(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         visible.forEach { (index, item) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ListItemRow(item) {
                 ItemMarker(
                     item = item,
                     ordered = block.ordered,
@@ -726,6 +730,30 @@ private fun ListBlockView(
                 }
             }
         }
+    }
+}
+
+/**
+ * One item's row, laid out the way its own text reads: a Persian item has its
+ * bullet, its box and its chips on the right, where its line starts, also
+ * when the items around it are English. A folder's direction wins, as it does
+ * for every block ([LocalNoteDirection]).
+ */
+@Composable
+private fun ListItemRow(
+    item: MdListItem,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val own = item.blocks.firstOrNull { it !is MdBlock.ListBlock }?.direction
+    val direction =
+        when (LocalNoteDirection.current ?: own) {
+            MdDirection.RTL -> LayoutDirection.Rtl
+            MdDirection.LTR -> LayoutDirection.Ltr
+            null -> LocalLayoutDirection.current
+        }
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        // As wide as the page, so a right-to-left row starts at its right edge.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
@@ -903,7 +931,7 @@ private fun TaskChipRow(
                     val ink = remember(tint, fill) { tint.legibleOn(fill) }
                     if (meta.emoji == REPEATS && persianRule != null) {
                         Text(
-                            persianRule,
+                            persianRule.inPersianFont(),
                             style = MaterialTheme.typography.labelSmall.inScript(),
                             color = ink,
                             maxLines = 1,
@@ -968,22 +996,35 @@ private fun TableView(
 
     // The scroll is on this block alone, never the page: tables run to a dozen
     // columns and would otherwise make the whole note scroll sideways.
-    Column(
+    //
+    // The box is as wide as its columns and never wider than the page
+    // (`look.md`), so its outline is outside the scroll: it stays while the
+    // columns move under it.
+    Box(
         modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .clip(RoundedCornerShape(TABLE_CORNER))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(TABLE_CORNER)),
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(TABLE_CORNER))
+            .horizontalScroll(rememberScrollState()),
     ) {
-        if (block.header.isNotEmpty()) {
-            TableRowView(block.header, block.alignments, widths, actions, brokenLinks, header = true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        block.rows.forEachIndexed { index, row ->
-            // Striping rather than a rule between every row: these tables run
-            // to fourteen columns, and at that width the eye loses the row long
-            // before it runs out of columns.
-            TableRowView(row, block.alignments, widths, actions, brokenLinks, header = false, striped = index % 2 == 1)
+        Column(Modifier.width(widths.fold(0.dp, Dp::plus))) {
+            if (block.header.isNotEmpty()) {
+                TableRowView(block.header, block.alignments, widths, actions, brokenLinks, header = true)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            block.rows.forEachIndexed { index, row ->
+                // Striping rather than a rule between every row: these tables run
+                // to fourteen columns, and at that width the eye loses the row long
+                // before it runs out of columns.
+                TableRowView(
+                    row,
+                    block.alignments,
+                    widths,
+                    actions,
+                    brokenLinks,
+                    header = false,
+                    striped = index % 2 == 1,
+                )
+            }
         }
     }
 }
@@ -1004,7 +1045,7 @@ private fun TableRowView(
             striped -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = ReaderTints.STRIPE)
             else -> Color.Transparent
         }
-    Row(Modifier.background(background)) {
+    Row(Modifier.fillMaxWidth().background(background)) {
         cells.forEachIndexed { index, cell ->
             RichText(
                 inlines = cell,
@@ -1071,7 +1112,7 @@ private fun AttachmentView(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Column {
-                Text(block.label, style = MaterialTheme.typography.bodyMedium.inScript())
+                Text(block.label.inPersianFont(), style = MaterialTheme.typography.bodyMedium.inScript())
                 Text(
                     stringResource(R.string.attachment_open_with),
                     style = MaterialTheme.typography.labelSmall.inScript(),

@@ -30,6 +30,7 @@ import me.parham1995.notes.R
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.ItemRow
 import me.parham1995.notes.ui.VaultRowItem
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.render.Attachments
 import me.parham1995.notes.ui.text
@@ -121,7 +122,7 @@ internal fun ReferenceRow(
         Text(title, style = MaterialTheme.typography.bodyMedium)
         AutoDirection(context.text) {
             Text(
-                text = context,
+                text = context.inPersianFont(),
                 style = MaterialTheme.typography.bodySmall.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,

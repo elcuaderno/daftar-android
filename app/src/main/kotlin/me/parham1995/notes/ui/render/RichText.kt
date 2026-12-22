@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -61,9 +62,10 @@ fun RichText(
     // are remembered by the screen, so an unrelated recomposition -- a
     // keystroke in the find bar, a snackbar -- reuses the string.
     val colors = MaterialTheme.colorScheme
+    val persianFont = LocalReading.current.persianFont
     val (annotated, formulas) =
-        remember(inlines, actions, brokenLinks, colors) {
-            annotate(inlines, colors, actions, brokenLinks)
+        remember(inlines, actions, brokenLinks, colors, persianFont) {
+            annotate(inlines, colors, actions, brokenLinks, persianFont)
         }
     // Addresses and numbers are found after the text is drawn, off the main
     // thread: the classifier is a model, and a note must not wait for it.
@@ -73,11 +75,13 @@ fun RichText(
         remember(annotated, contacts, actions) {
             annotated.withContacts(contacts, colors) { actions.onExternalLink(it) }
         }
+    // Highlights, tags and code have round corners, which a span cannot draw.
+    val lifted = remember(linked) { linked.liftMarks() }
     // Find's marks go on last, over everything the text already carries, and
     // only while find is open: outside it this is the string above, as it was.
     val find = LocalFind.current
     val findColors = findColors()
-    val marked = remember(linked, find, findColors) { linked.withFindMarks(find, findColors) }
+    val marked = remember(lifted, find, findColors) { lifted.text.withFindMarks(find, findColors) }
     val color = colors.onSurface
     val density = LocalDensity.current
     val sizePx = with(density) { style.fontSize.takeIf { it.isSpecified() }?.toPx() ?: DEFAULT_SIZE_PX }
@@ -132,7 +136,10 @@ fun RichText(
                     { layout },
                     onDefine,
                     actions.onPreviewLink,
-                ).findReport(marked, find, layout),
+                ).findReport(marked, find, layout)
+                .drawBehind {
+                    layout?.let { drawTextMarks(it, lifted.marks) { sizePx } }
+                },
         style = style,
         textAlign = textAlign,
         inlineContent = inlineContent,

@@ -29,6 +29,7 @@ import me.parham1995.notes.ui.image.onPage
 import me.parham1995.notes.ui.image.pageIsDark
 import me.parham1995.notes.ui.image.rememberVaultImage
 import me.parham1995.notes.ui.imageKey
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.sharedElementIn
 
@@ -129,7 +130,7 @@ fun VaultImage(
         }
         alt?.takeIf { it.isNotBlank() }?.let {
             Text(
-                text = it,
+                text = it.inPersianFont(),
                 style = MaterialTheme.typography.labelSmall.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

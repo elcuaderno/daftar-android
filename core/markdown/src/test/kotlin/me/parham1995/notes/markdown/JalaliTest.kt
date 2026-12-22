@@ -94,4 +94,12 @@ class JalaliTest {
         assertThat(Jalali.parse("1405-13-01")).isNull()
         assertThat(Jalali.of(day(2026, 10, 27)).toIso()).isEqualTo("1405-08-05")
     }
+
+    @Test
+    fun `a short date says its year only when it is another`() {
+        val today = day(2026, 12, 1)
+        assertThat(Jalali.shortDate(day(2026, 12, 25), today)).isEqualTo("۴ دی")
+        assertThat(Jalali.shortDate(day(2027, 1, 2), today)).isEqualTo("۱۲ دی")
+        assertThat(Jalali.shortDate(day(2027, 3, 21), today)).isEqualTo("۱ فروردین ۱۴۰۶")
+    }
 }

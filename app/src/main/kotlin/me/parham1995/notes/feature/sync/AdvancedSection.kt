@@ -172,6 +172,7 @@ internal object AboutLinks {
 
     val CREDITS =
         listOf(
+            "Literata" to "OFL 1.1",
             "Vazirmatn" to "OFL 1.1",
             "Mermaid" to "MIT",
             "Lucide" to "ISC",

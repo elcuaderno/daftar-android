@@ -33,6 +33,7 @@ import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.markdown.Tags
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /**
@@ -104,7 +105,7 @@ private fun PropertyRow(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = property.key,
+            text = property.key.inPersianFont(),
             modifier = Modifier.widthIn(min = KEY_WIDTH, max = KEY_WIDTH),
             style = MaterialTheme.typography.bodyMedium.inScript(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -122,7 +123,7 @@ private fun PropertyRow(
             property.isList -> Chips(property.values.map { it to null })
             else ->
                 Text(
-                    text = property.values.joinToString(", "),
+                    text = property.values.joinToString(", ").inPersianFont(),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium.inScript(),
                 )
@@ -149,7 +150,7 @@ private fun Chips(items: List<Pair<String, (() -> Unit)?>>) {
                 modifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
             ) {
                 Text(
-                    text = label,
+                    text = label.inPersianFont(),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.bodySmall.inScript(),
                     color =

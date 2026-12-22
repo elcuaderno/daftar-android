@@ -33,6 +33,7 @@ import me.parham1995.notes.ui.LocalReaderWork
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.ReaderWork
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /**
@@ -113,7 +114,7 @@ internal fun NoteEmbedView(
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = loaded?.title?.takeIf { it.isNotBlank() } ?: block.label,
+                    text = (loaded?.title?.takeIf { it.isNotBlank() } ?: block.label).inPersianFont(),
                     style = MaterialTheme.typography.labelLarge.inScript(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -126,7 +127,7 @@ internal fun NoteEmbedView(
                     }
                 subtitle?.let {
                     Text(
-                        text = it,
+                        text = it.inPersianFont(),
                         style = MaterialTheme.typography.labelSmall.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

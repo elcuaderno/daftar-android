@@ -125,7 +125,7 @@ private fun Mark(
     ) {
         LucideGlyph(icon, size = size, tint = color, contentDescription = description)
         Text(
-            text,
+            text.inPersianFont(),
             style = MaterialTheme.typography.bodySmall.inScript(),
             color = color,
             maxLines = 1,
@@ -152,7 +152,7 @@ fun EpicChip(
         ) {
             LucideGlyph("milestone", size = 11.dp, contentDescription = stringResource(R.string.task_epic))
             Text(
-                name,
+                name.inPersianFont(),
                 style = MaterialTheme.typography.labelSmall.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -297,6 +297,7 @@ fun TaskWorkSheet(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            TaskDayLine(form.task)
             OutlinedTextField(
                 value = waiting,
                 onValueChange = { waiting = it },

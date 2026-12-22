@@ -59,6 +59,15 @@ class JobStageListTest {
         assertThat(moved).containsExactly("Globex" to "offer")
     }
 
+    /** The heading says the stage; a card under it does not repeat it. */
+    @Test
+    fun aStageIsSaidOnceForItsCards() {
+        show(canWrite = true)
+        listOf("Applied", "Screening", "Interviewing").forEach {
+            assertThat(compose.onAllNodesWithText(it).fetchSemanticsNodes()).hasSize(1)
+        }
+    }
+
     @Test
     fun aVaultThatCannotWriteOffersNoMove() {
         show(canWrite = false)

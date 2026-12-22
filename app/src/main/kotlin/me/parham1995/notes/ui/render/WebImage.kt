@@ -31,6 +31,7 @@ import me.parham1995.notes.R
 import me.parham1995.notes.markdown.RemoteImages
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /**
@@ -86,7 +87,7 @@ fun WebImage(
         if (shown) {
             alt?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    text = it,
+                    text = it.inPersianFont(),
                     style = MaterialTheme.typography.labelSmall.inScript(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -136,7 +137,7 @@ fun RemoteImagePlaceholder(
                 )
                 alt?.takeIf { it.isNotBlank() }?.let {
                     Text(
-                        text = it,
+                        text = it.inPersianFont(),
                         style = MaterialTheme.typography.bodySmall.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

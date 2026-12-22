@@ -82,6 +82,8 @@ fun RescheduleSheet(
      * rather than from today.
      */
     filed: LocalDate? = null,
+    /** What the sheet is about, over its choices: the task's exact day ([TaskDayLine]). */
+    about: (@Composable () -> Unit)? = null,
     /** More of the task's menu, under the rest: its work items ([TaskWorkChoices]). */
     extra: (@Composable () -> Unit)? = null,
 ) {
@@ -128,6 +130,7 @@ fun RescheduleSheet(
         // Scrolls: with the postpone choices it is taller than a small
         // phone held sideways.
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            about?.invoke()
             if (canMove) {
                 Text(
                     text = stringResource(R.string.reschedule_title),

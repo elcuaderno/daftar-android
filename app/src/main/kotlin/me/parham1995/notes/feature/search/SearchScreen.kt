@@ -67,6 +67,7 @@ import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.icon.VaultIcon
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.noteTitleKey
 import me.parham1995.notes.ui.sharedBoundsIn
@@ -218,7 +219,10 @@ fun SearchScreen(
                         } else {
                             AutoDirection(row.hit.snippet) {
                                 Text(
-                                    text = row.hit.snippet.highlighted(),
+                                    text =
+                                        row.hit.snippet
+                                            .highlighted()
+                                            .inPersianFont(),
                                     style = MaterialTheme.typography.bodySmall.inScript(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 3,

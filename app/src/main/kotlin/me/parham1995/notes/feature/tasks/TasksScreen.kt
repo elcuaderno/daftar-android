@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,17 +73,20 @@ import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.FocusChips
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.RelativeDayText
 import me.parham1995.notes.ui.RescheduleSheet
 import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.SectionHeader
-import me.parham1995.notes.ui.TaskDayText
+import me.parham1995.notes.ui.TaskDayLine
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkChoices
 import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.relativeDay
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.AccentColors
@@ -314,7 +319,7 @@ internal fun WorkTaskList(
                 ) {
                     TaskRowView(
                         row = row,
-                        bucket = TaskBuckets.of(row.actionableOn, today),
+                        today = today,
                         onComplete = if (canWrite) ({ onComplete(row) }) else null,
                         onReschedule = { moving = row },
                         onClick = { onOpen(row) },
@@ -423,6 +428,7 @@ internal fun HeldTask(
                     remind(row, at)
                 }
             },
+        about = { TaskDayLine(row, Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) },
         filed = row.actionableOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         extra = {
             Column {
@@ -458,15 +464,34 @@ internal fun HeldTask(
 @Composable
 internal fun TaskRowView(
     row: TaskRow,
-    bucket: TaskBucket,
+    today: LocalDate,
     onComplete: (() -> Unit)?,
     onReschedule: (() -> Unit)?,
     onClick: () -> Unit,
     reminded: Boolean = false,
     marks: TaskMarks? = null,
     onOpenBlocker: ((WorkTaskRow) -> Unit)? = null,
-    /** A mark in front of the text: Today's `3d late`, or the half circle of a task in progress. */
+    /** A mark in front of the text: Today's half circle of a task in progress. */
     lead: (@Composable () -> Unit)? = null,
+) {
+    // The whole row reads the way its text does: a Persian task has its box
+    // on the right, where its line starts, and its day at the left.
+    AutoDirection(row.text) {
+        TaskRowContent(row, today, onComplete, onReschedule, onClick, reminded, marks, onOpenBlocker, lead)
+    }
+}
+
+@Composable
+private fun TaskRowContent(
+    row: TaskRow,
+    today: LocalDate,
+    onComplete: (() -> Unit)?,
+    onReschedule: (() -> Unit)?,
+    onClick: () -> Unit,
+    reminded: Boolean,
+    marks: TaskMarks?,
+    onOpenBlocker: ((WorkTaskRow) -> Unit)?,
+    lead: (@Composable () -> Unit)?,
 ) {
     Row(
         Modifier
@@ -518,15 +543,20 @@ internal fun TaskRowView(
                 ),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            lead?.invoke()
-            AutoDirection(row.text) {
-                Text(
-                    text = row.text,
-                    style = MaterialTheme.typography.bodyMedium.inScript(),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            TitleAndDay(
+                title = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        lead?.let { mark -> Box(Modifier.padding(top = 4.dp)) { mark() } }
+                        Text(
+                            text = row.text.inPersianFont(),
+                            style = MaterialTheme.typography.bodyMedium.inScript(),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                day = { row.actionableOn?.let { TaskDay(it, row, today) } },
+            )
             val status = LocalTaskStatuses.current.of(row.symbol)
             if (!status.isDefault) TaskStatusBadge(status.name)
             row.reason?.let { TaskReasonLine(it) }
@@ -542,14 +572,6 @@ internal fun TaskRowView(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                row.actionableOn?.let { date ->
-                    TaskDayText(
-                        day = date,
-                        rule = row.recurring,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = bucket.accent(Accents),
-                    )
-                }
                 if (reminded) {
                     LucideGlyph(
                         "bell",
@@ -563,6 +585,73 @@ internal fun TaskRowView(
         }
     }
 }
+
+/** A row's day in words. The error colour is for a due day that has passed; a slipped one is quiet. */
+@Composable
+private fun TaskDay(
+    day: String,
+    row: TaskRow,
+    today: LocalDate,
+) {
+    val relative = remember(day, today, row.due) { relativeDay(day, today, due = row.due != null) }
+    val bucket = TaskBuckets.of(day, today)
+    RelativeDayText(
+        day = day,
+        relative = relative,
+        task = row.text,
+        rule = row.recurring,
+        today = today,
+        style = MaterialTheme.typography.labelMedium.inScript(),
+        color =
+            if (bucket == TaskBucket.OVERDUE && relative?.isLate != true) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                bucket.accent(Accents)
+            },
+    )
+}
+
+/**
+ * A task's text with its day at the end of the text's first line, on one
+ * baseline. The day goes under the text instead where it would take more
+ * than [DAY_SHARE] of the row -- a large text size on a narrow phone -- and
+ * leave the text a word a line.
+ */
+@Composable
+internal fun TitleAndDay(
+    title: @Composable () -> Unit,
+    day: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(title, day),
+        modifier = modifier.fillMaxWidth(),
+    ) { (titles, days), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val end = days.firstOrNull()?.measure(loose)
+        val gap = DAY_GAP.roundToPx()
+        val beside = end != null && end.width <= constraints.maxWidth * DAY_SHARE
+        val room = if (end != null && beside) constraints.maxWidth - end.width - gap else constraints.maxWidth
+        val text = titles.first().measure(loose.copy(maxWidth = room.coerceAtLeast(0)))
+        if (end == null || !beside) {
+            layout(constraints.maxWidth, text.height + (end?.height ?: 0)) {
+                text.placeRelative(0, 0)
+                end?.placeRelative(0, text.height)
+            }
+        } else {
+            val line = maxOf(text[FirstBaseline], end[FirstBaseline])
+            val down = line - end[FirstBaseline]
+            val textDown = line - text[FirstBaseline]
+            layout(constraints.maxWidth, maxOf(textDown + text.height, down + end.height)) {
+                text.placeRelative(0, textDown)
+                end.placeRelative(constraints.maxWidth - end.width, down)
+            }
+        }
+    }
+}
+
+private val DAY_GAP = 12.dp
+private const val DAY_SHARE = 0.3f
 
 private const val IN_PROGRESS = "IN_PROGRESS"
 

@@ -74,4 +74,20 @@ class TextDirectionTest {
         assertThat(TextDirection.of("Park Güell")).isEqualTo(MdDirection.LTR)
         assertThat(TextDirection.of("İskender kebap")).isEqualTo(MdDirection.LTR)
     }
+
+    private fun runs(text: String) = TextDirection.arabicRuns(text).map { text.substring(it) }
+
+    @Test
+    fun `a run of Arabic script ends at a Latin letter, an ASCII digit and punctuation`() {
+        assertThat(runs("نسخه 3 از Compose را ببین")).containsExactly("نسخه", "از", "را ببین").inOrder()
+        assertThat(runs("رفت. آمد")).containsExactly("رفت", "آمد").inOrder()
+        assertThat(runs("plain text 12")).isEmpty()
+        assertThat(runs("")).isEmpty()
+    }
+
+    @Test
+    fun `the joiners and the Persian digits are in the run, and Hebrew is not`() {
+        assertThat(runs("می‌روم ۱۲ دی")).containsExactly("می‌روم ۱۲ دی")
+        assertThat(runs("שלום")).isEmpty()
+    }
 }

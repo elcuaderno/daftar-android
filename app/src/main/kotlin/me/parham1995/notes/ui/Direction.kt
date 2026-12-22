@@ -3,11 +3,13 @@ package me.parham1995.notes.ui
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import me.parham1995.notes.markdown.MdDirection
 import me.parham1995.notes.markdown.TextDirection
-import me.parham1995.notes.ui.theme.Vazirmatn
+import me.parham1995.notes.ui.theme.inVazirmatn
 
 /**
  * Lays text out the way it reads.
@@ -23,6 +25,9 @@ import me.parham1995.notes.ui.theme.Vazirmatn
  * starts at and where a trailing full stop lands. That comes from the first
  * strong character, the same rule the renderer uses -- so a Persian sentence
  * with an English word in it stays Persian, rather than flipping on the word.
+ *
+ * The letters' font is not decided here: Persian ones are set in Vazirmatn
+ * wherever they stand ([inPersianFont]).
  */
 @Composable
 fun AutoDirection(
@@ -32,14 +37,27 @@ fun AutoDirection(
     val rtl = TextDirection.of(text) == MdDirection.RTL
     CompositionLocalProvider(
         LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-        // Carried on the text style rather than applied here, because most
-        // callers pass a style of their own and a style parameter replaces the
-        // local rather than merging with it. `inScript()` is how they pick it
-        // back up.
-        LocalTextStyle provides
-            LocalTextStyle.current.copy(
-                fontFamily = if (rtl && LocalReading.current.persianFont) Vazirmatn else null,
-            ),
+        // The phone's own face, which `inScript()` picks up.
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = null),
         content = content,
     )
+}
+
+/**
+ * A note's words with their Persian letters in Vazirmatn, while the reader
+ * asks for it; Latin letters and ASCII digits keep the font of the text they
+ * are in. For a text drawn from a string: `RichText` and the editor do it as
+ * they style their own.
+ */
+@Composable
+fun String.inPersianFont(): AnnotatedString {
+    val text = remember(this) { AnnotatedString(this) }
+    return text.inPersianFont()
+}
+
+/** The same, for a text with styles of its own. */
+@Composable
+fun AnnotatedString.inPersianFont(): AnnotatedString {
+    val on = LocalReading.current.persianFont
+    return remember(this, on) { if (on) inVazirmatn() else this }
 }

@@ -1,15 +1,13 @@
 package me.parham1995.notes.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -26,15 +25,14 @@ import me.parham1995.notes.R
 import me.parham1995.notes.markdown.EmptyAction
 import me.parham1995.notes.markdown.EmptyKind
 import me.parham1995.notes.markdown.EmptyState
-import me.parham1995.notes.ui.icon.LucideGlyph
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
  * The one empty-state component (`redesign.md` in daftar-linux's
- * `docs/specs/`, section 11.1): the place's icon in a circle, a title, one
+ * `docs/specs/`, section 11.1): the panda, a title, one
  * line, and at most one button, for a place whose whole content is empty.
- * [compact] leaves the icon out and sets the title smaller, for a part of a
+ * [compact] leaves the panda out and sets the title smaller, for a part of a
  * page. The words are [EmptyState]'s, said through this app's resources.
  */
 @Composable
@@ -60,16 +58,13 @@ fun EmptyStateView(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!compact) {
-                Box(
-                    Modifier.size(72.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LucideGlyph(
-                        name = glyphOf(state.icon),
-                        size = 48.dp,
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                }
+                // For the eye only: the title says what the page is.
+                Icon(
+                    painterResource(R.drawable.panda_empty),
+                    contentDescription = null,
+                    modifier = Modifier.size(PANDA),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Text(
                 title(state),
@@ -195,5 +190,7 @@ private fun label(action: EmptyAction): String? =
             }
         else -> null
     }
+
+private val PANDA = 96.dp
 
 const val EMPTY_STATE_TAG = "empty-state"

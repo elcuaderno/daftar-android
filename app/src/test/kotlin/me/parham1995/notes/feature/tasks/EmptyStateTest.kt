@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -104,6 +106,14 @@ class EmptyStateTest {
         compose.onNodeWithText("Show upcoming").performClick()
 
         assertThat(upcoming).isEqualTo(1)
+    }
+
+    /** The panda says nothing the title does not. */
+    @Test
+    fun thePictureIsHiddenFromAScreenReader() {
+        compose.setContent { EmptyStateView(EmptyStates.epics(), onAction = {}) }
+        val described = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+        assertThat(compose.onAllNodes(described, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
     }
 
     @Test

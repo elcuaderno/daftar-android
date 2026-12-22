@@ -19,6 +19,8 @@ import me.parham1995.notes.markdown.EditorLine
 import me.parham1995.notes.markdown.EditorLineKind
 import me.parham1995.notes.markdown.EditorQuote
 import me.parham1995.notes.markdown.EditorRange
+import me.parham1995.notes.markdown.EditorSpan
+import me.parham1995.notes.markdown.EditorStyle
 import me.parham1995.notes.markdown.EditorTasks
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.markdown.TaskSymbol
@@ -26,6 +28,7 @@ import me.parham1995.notes.ui.theme.EditorLook
 import me.parham1995.notes.ui.theme.EditorMetrics
 import me.parham1995.notes.ui.theme.Vazirmatn
 import java.time.LocalDate
+import me.parham1995.notes.markdown.TextDirection as MdTextDirection
 
 /** What is drawn behind the text. Offsets are in the note: a line's first place and its last. */
 internal sealed interface EditorDecor {
@@ -260,12 +263,25 @@ internal class EditorStyler {
         }
         out.append(PARAGRAPH_END)
         out.addStyle(paragraph(line, look), 0, length + 1)
-        if (line.rtl && look.persianFont) out.addStyle(SpanStyle(fontFamily = Vazirmatn), 0, length)
 
         val block = line.kind == EditorLineKind.CODE || line.kind == EditorLineKind.FENCE
-        for (span in line.spans) {
-            if (span.start < span.end) out.addStyle(look.style(span, line.level, block, callout), span.start, span.end)
+
+        fun style(spans: List<EditorSpan>) {
+            for (span in spans) {
+                if (span.start < span.end) {
+                    out.addStyle(look.style(span, line.level, block, callout), span.start, span.end)
+                }
+            }
         }
+        // Persian letters go over a heading's face and under code's.
+        val (heading, inline) = line.spans.partition { it.style == EditorStyle.HEADING }
+        style(heading)
+        if (look.persianFont && hasRightToLeft(text, start, start + length)) {
+            for (run in MdTextDirection.arabicRuns(text.substring(start, start + length))) {
+                out.addStyle(SpanStyle(fontFamily = Vazirmatn), run.first, run.last + 1)
+            }
+        }
+        style(inline)
         // A mark that shows is in the faint colour; one that does not has no width.
         for (mark in line.marks) {
             if (mark.start < mark.end) out.addStyle(SpanStyle(color = look.faint), mark.start, mark.end)

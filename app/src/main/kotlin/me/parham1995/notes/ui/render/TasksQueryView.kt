@@ -49,6 +49,7 @@ import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
 import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /** What a ` ```tasks ` query answered, and the lines of it that were not read. */
@@ -185,7 +186,7 @@ private fun GroupHeading(
     level: Int,
 ) {
     Text(
-        text = name,
+        text = name.inPersianFont(),
         style =
             (if (level == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge)
                 .inScript(),
@@ -258,7 +259,7 @@ private fun QueryTaskLine(
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = row.text,
+                text = row.text.inPersianFont(),
                 style = MaterialTheme.typography.bodyMedium.inScript(),
                 color = if (open) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 textDecoration = if (state == TaskState.CHECKED) TextDecoration.LineThrough else null,
@@ -275,7 +276,7 @@ private fun QueryTaskLine(
                     Jalali.taskDay(day, row.recurring)?.let { "\u2067$it\u2069" } ?: day
                 }
             Text(
-                text = listOfNotNull(row.noteTitle.ifBlank { row.notePath }, date).joinToString(" · "),
+                text = listOfNotNull(row.noteTitle.ifBlank { row.notePath }, date).joinToString(" · ").inPersianFont(),
                 style = MaterialTheme.typography.labelSmall.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

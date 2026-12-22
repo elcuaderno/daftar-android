@@ -74,7 +74,6 @@ import me.parham1995.notes.ui.SectionHeader
 import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.Accents
-import me.parham1995.notes.ui.theme.wash
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -264,9 +263,9 @@ private fun ClosedRow(
 }
 
 /**
- * One application: the company, its stage as a coloured chip, when its
- * next event is and what it is, and how long it has been quiet when it
- * has. A tap opens the note; a hold, or the menu button, offers [moves].
+ * One application: the company, when its next event is and what it is, and
+ * how long it has been quiet when it has. Its stage is the section's
+ * heading. A tap opens the note; a hold, or the menu button, offers [moves].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -314,13 +313,8 @@ private fun JobCardView(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StageChip(card.application.stage, stageColor(card.application.stage, closed))
-                        EventLine(card, now, Modifier.weight(1f, fill = false))
-                    }
+                    // The stage is the heading the card is under, so the card does not say it again.
+                    EventLine(card, now)
                     card.quiet?.takeIf { !closed }?.let { quiet ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -368,26 +362,6 @@ private fun JobCardView(
     }
 }
 
-/** A stage as a small pill in its colour. */
-@Composable
-private fun StageChip(
-    stage: String,
-    color: Color,
-) {
-    Text(
-        stageTitle(stage),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(color.wash(MaterialTheme.colorScheme.surfaceContainer, CHIP_WASH))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
-
 /** When the next event is, from [now], and what it is; nothing with no event. A passed one is red. */
 @Composable
 private fun EventLine(
@@ -400,9 +374,9 @@ private fun EventLine(
     val day =
         when (seen) {
             JobWhen.Passed -> stringResource(R.string.job_search_passed)
-            JobWhen.Today -> stringResource(R.string.job_search_today)
-            JobWhen.Tomorrow -> stringResource(R.string.job_search_tomorrow)
-            is JobWhen.InDays -> pluralStringResource(R.plurals.job_search_in_days, seen.days, seen.days)
+            JobWhen.Today -> stringResource(R.string.relative_today)
+            JobWhen.Tomorrow -> stringResource(R.string.relative_tomorrow)
+            is JobWhen.InDays -> pluralStringResource(R.plurals.relative_in_days, seen.days, seen.days)
         }
     val time = at.format(TIME).takeIf { hasTime }
     val text =

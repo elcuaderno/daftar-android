@@ -108,6 +108,7 @@ import me.parham1995.notes.markdown.EmptyAction
 import me.parham1995.notes.markdown.EmptyState
 import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.markdown.PageHeader
+import me.parham1995.notes.markdown.RelativeDay
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskBoard
 import me.parham1995.notes.markdown.TaskStatuses
@@ -115,8 +116,9 @@ import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
+import me.parham1995.notes.ui.RelativeDayText
 import me.parham1995.notes.ui.SaidEffect
-import me.parham1995.notes.ui.TaskDayText
+import me.parham1995.notes.ui.TaskDayLine
 import me.parham1995.notes.ui.TaskReasonDialog
 import me.parham1995.notes.ui.TaskReasonLine
 import me.parham1995.notes.ui.TaskStatusBadge
@@ -124,7 +126,9 @@ import me.parham1995.notes.ui.TaskWorkLine
 import me.parham1995.notes.ui.TaskWorkSheet
 import me.parham1995.notes.ui.WaitingForDialog
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
+import me.parham1995.notes.ui.relativeDay
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.Accents
@@ -619,11 +623,12 @@ private fun BoardCard(
             Row(Modifier.height(IntrinsicSize.Min)) {
                 Box(Modifier.width(3.dp).fillMaxHeight().background(color))
                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusBox(facts.status.type, color, onToggle)
-                        AutoDirection(row.text) {
+                    // A Persian card's line starts at the right, and its box with it.
+                    AutoDirection(row.text) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusBox(facts.status.type, color, onToggle)
                             Text(
-                                text = row.text,
+                                text = row.text.inPersianFont(),
                                 style = MaterialTheme.typography.bodyMedium.inScript(),
                                 color =
                                     if (facts.isOpen) {
@@ -636,8 +641,8 @@ private fun BoardCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
+                            grip?.let { Grip(row, it) }
                         }
-                        grip?.let { Grip(row, it) }
                     }
                     // A status beyond the four, by its name; the reason, quieter.
                     if (!facts.status.isDefault) TaskStatusBadge(facts.status.name)
@@ -648,6 +653,8 @@ private fun BoardCard(
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            // The exact day, which the card says in words.
+            TaskDayLine(row.toTaskRow(), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             moves.forEach { (title, drop) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.board_move_to, title)) },
@@ -903,7 +910,7 @@ private fun CardFooter(
         if (row.recurring != null) LucideGlyph("repeat", size = 12.dp)
         priorityMark(facts.priority)?.let { (glyph, tint) -> LucideGlyph(glyph, size = 14.dp, tint = tint) }
         facts.day?.let { day ->
-            DayChip(day, rule = row.recurring, due = row.due != null, open = facts.isOpen, today = today)
+            DayChip(day, row, open = facts.isOpen, today = today)
         }
     }
 }
@@ -911,17 +918,19 @@ private fun CardFooter(
 @Composable
 private fun DayChip(
     day: String,
-    rule: String?,
-    due: Boolean,
+    row: QueryTaskRow,
     open: Boolean,
     today: LocalDate,
 ) {
-    val date = runCatching { LocalDate.parse(day) }.getOrNull()
+    val due = row.due != null
+    val relative = remember(day, today, due, open) { relativeDay(day, today, due = due && open) }
     val color =
         when {
-            !open || date == null -> Accents.grey
-            date.isBefore(today) -> Accents.red
-            date == today -> MaterialTheme.colorScheme.primary
+            !open || relative == null -> Accents.grey
+            // Only a due day that passed is late; a scheduled one slipped.
+            relative.isLate -> Accents.red
+            relative == RelativeDay.Today -> MaterialTheme.colorScheme.primary
+            LocalDate.parse(day).isBefore(today) -> Accents.grey
             else -> Accents.blue
         }
     Row(
@@ -933,7 +942,15 @@ private fun DayChip(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         LucideGlyph(if (due) "calendar" else "hourglass", size = 11.dp, tint = color)
-        TaskDayText(day, rule, style = MaterialTheme.typography.labelSmall, color = color)
+        RelativeDayText(
+            day = day,
+            relative = relative,
+            task = row.text,
+            rule = row.recurring,
+            today = today,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+        )
     }
 }
 

@@ -111,7 +111,7 @@ internal data class EditorLook(
     val markup: MarkupColors,
     val accents: AccentColors,
     val size: Float,
-    /** Right-to-left lines are set in Vazirmatn. */
+    /** Persian letters are set in Vazirmatn. */
     val persianFont: Boolean = true,
     /** A done or cancelled task's text. */
     val done: Color = faint,
@@ -174,7 +174,8 @@ internal data class EditorLook(
         when (span.style) {
             EditorStyle.HEADING ->
                 SpanStyle(
-                    color = markup.heading(level),
+                    color = markup.heading(level, text, faint),
+                    fontFamily = literataHeading(level),
                     fontSize = (size * EditorMetrics.headingScale(level)).sp,
                     fontWeight = EditorMetrics.headingWeight(level),
                 )
