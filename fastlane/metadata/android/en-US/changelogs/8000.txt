@@ -1,0 +1,6 @@
+A calmer look: only a note's title has a colour, and headings are in a book typeface.
+A task says its day in words: today, tomorrow, 3 days late. Hold the task for the exact date.
+Only a due date that passed is red.
+A Persian task has its checkbox and its date on the right.
+Round corners on tags and highlights, and tables as wide as their columns.
+A panda on the empty pages.
