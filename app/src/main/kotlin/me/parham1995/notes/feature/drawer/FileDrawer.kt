@@ -1,6 +1,5 @@
 package me.parham1995.notes.feature.drawer
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -42,11 +41,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.VaultItem
-import me.parham1995.notes.data.ignoringFailure
+import me.parham1995.notes.feature.note.rememberLinkOpener
 import me.parham1995.notes.markdown.Areas
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.PlaceCounts
@@ -99,13 +97,14 @@ fun FileDrawerSheet(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     // Shut again on a vault switch: the keys are positions in one vault's tree.
     var openGroups by remember(bookmarks.vaultId) { mutableStateOf(emptySet<String>()) }
+    val openLink = rememberLinkOpener()
     val bookmarkActions =
         BookmarkActions(
             onNote = { id, heading -> if (heading == null) onOpenNote(id) else onOpenHeading(id, heading) },
             // Walked here, like any other folder the drawer shows.
             onFolder = viewModel::openFolder,
             onSearch = onSearch,
-            onUrl = { url -> ignoringFailure { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onUrl = openLink,
             onMissing = { Toast.makeText(context, noteMissing, Toast.LENGTH_SHORT).show() },
             onToggleGroup = { key -> openGroups = if (key in openGroups) openGroups - key else openGroups + key },
         )

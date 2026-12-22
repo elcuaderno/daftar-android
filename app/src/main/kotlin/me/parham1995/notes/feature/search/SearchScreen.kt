@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -32,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -323,7 +324,7 @@ private fun String.highlighted(): AnnotatedString {
 
 /** A result line: the note's icon, then whatever the caller puts beside it. */
 @Composable
-private fun ResultRow(
+internal fun ResultRow(
     icon: IconSpec?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -335,7 +336,6 @@ private fun ResultRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (dimmed) DIMMED else 1f)
             .testTag(if (dimmed) DIMMED_ROW else PLAIN_ROW)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -343,12 +343,17 @@ private fun ResultRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         VaultIcon(spec = icon, default = "file-text")
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+        // Quieter by its colour, not by drawing less of it: a faded row could not be read.
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        CompositionLocalProvider(LocalContentColor provides if (dimmed) quiet else LocalContentColor.current) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+            if (dimmed) {
+                Text(stringResource(R.string.okf_deprecated), style = MaterialTheme.typography.labelSmall.inScript())
+            }
+        }
     }
 }
 
-/** How much of a deprecated concept's row is drawn. */
-private const val DIMMED = 0.5f
 internal const val DIMMED_ROW = "search-row-dimmed"
 internal const val PLAIN_ROW = "search-row"
 internal const val SEARCH_FIELD_TAG = "search-field"

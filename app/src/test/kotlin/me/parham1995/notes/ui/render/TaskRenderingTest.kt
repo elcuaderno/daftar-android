@@ -2,9 +2,10 @@ package me.parham1995.notes.ui.render
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.data.ReadingSettings
 import me.parham1995.notes.markdown.MarkdownParser
+import me.parham1995.notes.markdown.TaskSymbols
 import me.parham1995.notes.ui.LocalReading
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +56,7 @@ class TaskRenderingTest {
             actions = RenderActions(onCompleteTask = { line -> ticked += line }),
         )
 
-        compose.onAllNodesWithContentDescription("unchecked")[1].performClick()
+        compose.onAllNodes(isOff())[1].performClick()
 
         // The second task is on line 1, and that is what a completion has to
         // hand back: two tasks in a file can read identically.
@@ -73,8 +75,14 @@ class TaskRenderingTest {
         compose.onNodeWithText("[>]", substring = true).assertDoesNotExist()
         compose.onNodeWithText("[k]", substring = true).assertDoesNotExist()
         // Still open, so still something to tick.
-        compose.onNodeWithContentDescription("forwarded").performClick()
+        compose.onNodeWithContentDescription("Forwarded").performClick()
         assertThat(ticked).containsExactly(0)
+    }
+
+    @Test
+    fun `a theme's status has words for a screen reader, one for each the table draws`() {
+        val drawn = (' '..'~').filter { TaskSymbols.of(it) != null }
+        assertThat(TASK_SYMBOL_LABELS.keys).containsExactlyElementsIn(drawn)
     }
 
     @Test
@@ -90,9 +98,9 @@ class TaskRenderingTest {
                 ),
         )
 
-        compose.onAllNodesWithContentDescription("unchecked")[1].performTouchInput { longClick() }
+        compose.onAllNodes(isOff())[1].performTouchInput { longClick() }
         // A done task has nowhere to be moved to.
-        compose.onNodeWithContentDescription("checked").performTouchInput { longClick() }
+        compose.onNode(isOn()).performTouchInput { longClick() }
 
         assertThat(moving).containsExactly(1)
         // Holding is not ticking.
@@ -124,7 +132,7 @@ class TaskRenderingTest {
 
         // No handler, so no click to make. The assertion worth making is that
         // the task still draws -- a read-only vault reads normally.
-        compose.onNodeWithContentDescription("unchecked").assertExists()
+        compose.onNode(isOff()).assertExists()
         compose.onNodeWithText("first").assertExists()
     }
 
@@ -169,6 +177,6 @@ class TaskRenderingTest {
 
         // The remaining item is still the second, not renumbered to first.
         compose.onNodeWithText("two").assertExists()
-        compose.onAllNodesWithContentDescription("checked").assertCountEquals(0)
+        compose.onAllNodes(isOn()).assertCountEquals(0)
     }
 }

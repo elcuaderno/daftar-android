@@ -186,6 +186,16 @@ class BaseParseException(
  * A port of the Mac app's `BaseParser`, so a base reads the same on both.
  */
 object BaseParser {
+    /**
+     * How deep an expression may be nested: brackets, arguments, `!` and `-`.
+     * The parser and the evaluation both recurse, and a note someone else
+     * wrote must not be able to run the app out of stack.
+     */
+    private const val MAX_NESTING = 64
+
+    /** How many operators and members one expression may chain, each of which holds the one before it. */
+    private const val MAX_STEPS = 200
+
     internal sealed interface Token {
         data class Num(
             val value: Double,
@@ -323,6 +333,19 @@ object BaseParser {
         val tokens: List<Token>,
     ) {
         var at = 0
+        private var nesting = 0
+        private var steps = 0
+
+        private fun <T> nested(read: () -> T): T {
+            if (++nesting > MAX_NESTING) throw tooDeep()
+            return read().also { nesting-- }
+        }
+
+        private fun step() {
+            if (++steps > MAX_STEPS) throw tooDeep()
+        }
+
+        private fun tooDeep() = BaseParseException("The expression is nested too deeply")
 
         fun describe(token: Token): String =
             when (token) {
@@ -362,11 +385,12 @@ object BaseParser {
             var left = next()
             while (true) {
                 val symbol = symbols.firstOrNull { take(it) } ?: return left
+                step()
                 left = BaseExpr.Binary(symbol, left, next())
             }
         }
 
-        fun or(): BaseExpr = binary(listOf("||")) { and() }
+        fun or(): BaseExpr = nested { binary(listOf("||")) { and() } }
 
         private fun and(): BaseExpr = binary(listOf("&&")) { equality() }
 
@@ -379,8 +403,8 @@ object BaseParser {
         private fun multiplicative(): BaseExpr = binary(listOf("*", "/", "%")) { unary() }
 
         private fun unary(): BaseExpr {
-            if (take("!")) return BaseExpr.Unary("!", unary())
-            if (take("-")) return BaseExpr.Unary("-", unary())
+            if (take("!")) return BaseExpr.Unary("!", nested { unary() })
+            if (take("-")) return BaseExpr.Unary("-", nested { unary() })
             return postfix()
         }
 
@@ -426,6 +450,7 @@ object BaseParser {
                         }
                         else -> return expression
                     }
+                step()
             }
         }
 

@@ -23,9 +23,9 @@ All seven milestones are implemented, and the app has been running against a rea
 - **Tags** — inline `#tags` and nested `#parent/child` ones, and those in front matter; tap one for every note carrying it, or browse the vault's tag tree
 - **Properties and aliases** — front matter shown as a foldable Properties block, and edited as a form where the vault can be written (a row per property with a control for its type, rename, remove and add, every line it did not change kept byte for byte, and refused when the front matter changed meanwhile); a note's `aliases` answer to `[[links]]` and the quick switcher
 - **A note's history** — the commits that changed it, across renames, the note as it was at one, and restoring it as an ordinary write the next commit keeps
-- **Backlinks, unlinked mentions, an outline and a connections graph** for every note — the graph is one hop as a ring, or two to four hops or the whole vault laid out by force, each top folder in its own colour and each note sized by its links; pinch, drag, and tap a dot to open its note
+- **Backlinks, unlinked mentions, an outline and a connections graph** for every note — the graph is one hop as a ring, or two to four hops or the whole vault laid out by force, each top folder in its own colour and each note sized by its links; pinch, drag, and tap a dot to open its note; or read it as a list of names, which is also how a screen reader and a keyboard get through it
 - **A link to a note not there yet** makes it — the sheet a tap on such a link opens has a button that creates the note, empty, in the folder the link names or beside the note that holds it, as a click does on the Mac, and opens it
-- **Link previews** — tap a `[[link]]` to see where it goes before going; hold one to read the note it points at — or just the section its heading names, or the block its `^id` names — in a sheet, with buttons to open it here or in a new tab. A hold anywhere else still looks the word up in the dictionary
+- **Link previews** — tap a `[[link]]` to see where it goes before going; hold one to read the note it points at — or just the section its heading names, or the block its `^id` names — in a sheet, with buttons to open it here or in a new tab. A hold anywhere else still looks the word up in the dictionary. A link that would open an app no note is expected to call shows its whole address and asks first
 - **Find in note**, and notes that resume where you left them
 - **How long it reads** — the outline sheet opens with the note's words and its reading time at 220 words a minute, counted over what is read rather than its front matter or code, as the Mac's bar above a note says it
 - **Made for reading** — fold a section shut from its heading, as Obsidian's reading view does, and the note remembers its folds; the bar slides away as you read down and back on the first scroll up; a hairline under it says how far through the note you are; the screen can be kept on while a note is open; and folding, ticking and pinching are felt as well as seen
@@ -70,7 +70,7 @@ All seven milestones are implemented, and the app has been running against a rea
 - **Pictures from the web, only when asked** — with the setting off, a picture a note takes from another site is a placeholder naming the site until it is tapped, so opening a note tells no one
 - **What's new** — once, after an update, the release's own notes
 - **In the system file picker** — each vault is a place of its own in Android's picker, so any app's upload or attach button can reach a note or an attachment; read-only, with image thumbnails and the notes you read last under Recent; `.git` and `.obsidian` stay out of it
-- **App lock** — a fingerprint or the screen lock when the app opens and after a minute away; locked, it shows nothing in the recent apps list and, unless asked otherwise, the file picker stops seeing the vaults fifteen minutes after the app was left
+- **App lock** — a fingerprint or the screen lock when the app opens and after a minute away; locked, it covers the page and any sheet or dialog that was open, shows nothing in the recent apps list and, unless asked otherwise, the file picker stops seeing the vaults fifteen minutes after the app was left
 - **Addresses, phone numbers and emails** written as plain text in a note are links: to the maps app, the dialer, a new email; every address a note mentions is also listed under *Places in this note*
 - **Read aloud** — a note read by the phone's voice, a paragraph at a time, each in its own language where the phone has a Persian voice; the page follows along, and a notification can stop it from anywhere
 - **English dictionary** — hold a finger on a word in a note, or pick *Define* from the text-selection menu in any app, for its meanings, examples and synonyms; inflections find their word ("mice" is mouse). Open English WordNet, bundled, so it works with no signal and no word leaves the phone
@@ -356,13 +356,15 @@ keyAlias=daftar
 keyPassword=…
 ```
 
-In CI the same four values come from repository secrets `KEYSTORE_BASE64` (`base64 -w0 daftar-release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. **With none of them present the release build falls back to the debug key**, which is what keeps this repository buildable by anyone who clones it — and is why the release workflow refuses to run without `KEYSTORE_BASE64` rather than quietly publishing something that can never be updated.
+In CI Gradle builds the files unsigned, and a job of its own, which runs no code of the build, signs them with `apksigner` and `jarsigner`. The same four values come to it from the repository secrets `KEYSTORE_BASE64` (`base64 -w0 daftar-release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. That job refuses to run without `KEYSTORE_BASE64`. **On your own machine, with no `keystore.properties`, the release build falls back to the debug key**, which is what keeps this repository buildable by anyone who clones it.
 
 Every release carries its certificate's SHA-256 fingerprint in the notes. Check it matches the copy you already have before installing an update:
 
 ```bash
 apksigner verify --print-certs daftar-0.2.0.apk
 ```
+
+A release after 0.78.0 also carries an attestation: `gh attestation verify daftar-X.Y.Z.apk -R elcuaderno/daftar-android` says that this repository's workflow made the file, and from which commit.
 
 ### F-Droid
 

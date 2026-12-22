@@ -27,6 +27,7 @@ import org.eclipse.jgit.dircache.DirCacheCheckout
 import org.eclipse.jgit.errors.CheckoutConflictException
 import org.eclipse.jgit.errors.MissingObjectException
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.RefUpdate
@@ -331,6 +332,7 @@ class GitSshVaultSync(
                     // "nothing to send", and left the queue without ever
                     // reaching the repository.
                     val head = git.repository.resolve(tracking)
+                    head?.let { refuseLink(git.repository, it, path) }
                     val current = head?.let { contentAt(git.repository, it, path) }
                     val file = File(workTree, path)
                     val updated = edit.applyTo(current) ?: return@withContext WriteOutcome.NotApplicable
@@ -442,6 +444,31 @@ class GitSshVaultSync(
                 (status.modified + status.changed + status.added + status.removed + status.missing).sorted()
             }
         }.getOrDefault(emptyList())
+
+    /**
+     * Refuses an edit of [path] when [commit] holds it, or a folder on the way
+     * to it, as a symbolic link or a submodule. The checkout has the link on
+     * disk, so writing there would overwrite whatever it points to -- another
+     * note, `.git/config`, a file of the app's own -- with the link's target
+     * and the edit, while the commit came out empty.
+     */
+    private fun refuseLink(
+        repository: Repository,
+        commit: ObjectId,
+        path: String,
+    ) {
+        RevWalk(repository).use { walk ->
+            val tree = walk.parseCommit(commit).tree
+            val names = path.split('/')
+            names.indices.forEach { last ->
+                val at = names.take(last + 1).joinToString("/")
+                val mode = TreeWalk.forPath(repository, at, tree)?.use { it.getFileMode(0) } ?: return
+                if (mode == FileMode.SYMLINK || mode == FileMode.GITLINK) {
+                    throw IOException("$at is a link in the repository, so nothing was written to $path")
+                }
+            }
+        }
+    }
 
     /** One file's text as of [commit], or null when it is not in that tree. */
     private fun contentAt(

@@ -37,6 +37,9 @@ import me.parham1995.notes.data.ThemeChoice
  * plain `DarkGrey` behind everything made the chrome around a note read as
  * one flat panel; a container the colour of its role says which role it is.
  *
+ * The text on a container is its accent moved to where it reads on that wash
+ * ([legibleOn]), since the wash is a little closer to it than the page is.
+ *
  * Each colour goes through [c]: itself for naz, its soft one for naz, soft.
  */
 private fun nazScheme(c: (Color) -> Color) =
@@ -59,12 +62,12 @@ private fun nazScheme(c: (Color) -> Color) =
         primary = c(Naz.Orange),
         onPrimary = c(Naz.Black),
         primaryContainer = c(Naz.Orange).wash(c(Naz.Black)),
-        onPrimaryContainer = c(Naz.Orange),
+        onPrimaryContainer = c(Naz.Orange).legibleOn(c(Naz.Orange).wash(c(Naz.Black))),
         // Function
         secondary = c(Naz.Blue),
         onSecondary = c(Naz.Black),
         secondaryContainer = c(Naz.Blue).wash(c(Naz.Black)),
-        onSecondaryContainer = c(Naz.Aqua),
+        onSecondaryContainer = c(Naz.Aqua).legibleOn(c(Naz.Blue).wash(c(Naz.Black))),
         // Title / Search: headings, and the background behind ==highlight==
         tertiary = c(Naz.Yellow),
         onTertiary = c(Naz.Black),
@@ -75,7 +78,7 @@ private fun nazScheme(c: (Color) -> Color) =
         error = c(Naz.ErrorText),
         onError = c(Naz.Black),
         errorContainer = c(Naz.Red).wash(c(Naz.Black)),
-        onErrorContainer = c(Naz.ErrorText),
+        onErrorContainer = c(Naz.ErrorText).legibleOn(c(Naz.Red).wash(c(Naz.Black))),
         // Visual
         outline = c(Naz.LightGrey),
         outlineVariant = c(Naz.DarkGrey),
@@ -114,19 +117,19 @@ internal val DaylightScheme =
         primary = Daylight.Orange,
         onPrimary = Daylight.Paper,
         primaryContainer = Daylight.Orange.wash(Daylight.Paper, PAPER_WASH),
-        onPrimaryContainer = Daylight.Orange,
+        onPrimaryContainer = Daylight.Orange.legibleOn(Daylight.Orange.wash(Daylight.Paper, PAPER_WASH)),
         secondary = Daylight.Blue,
         onSecondary = Daylight.Paper,
         secondaryContainer = Daylight.Blue.wash(Daylight.Paper, PAPER_WASH),
-        onSecondaryContainer = Daylight.Blue,
+        onSecondaryContainer = Daylight.Blue.legibleOn(Daylight.Blue.wash(Daylight.Paper, PAPER_WASH)),
         tertiary = Daylight.Amber,
         onTertiary = Daylight.Paper,
         tertiaryContainer = Daylight.Amber,
-        onTertiaryContainer = Daylight.Ink,
+        onTertiaryContainer = Daylight.Paper,
         error = Daylight.Red,
         onError = Daylight.Paper,
         errorContainer = Daylight.Red.wash(Daylight.Paper, PAPER_WASH),
-        onErrorContainer = Daylight.Red,
+        onErrorContainer = Daylight.Red.legibleOn(Daylight.Red.wash(Daylight.Paper, PAPER_WASH)),
         outline = Daylight.FadedInk,
         outlineVariant = Daylight.Rule,
         inverseSurface = Naz.Black,
@@ -137,8 +140,8 @@ internal val DaylightScheme =
 
 /**
  * An accent mixed into a background, for the container behind that accent's
- * own text. Enough to be read as the colour, little enough that the accent
- * drawn on top keeps its contrast.
+ * own text. Enough to be read as the colour; what is drawn on top is toned to
+ * it with [legibleOn].
  */
 internal fun Color.wash(
     background: Color,

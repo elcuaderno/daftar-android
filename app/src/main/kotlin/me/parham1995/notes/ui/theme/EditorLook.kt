@@ -113,7 +113,7 @@ internal data class EditorLook(
     val size: Float,
     /** Right-to-left lines are set in Vazirmatn. */
     val persianFont: Boolean = true,
-    /** A done or cancelled task's box and text. */
+    /** A done or cancelled task's text. */
     val done: Color = faint,
     /**
      * How many monospace letters wide a task's box is: the letters that keep
@@ -129,7 +129,8 @@ internal data class EditorLook(
     /** The colour of a task's box. */
     fun taskColor(tint: TaskTint): Color =
         tint.accent(accents) ?: when (tint) {
-            TaskTint.DONE -> done
+            // Not [done], which is the struck text's and too faint for a control.
+            TaskTint.DONE -> faint
             TaskTint.ACCENT -> accent
             else -> markup.ListMarker
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +36,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -40,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.parham1995.notes.R
+import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.theme.AccentColors
 import me.parham1995.notes.ui.theme.Accents
 import kotlin.math.hypot
@@ -49,7 +57,9 @@ import kotlin.math.sqrt
 /**
  * A graph more than one hop deep, or the whole vault: every note a dot, sized
  * by how many links it has and coloured by its top folder, every link a
- * hairline. Pinch to zoom, drag to move, tap a dot to open its note.
+ * hairline. Pinch or the two buttons zoom, a drag moves it, and a tap on a dot
+ * opens its note. A screen reader is told how much it holds; the names are in
+ * the list the screen offers, since thousands of dots are no list.
  *
  * The links are one path, built once per layout and drawn under a transform,
  * so moving the picture redraws a few thousand dots and one path rather than
@@ -95,13 +105,22 @@ internal fun NetworkView(
                 .toSet() + listOfNotNull(network.centre)
         }
 
+    // From the middle of the screen, so what is there stays there.
+    fun zoom(by: Float) {
+        val next = (scale * by).coerceIn(MIN_SCALE, MAX_SCALE)
+        pan *= next / scale
+        scale = next
+    }
+
     fun radiusOf(node: NetNode): Float = baseRadius * min(1f + sqrt(node.degree.toFloat()) * GROWTH, MAX_GROWTH)
 
+    val summary = stringResource(R.string.graph_network, network.nodes.size, network.edges.size)
     Box(modifier) {
         Canvas(
             Modifier
                 .fillMaxSize()
                 .testTag("network")
+                .semantics { contentDescription = summary }
                 .pointerInput(network) {
                     detectTransformGestures { _, move, zoom, _ ->
                         scale = (scale * zoom).coerceIn(MIN_SCALE, MAX_SCALE)
@@ -157,6 +176,24 @@ internal fun NetworkView(
                 }
             }
         }
+        Column(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            FilledTonalIconButton(onClick = { zoom(ZOOM_STEP) }, enabled = scale < MAX_SCALE) {
+                LucideGlyph(
+                    "zoom-in",
+                    size = 20.dp,
+                    tint = LocalContentColor.current,
+                    contentDescription = stringResource(R.string.graph_zoom_in),
+                )
+            }
+            FilledTonalIconButton(onClick = { zoom(1 / ZOOM_STEP) }, enabled = scale > MIN_SCALE) {
+                LucideGlyph(
+                    "zoom-out",
+                    size = 20.dp,
+                    tint = LocalContentColor.current,
+                    contentDescription = stringResource(R.string.graph_zoom_out),
+                )
+            }
+        }
         if (network.folders.isNotEmpty()) {
             FlowRow(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
@@ -197,6 +234,7 @@ private const val EDGE_ALPHA = 0.25f
 private const val HAIRLINE = 1f
 private const val MIN_SCALE = 0.5f
 private const val MAX_SCALE = 12f
+private const val ZOOM_STEP = 1.5f
 private const val MARGIN = 40f
 private const val GROWTH = 0.35f
 private const val MAX_GROWTH = 4f

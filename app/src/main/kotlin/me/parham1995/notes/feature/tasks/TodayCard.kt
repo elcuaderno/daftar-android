@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -34,6 +33,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -209,14 +210,18 @@ private fun MeetingRow(
     val start = meeting.start
     val past = end != null && end < now
     val live = !past && start != null && start <= now
+    // A past one is quieter by its colour, which still reads, and by its bar.
     val color =
         when {
             live -> Accents.orange
-            past -> MaterialTheme.colorScheme.outline
+            past -> MaterialTheme.colorScheme.onSurfaceVariant
             else -> Accents.blue
         }
+    val over = stringResource(R.string.state_past)
     Row(
-        Modifier.fillMaxWidth().alpha(if (past) PAST_ALPHA else 1f),
+        Modifier
+            .fillMaxWidth()
+            .then(if (past) Modifier.semantics(mergeDescendants = true) { stateDescription = over } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -226,7 +231,7 @@ private fun MeetingRow(
                 .width(4.dp)
                 .height(32.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(color),
+                .background(if (past) color.copy(alpha = PAST_BAR) else color),
         )
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -302,7 +307,9 @@ private fun Long?.at(
 ): String = this?.let { Instant.ofEpochMilli(it).atZone(zone).format(time) }.orEmpty()
 
 private const val MINUTE_MS = 60_000L
-private const val WASH = 0.08f
+
+/** The card's blue over the page. */
+internal const val WASH = 0.08f
 private const val EDGE = 0.25f
 private const val CHIP_WASH = 0.16f
-private const val PAST_ALPHA = 0.6f
+private const val PAST_BAR = 0.4f

@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
@@ -105,7 +105,7 @@ import java.time.format.FormatStyle
  *
  * [areas] colour each meeting by its area and give the working day its hours
  * (`day-planning.md` §1.3, §2.2); with a [focus], the meetings of other areas
- * are dimmed and the free time is the focused area's. Under the axis, the
+ * are quieter and the free time is the focused area's. Under the axis, the
  * day's budget by area, and [onPlan] is Plan day in the card's header.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -397,8 +397,8 @@ private fun FreeBand(
 
 /**
  * A meeting: in its area's colour, blue with No area, a tentative one fainter
- * with a dashed edge, a busy-only one grey; dimmed as a past one is when the
- * focus is on another area. A tap joins it when it has a link; holding it
+ * with a dashed edge, a busy-only one grey; quieter as a past one is when
+ * the focus is on another area. A tap joins it when it has a link; holding it
  * shows its calendars, its area and what it overlaps.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -418,17 +418,33 @@ private fun MeetingBox(
     val shape = RoundedCornerShape(6.dp)
     val join = meeting.join
     val span = "${meeting.start.at(time, zone)}–${meeting.end.at(time, zone)}"
+    val quiet = item.past || item.dimmed
+    val edge = if (quiet) color.copy(alpha = QUIET_EDGE) else color
+    val state =
+        when {
+            item.past -> stringResource(R.string.state_past)
+            item.dimmed -> stringResource(R.string.state_other_area)
+            else -> null
+        }
 
     Box(
         modifier
-            .alpha(if (item.past || item.dimmed) PAST_ALPHA else 1f)
+            .semantics { state?.let { stateDescription = it } }
             .clip(shape)
-            .background(color.copy(alpha = if (meeting.tentative) TENTATIVE_WASH else BOX_WASH))
-            .then(
+            .background(
+                color.copy(
+                    alpha =
+                        when {
+                            meeting.tentative -> TENTATIVE_WASH
+                            quiet -> QUIET_WASH
+                            else -> BOX_WASH
+                        },
+                ),
+            ).then(
                 if (meeting.tentative) {
                     Modifier.drawBehind {
                         drawRoundRect(
-                            color = color,
+                            color = edge,
                             cornerRadius = CornerRadius(6.dp.toPx()),
                             style =
                                 Stroke(
@@ -438,7 +454,7 @@ private fun MeetingBox(
                         )
                     }
                 } else if (item.current) {
-                    Modifier.border(CURRENT_EDGE, color, shape)
+                    Modifier.border(CURRENT_EDGE, edge, shape)
                 } else {
                     Modifier
                 },
@@ -452,13 +468,13 @@ private fun MeetingBox(
                 onLongClick = { details = true },
             ),
     ) {
-        Bar(color)
+        Bar(edge)
         BoxText(
             title = meeting.title,
             span = span,
             line = line,
-            accent = color,
-            ink = MaterialTheme.colorScheme.onSurface,
+            accent = if (quiet) MaterialTheme.colorScheme.onSurfaceVariant else color,
+            ink = if (quiet) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = BAR_WIDTH),
         )
         DropdownMenu(expanded = details, onDismissRequest = { details = false }) {
@@ -519,18 +535,21 @@ private fun TaskBox(
     line: Dp,
     time: DateTimeFormatter,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val primary = MaterialTheme.colorScheme.primary
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (item.past) quiet else primary
+    val over = stringResource(R.string.state_past)
     val shape = RoundedCornerShape(6.dp)
     val inProgress = row.state == IN_PROGRESS_STATE
     Box(
         modifier
-            .alpha(if (item.past) PAST_ALPHA else 1f)
+            .semantics { if (item.past) stateDescription = over }
             .clip(shape)
-            .background(accent.copy(alpha = BOX_WASH))
+            .background(primary.copy(alpha = if (item.past) QUIET_WASH else BOX_WASH))
             .then(if (item.current) Modifier.border(CURRENT_EDGE, accent, shape) else Modifier)
             .clickable(onClick = onOpen),
     ) {
-        Bar(accent)
+        Bar(if (item.past) primary.copy(alpha = QUIET_EDGE) else primary)
         Row(Modifier.padding(start = BAR_WIDTH)) {
             LucideGlyph(
                 name = if (inProgress) "square-dot" else "square",
@@ -554,7 +573,14 @@ private fun TaskBox(
                         ),
             )
             val span = "${clockOf(item.start).format(time)}–${clockOf(item.end).format(time)}"
-            BoxText(item.title, span, line, accent, MaterialTheme.colorScheme.onSurface, Modifier)
+            BoxText(
+                title = item.title,
+                span = span,
+                line = line,
+                accent = accent,
+                ink = if (item.past) quiet else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier,
+            )
         }
     }
 }
@@ -634,7 +660,14 @@ private const val IN_PROGRESS_STATE = "IN_PROGRESS"
 private const val BOX_WASH = 0.18f
 private const val TENTATIVE_WASH = 0.06f
 private const val FREE_WASH = 0.10f
-private const val PAST_ALPHA = 0.45f
+
+/**
+ * A past box, or one of an area out of the focus: less of its colour behind
+ * it and on its edge. Its text stays whole, in the theme's quieter colour, so
+ * it can still be read.
+ */
+internal const val QUIET_WASH = 0.08f
+private const val QUIET_EDGE = 0.45f
 
 /** A minute on the axis: 1 dp, so an hour is 60 dp. */
 private val MINUTE = 1.dp

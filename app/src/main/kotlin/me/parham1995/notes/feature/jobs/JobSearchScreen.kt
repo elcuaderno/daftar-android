@@ -252,7 +252,7 @@ private fun ClosedRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        LucideGlyph(if (unfolded) "chevron-down" else "chevron-right", size = 16.dp)
+        LucideGlyph(if (unfolded) "chevron-down" else "chevron-right", size = 16.dp, autoMirror = true)
         Text(
             label,
             style = MaterialTheme.typography.titleSmall,

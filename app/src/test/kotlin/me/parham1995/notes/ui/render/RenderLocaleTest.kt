@@ -1,6 +1,7 @@
 package me.parham1995.notes.ui.render
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import me.parham1995.notes.markdown.MarkdownParser
 import org.junit.Rule
@@ -23,5 +24,15 @@ class RenderLocaleTest {
 
         compose.onNodeWithText("not supported here", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Dataview", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a task's state is said in Persian`() {
+        val blocks = MarkdownParser.parseNote("- [/] a\n- [-] b\n- [>] c\n- [~] d\n").blocks
+        compose.setContent { blocks.forEach { MdBlockView(it, RenderActions(), emptySet()) } }
+
+        listOf("در حال انجام", "لغوشده", "واگذارشده", "وضعیت ~").forEach {
+            compose.onNodeWithContentDescription(it).assertExists()
+        }
     }
 }

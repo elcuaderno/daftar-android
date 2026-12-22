@@ -1173,6 +1173,10 @@ class VaultWriteRepository
             // The one place the app writes: a read-only vault is refused here,
             // before the file is read, whatever asked.
             if (readOnly.isReadOnly(vault.id)) return readOnlyRefusal()
+            // Said now rather than by the push, which refuses it too.
+            if (files.isLinked(vault.id, path)) {
+                return WriteResult.Refused("$path is a link in the repository; open the note it points to")
+            }
             val statuses = statusRules.forVault(vault.id)
             return gate.tryWithVault {
                 val transform = transformFor(edit, statuses)

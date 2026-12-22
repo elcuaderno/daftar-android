@@ -334,7 +334,10 @@ fun TaskWorkSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LucideGlyph("lock", tint = if (blocker.open) Accents.orange else MaterialTheme.colorScheme.outline)
+                    LucideGlyph(
+                        "lock",
+                        tint = if (blocker.open) Accents.orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Column(Modifier.weight(1f)) {
                         Text(
                             blocker.text ?: stringResource(R.string.task_blocker_unknown),
@@ -374,7 +377,7 @@ private fun IdRow(
         Text(
             form.id ?: stringResource(R.string.task_id_none),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (form.id == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.run { if (form.id == null) onSurfaceVariant else onSurface },
             modifier = Modifier.weight(1f),
         )
         val id = form.id

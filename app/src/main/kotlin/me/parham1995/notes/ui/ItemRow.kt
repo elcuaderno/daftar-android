@@ -144,7 +144,12 @@ private fun IconTile(
             null -> role
         }
     if (role == null && icon !is IconSpec.Emoji) {
-        VaultIcon(spec = icon, default = defaultIcon, contentDescription = description)
+        VaultIcon(
+            spec = icon,
+            default = defaultIcon,
+            contentDescription = description,
+            mirrorDefault = defaultIcon == "chevron-right",
+        )
         return
     }
     Box(

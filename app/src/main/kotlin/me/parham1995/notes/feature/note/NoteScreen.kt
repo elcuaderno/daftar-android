@@ -81,7 +81,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -98,7 +97,6 @@ import me.parham1995.notes.data.Pin
 import me.parham1995.notes.data.RenderedNote
 import me.parham1995.notes.data.WriteSettings
 import me.parham1995.notes.data.database.TaskRow
-import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.data.runCatchingUnlessCancelled
 import me.parham1995.notes.feature.define.DefineActivity
 import me.parham1995.notes.feature.drawer.FileDrawerSheet
@@ -248,6 +246,7 @@ fun NoteScreen(
     // With its vault: one picked from the drawer is in the vault the drawer
     // shows, which need not be the note's.
     var zoomed by remember(noteId) { mutableStateOf<ZoomedImage?>(null) }
+    val openLink = rememberLinkOpener()
     var finding by remember(noteId) { mutableStateOf(false) }
     // Which hit the find bar is on. The screen's rather than the bar's, so the
     // page can draw that one apart from the rest.
@@ -753,13 +752,7 @@ fun NoteScreen(
                                             ).show()
                                 }
                             },
-                            onExternalLink = { url ->
-                                ignoringFailure {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, url.toUri()),
-                                    )
-                                }
-                            },
+                            onExternalLink = openLink,
                         ),
                     onCopyCode = { code ->
                         scope.launch {

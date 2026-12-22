@@ -3,9 +3,9 @@ package me.parham1995.notes.ui.render
 import android.widget.Magnifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -84,7 +84,7 @@ class TapOnPageTest {
     @Test
     fun `a tap on a box ticks it and nothing more`() {
         render("- [ ] buy flour\n")
-        compose.onNodeWithContentDescription("unchecked").performClick()
+        compose.onNode(isOff()).performClick()
         assertThat(ticked).hasSize(1)
         assertThat(taps).isEqualTo(0)
     }

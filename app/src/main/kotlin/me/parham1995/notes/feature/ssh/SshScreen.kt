@@ -78,6 +78,7 @@ fun SshScreen(
                             "arrow-left",
                             size = 22.dp,
                             contentDescription = stringResource(R.string.action_back),
+                            autoMirror = true,
                         )
                     }
                 },

@@ -63,4 +63,14 @@ class TaskExpressionTest {
         assertThat(TaskExpression.parse("""task.description === "unterminated""")).isNull()
         assertThat(TaskExpression.parse("")).isNull()
     }
+
+    @Test
+    fun `an expression nested past any use is refused, not followed`() {
+        assertThat(TaskExpression.parse("(".repeat(100_000))).isNull()
+        assertThat(TaskExpression.parse("!".repeat(100_000) + "true")).isNull()
+        assertThat(TaskExpression.parse("true" + " && true".repeat(100_000))).isNull()
+        assertThat(TaskExpression.parse("true" + " ? true : true".repeat(100_000))).isNull()
+        assertThat(TaskExpression.parse("'a'" + ".toLowerCase()".repeat(100_000))).isNull()
+        assertThat(eval("true" + " && true".repeat(200))).isEqualTo(true)
+    }
 }

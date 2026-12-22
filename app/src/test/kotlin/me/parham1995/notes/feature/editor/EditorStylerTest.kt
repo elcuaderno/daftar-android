@@ -337,7 +337,7 @@ class EditorStylerTest {
                     .single()
                     .symbol.tint,
             ),
-        ).isEqualTo(naz.done)
+        ).isEqualTo(naz.faint)
 
         val review = TaskStatuses.of(emptyList(), listOf(TaskStatus('r', "In Review", 'x', StatusType.IN_PROGRESS)))
         val under = tasks("- [r] a", statuses = review).boxes.single().symbol

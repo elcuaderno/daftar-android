@@ -1,5 +1,7 @@
 package me.parham1995.notes.feature.tasks
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.google.common.truth.Truth.assertThat
@@ -100,6 +102,22 @@ class TodayCardTest {
         compose.onNodeWithText("All day").assertExists()
         compose.onNodeWithText("Tomorrow starts at", substring = true).assertExists()
         compose.onNodeWithText("Early call", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a meeting that is over says so in words, not only by its colour`() {
+        val yesterday = today.minusDays(1)
+        val calendar =
+            TodayCalendar(
+                today =
+                    WeekDay(
+                        today,
+                        meetings = listOf(WeekMeeting(today, at(9, yesterday), at(10, yesterday), "Standup")),
+                    ),
+            )
+        compose.setContent { TodayCard(calendar, TodayCounts(), today = today, zone = ZoneOffset.UTC) }
+
+        compose.onNodeWithText("Standup").assert(hasStateDescription("Past"))
     }
 
     @Test

@@ -7,11 +7,14 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import me.parham1995.notes.markdown.CalloutKind
 import me.parham1995.notes.markdown.HighlightColor
+import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskMeta
+import me.parham1995.notes.markdown.TaskTint
 import me.parham1995.notes.markdown.TokenKind
 import me.parham1995.notes.ui.render.CodeHighlighter
 import me.parham1995.notes.ui.render.chip
 import me.parham1995.notes.ui.render.highlightFill
+import me.parham1995.notes.ui.render.markerColor
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
@@ -97,6 +100,10 @@ class ReaderContrastTest {
             body("${p.name} broken link", p.scheme.onSurfaceVariant, page)
             body("${p.name} fold hint", p.scheme.onSurfaceVariant, page)
             large("${p.name} list marker", p.markup.ListMarker, page)
+            StatusType.entries.forEach { type -> large("${p.name} $type marker", p.scheme.markerColor(type), page) }
+            // The editor draws the same box in the same colour.
+            val editor = p.scheme.editorLook(size = 16f)
+            assertThat(editor.taskColor(TaskTint.DONE)).isEqualTo(p.scheme.markerColor(StatusType.DONE))
             (1..6).forEach { level -> large("${p.name} heading $level", p.markup.heading(level), page) }
         }
 

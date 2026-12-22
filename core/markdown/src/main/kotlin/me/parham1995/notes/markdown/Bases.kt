@@ -534,7 +534,31 @@ class BaseEngine(
 
     // Evaluation
 
+    /** How many [evaluate] calls are under way, one inside the other. */
+    private var depth = 0
+
+    /**
+     * What [expression] is for [row]. [BaseParser] bounds one expression;
+     * formulas that use each other nest theirs, so the whole is bounded here.
+     */
     internal fun evaluate(
+        expression: BaseExpr,
+        row: Row,
+        locals: Map<String, BaseValue>,
+    ): BaseValue {
+        if (depth >= MAX_DEPTH) {
+            note("Formulas are nested too deeply, so not worked out")
+            return BaseValue.Null
+        }
+        depth++
+        return try {
+            evaluated(expression, row, locals)
+        } finally {
+            depth--
+        }
+    }
+
+    private fun evaluated(
         expression: BaseExpr,
         row: Row,
         locals: Map<String, BaseValue>,
@@ -1514,6 +1538,9 @@ class BaseEngine(
         private const val MAX_DIGITS = 100
         private const val TEN = 10.0
         private const val MAX_REPEAT = 10_000_000
+
+        /** More than one parsed expression can be deep; little enough for a worker thread's stack. */
+        private const val MAX_DEPTH = 256
         private const val WHOLE_LIMIT = 1e15
         private const val DAYS_IN_WEEK = 7
         private const val SECONDS_PER_MINUTE = 60

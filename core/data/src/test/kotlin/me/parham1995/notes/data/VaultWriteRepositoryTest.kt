@@ -23,7 +23,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Writing, without a network.
@@ -162,6 +164,21 @@ class VaultWriteRepositoryTest {
             // looks it up by and it moves whenever the note above it does.
             val noteId = database.noteDao().byPath(vaultId, path)!!.id
             assertThat(database.taskDao().byNote(noteId).map { it.line }).containsExactly(2, 3)
+        }
+
+    @Test
+    fun `a note that is a link is refused at once and never queued`() =
+        runTest {
+            files.write(vaultId, "Inbox.md", "kept\n".toByteArray())
+            Files.createSymbolicLink(File(files.rootOf(vaultId), "Scratchpad.md").toPath(), File("Inbox.md").toPath())
+            Files.createSymbolicLink(File(files.rootOf(vaultId), "Out").toPath(), File("/tmp").toPath())
+
+            assertThat(writes.createNote(vaultId, "Scratchpad.md", "x")).isInstanceOf(WriteResult.Refused::class.java)
+            assertThat(writes.createNote(vaultId, "Out/New.md", "x")).isInstanceOf(WriteResult.Refused::class.java)
+
+            assertThat(database.pendingEditDao().all()).isEmpty()
+            assertThat(files.readText(vaultId, "Inbox.md")).isEqualTo("kept\n")
+            assertThat(transport.messages).isEmpty()
         }
 
     @Test

@@ -80,7 +80,11 @@ internal fun PropertiesView(
                 style = MaterialTheme.typography.labelLarge.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LucideGlyph(if (expanded) "chevron-down" else "chevron-right", size = PROPERTY_ICON * scale)
+            LucideGlyph(
+                if (expanded) "chevron-down" else "chevron-right",
+                size = PROPERTY_ICON * scale,
+                autoMirror = true,
+            )
         }
         if (expanded) {
             Column(

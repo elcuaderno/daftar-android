@@ -74,6 +74,8 @@ class VaultIndexer
          * vault's, `[r]` "In Review" under way as `[/]` is.
          */
         private val statusRules: TaskStatusRules = TaskStatusRules.DEFAULT,
+        /** Where a file that cannot be indexed is named. */
+        private val log: SyncLog? = null,
     ) {
         data class Progress(
             val done: Int,
@@ -205,7 +207,14 @@ class VaultIndexer
                 batch
                     .map { entry ->
                         async(Dispatchers.Default) {
-                            val text = files.readText(vaultId, entry.path) ?: return@async null
+                            val text = files.readText(vaultId, entry.path)
+                            if (text == null) {
+                                // One link out of the vault, and the rest is still indexed.
+                                if (!files.holds(vaultId, entry.path)) {
+                                    log?.warn("skipped ${entry.path}: it is a link to outside the vault")
+                                }
+                                return@async null
+                            }
                             val parsed = MarkdownParser.parseNote(text)
                             val deprecated = Okf.conceptOf(text, entry.path)?.deprecated == true
                             Indexed(entry.path, entry.sha, text.length.toLong(), parsed, deprecated)

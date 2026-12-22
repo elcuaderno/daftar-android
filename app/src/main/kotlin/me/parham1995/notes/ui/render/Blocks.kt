@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Card
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -109,6 +110,7 @@ import me.parham1995.notes.ui.theme.SoftBlack
 import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.accent
 import me.parham1995.notes.ui.theme.legibleOn
+import me.parham1995.notes.ui.theme.markup
 import me.parham1995.notes.ui.theme.washOver
 
 /** Everything a rendered block might need to hand back to the screen. */
@@ -607,6 +609,7 @@ private fun CalloutView(
                         name = if (expanded) "chevron-down" else "chevron-right",
                         size = CALLOUT_ICON * scale,
                         tint = accent,
+                        autoMirror = true,
                     )
                 }
             }
@@ -823,11 +826,8 @@ private fun ItemMarker(
         LucideGlyph(
             name = icon,
             size = MARKER_ICON * scale,
-            tint = custom?.tint ?: markerColor(type),
-            contentDescription =
-                custom?.description ?: type.state.name
-                    .lowercase()
-                    .replace('_', ' '),
+            tint = custom?.tint ?: MaterialTheme.colorScheme.markerColor(type),
+            contentDescription = if (custom != null) taskSymbolLabel(item.status) else taskTypeLabel(type),
         )
     }
 }
@@ -1053,7 +1053,11 @@ private fun AttachmentView(
     modifier: Modifier,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth().clickable { actions.onAttachment(block.path) },
+        modifier =
+            modifier.fillMaxWidth().clickable(
+                onClickLabel = stringResource(R.string.open_file),
+                role = Role.Button,
+            ) { actions.onAttachment(block.path) },
         shape = RoundedCornerShape(12.dp),
     ) {
         Row(
@@ -1108,7 +1112,6 @@ private fun UnsupportedView(
 private class CustomStatus(
     val icon: String,
     val tint: Color,
-    val description: String,
 )
 
 /**
@@ -1128,17 +1131,57 @@ private fun MdListItem.customStatus(
         ' ', 'x', 'X', '-', '/' -> null
         // The table the editor's box is drawn from too, so the two agree.
         else ->
-            (TaskSymbols.of(status) ?: TaskSymbols.unknown(status)).let {
-                CustomStatus(it.icon, it.tint.accent(accents) ?: unknown, it.description)
+            (TaskSymbols.of(status) ?: TaskSymbols.unknown()).let {
+                CustomStatus(it.icon, it.tint.accent(accents) ?: unknown)
             }
     }
 
+/** What a screen reader says of a theme's status, in the phone's language. */
 @Composable
-private fun markerColor(type: StatusType): Color =
+private fun taskSymbolLabel(status: Char): String =
+    TASK_SYMBOL_LABELS[status]?.let { stringResource(it) }
+        ?: stringResource(R.string.task_state_unknown, status.toString())
+
+/** The keys of [TaskSymbols]' table; a test holds the two to each other. */
+internal val TASK_SYMBOL_LABELS =
+    mapOf(
+        '>' to R.string.task_state_forwarded,
+        '<' to R.string.task_state_scheduled,
+        '!' to R.string.task_state_important,
+        '?' to R.string.task_state_question,
+        '*' to R.string.task_state_star,
+        '"' to R.string.task_state_quote,
+        'i' to R.string.task_state_information,
+        'b' to R.string.task_state_bookmark,
+        'l' to R.string.task_state_location,
+        'I' to R.string.task_state_idea,
+        'S' to R.string.task_state_savings,
+        'f' to R.string.task_state_fire,
+        'k' to R.string.task_state_key,
+        'w' to R.string.task_state_win,
+        'u' to R.string.task_state_up,
+        'p' to R.string.task_state_pro,
+        'd' to R.string.task_state_down,
+        'c' to R.string.task_state_con,
+    )
+
+/** What a screen reader says of a status by its type; nothing where ticked or not ticked says it all. */
+@Composable
+private fun taskTypeLabel(type: StatusType): String? =
     when (type) {
-        StatusType.DONE, StatusType.CANCELLED, StatusType.NON_TASK -> MaterialTheme.colorScheme.outline
-        StatusType.IN_PROGRESS, StatusType.ON_HOLD -> MaterialTheme.colorScheme.primary
-        StatusType.TODO -> Markup.ListMarker
+        StatusType.TODO, StatusType.DONE -> null
+        StatusType.IN_PROGRESS -> stringResource(R.string.task_state_in_progress)
+        StatusType.ON_HOLD -> stringResource(R.string.task_state_on_hold)
+        StatusType.CANCELLED -> stringResource(R.string.task_state_cancelled)
+        StatusType.NON_TASK -> stringResource(R.string.task_state_not_a_task)
+    }
+
+/** The colour of a status's box, which is a control and an icon: 3:1 at the least on the page. */
+internal fun ColorScheme.markerColor(type: StatusType): Color =
+    when (type) {
+        StatusType.DONE, StatusType.CANCELLED, StatusType.NON_TASK -> onSurfaceVariant
+        StatusType.IN_PROGRESS, StatusType.ON_HOLD -> primary
+        StatusType.TODO -> markup.ListMarker
     }
 
 internal fun CalloutKind.icon(): String =

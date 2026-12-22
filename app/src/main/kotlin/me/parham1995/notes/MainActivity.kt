@@ -41,6 +41,7 @@ import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.WhatsNew
 import me.parham1995.notes.ui.icon.ProvideLucide
+import me.parham1995.notes.ui.lock.BehindLock
 import me.parham1995.notes.ui.lock.LockScreen
 import me.parham1995.notes.ui.lock.Unlocker
 import me.parham1995.notes.ui.theme.NotesTheme
@@ -185,22 +186,25 @@ class MainActivity : ComponentActivity() {
                     LocalTaskStatuses provides statuses,
                 ) {
                     ProvideLucide {
-                        NotesNavHost(
-                            openScreen = openScreen,
-                            openNote = openNote,
-                            openLink = openLink,
-                            startScreen = current.reading.startScreen,
-                        )
-                        // Under the lock, which is drawn after it and covers it.
-                        WhatsNew(settingsStore.get(), configured = current.activeVaultId != 0L)
                         val unlocked by appLock.unlocked.collectAsStateWithLifecycle()
                         HideFromRecents(current.privacy.appLock)
-                        if (current.privacy.appLock && !unlocked) {
-                            val title = stringResource(R.string.lock_prompt_title)
-                            LockScreen(
-                                onUnlock = { Unlocker.ask(this, title, appLock::unlock) },
-                                onLeave = { moveTaskToBack(true) },
+                        BehindLock(
+                            locked = current.privacy.appLock && !unlocked,
+                            lock = {
+                                val title = stringResource(R.string.lock_prompt_title)
+                                LockScreen(
+                                    onUnlock = { Unlocker.ask(this, title, appLock::unlock) },
+                                    onLeave = { moveTaskToBack(true) },
+                                )
+                            },
+                        ) {
+                            NotesNavHost(
+                                openScreen = openScreen,
+                                openNote = openNote,
+                                openLink = openLink,
+                                startScreen = current.reading.startScreen,
                             )
+                            WhatsNew(settingsStore.get(), configured = current.activeVaultId != 0L)
                         }
                     }
                 }

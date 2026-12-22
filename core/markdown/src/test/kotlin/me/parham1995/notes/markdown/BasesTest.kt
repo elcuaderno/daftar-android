@@ -163,6 +163,48 @@ class BasesTest {
     }
 
     @Test
+    fun `an expression nested past any use is a listed problem, not a crash`() {
+        listOf(
+            "(".repeat(100_000),
+            "!".repeat(100_000) + "a",
+            "-".repeat(100_000) + "1",
+            "[".repeat(100_000),
+            "f(".repeat(100_000),
+            "1" + "+1".repeat(100_000),
+            "a" + ".b".repeat(100_000),
+            "a" + "[0]".repeat(100_000),
+        ).forEach { source ->
+            val refused = assertThrows(BaseParseException::class.java) { BaseParser.parse(source) }
+            assertThat(refused).hasMessageThat().isEqualTo("The expression is nested too deeply")
+        }
+        // What a person could write is still read.
+        assertThat(evaluate("(".repeat(60) + "1" + ")".repeat(60))).isEqualTo("1")
+        assertThat(evaluate("1" + "+1".repeat(200))).isEqualTo("201")
+        assertThat(evaluate(List(200) { "(1)" }.joinToString("+"))).isEqualTo("200")
+    }
+
+    @Test
+    fun `formulas that use each other for ever deeper stop with a problem`() {
+        val formulas = (0 until 5_000).joinToString("\n") { "  f$it: formula.f${it + 1} + 1" }
+        val base = Base.parse("formulas:\n$formulas\nviews:\n  - type: table\n    order:\n      - formula.f0\n")
+        val engine = engine()
+        var failure: Throwable? = null
+        // The stack of a thread the app reads a base on, not the test runner's.
+        val reader =
+            Thread(
+                null,
+                { failure = runCatching { engine.run(base, "Home.md") }.exceptionOrNull() },
+                "base",
+                512L * 1024,
+            )
+        reader.start()
+        reader.join()
+
+        assertThat(failure).isNull()
+        assertThat(engine.problems).contains("Formulas are nested too deeply, so not worked out")
+    }
+
+    @Test
     fun spans() {
         assertThat(BaseSpan.parse("30 days")).isEqualTo(BaseSpan(milliseconds = 30 * 86_400_000.0))
         assertThat(BaseSpan.parse("1M 4h")).isEqualTo(BaseSpan(months = 1, milliseconds = 4 * 3_600_000.0))

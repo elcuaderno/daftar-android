@@ -1,6 +1,5 @@
 package me.parham1995.notes.feature.browser
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -50,15 +49,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
-import me.parham1995.notes.data.ignoringFailure
 import me.parham1995.notes.feature.create.CreateActions
 import me.parham1995.notes.feature.create.CreationViewModel
 import me.parham1995.notes.feature.note.BaseSheet
+import me.parham1995.notes.feature.note.rememberLinkOpener
 import me.parham1995.notes.markdown.Base
 import me.parham1995.notes.markdown.EmptyStates
 import me.parham1995.notes.obsidian.Period
@@ -205,12 +203,13 @@ fun BrowserScreen(
     }
 
     val noteMissing = stringResource(R.string.note_missing)
+    val openLink = rememberLinkOpener()
     val bookmarkActions =
         BookmarkActions(
             onNote = { id, heading -> if (heading == null) onOpenNote(id) else onOpenHeading(id, heading) },
             onFolder = { viewModel.open(it) },
             onSearch = onSearch,
-            onUrl = { url -> ignoringFailure { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onUrl = openLink,
             onMissing = { Toast.makeText(context, noteMissing, Toast.LENGTH_SHORT).show() },
             onToggleGroup = { key -> openGroups = if (key in openGroups) openGroups - key else openGroups + key },
         )

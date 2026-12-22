@@ -16,11 +16,10 @@ enum class TaskTint {
     SPRING_GREEN,
 }
 
-/** How one status is drawn: a Lucide icon in one colour, and what a screen reader says. */
+/** How one status is drawn: a Lucide icon in one colour. */
 data class TaskSymbol(
     val icon: String,
     val tint: TaskTint,
-    val description: String,
 )
 
 /**
@@ -31,41 +30,41 @@ data class TaskSymbol(
 object TaskSymbols {
     private val TABLE =
         mapOf(
-            '>' to TaskSymbol("square-arrow-right", TaskTint.BLUE, "forwarded"),
-            '<' to TaskSymbol("calendar-clock", TaskTint.BLUE, "scheduled"),
-            '!' to TaskSymbol("circle-alert", TaskTint.RED, "important"),
-            '?' to TaskSymbol("circle-help", TaskTint.YELLOW, "question"),
-            '*' to TaskSymbol("star", TaskTint.VIVID_YELLOW, "star"),
-            '"' to TaskSymbol("quote", TaskTint.WARM_GREY, "quote"),
-            'i' to TaskSymbol("info", TaskTint.BLUE, "information"),
-            'b' to TaskSymbol("bookmark", TaskTint.ORANGE, "bookmark"),
-            'l' to TaskSymbol("map-pin", TaskTint.RED, "location"),
-            'I' to TaskSymbol("lightbulb", TaskTint.VIVID_YELLOW, "idea"),
-            'S' to TaskSymbol("piggy-bank", TaskTint.SPRING_GREEN, "savings"),
-            'f' to TaskSymbol("flame", TaskTint.RED, "fire"),
-            'k' to TaskSymbol("key", TaskTint.VIVID_YELLOW, "key"),
-            'w' to TaskSymbol("trophy", TaskTint.VIVID_YELLOW, "win"),
-            'u' to TaskSymbol("thumbs-up", TaskTint.SPRING_GREEN, "up"),
-            'p' to TaskSymbol("thumbs-up", TaskTint.SPRING_GREEN, "pro"),
-            'd' to TaskSymbol("thumbs-down", TaskTint.RED, "down"),
-            'c' to TaskSymbol("thumbs-down", TaskTint.RED, "con"),
+            '>' to TaskSymbol("square-arrow-right", TaskTint.BLUE),
+            '<' to TaskSymbol("calendar-clock", TaskTint.BLUE),
+            '!' to TaskSymbol("circle-alert", TaskTint.RED),
+            '?' to TaskSymbol("circle-help", TaskTint.YELLOW),
+            '*' to TaskSymbol("star", TaskTint.VIVID_YELLOW),
+            '"' to TaskSymbol("quote", TaskTint.WARM_GREY),
+            'i' to TaskSymbol("info", TaskTint.BLUE),
+            'b' to TaskSymbol("bookmark", TaskTint.ORANGE),
+            'l' to TaskSymbol("map-pin", TaskTint.RED),
+            'I' to TaskSymbol("lightbulb", TaskTint.VIVID_YELLOW),
+            'S' to TaskSymbol("piggy-bank", TaskTint.SPRING_GREEN),
+            'f' to TaskSymbol("flame", TaskTint.RED),
+            'k' to TaskSymbol("key", TaskTint.VIVID_YELLOW),
+            'w' to TaskSymbol("trophy", TaskTint.VIVID_YELLOW),
+            'u' to TaskSymbol("thumbs-up", TaskTint.SPRING_GREEN),
+            'p' to TaskSymbol("thumbs-up", TaskTint.SPRING_GREEN),
+            'd' to TaskSymbol("thumbs-down", TaskTint.RED),
+            'c' to TaskSymbol("thumbs-down", TaskTint.RED),
         )
 
     /** The table's drawing of [status], or null for the four every vault has and for one the table lacks. */
     fun of(status: Char): TaskSymbol? = TABLE[status]
 
     /** A status nothing knows: a dashed box. */
-    fun unknown(status: Char) = TaskSymbol("square-dashed", TaskTint.LIST_MARKER, "status $status")
+    fun unknown() = TaskSymbol("square-dashed", TaskTint.LIST_MARKER)
 
     /** How a status is drawn by its type alone. */
     fun of(type: StatusType): TaskSymbol =
         when (type) {
-            StatusType.TODO -> TaskSymbol("square", TaskTint.LIST_MARKER, "unchecked")
-            StatusType.DONE -> TaskSymbol("square-check-big", TaskTint.DONE, "checked")
-            StatusType.IN_PROGRESS -> TaskSymbol("square-dot", TaskTint.ACCENT, "in progress")
-            StatusType.ON_HOLD -> TaskSymbol("square-pause", TaskTint.ACCENT, "on hold")
-            StatusType.CANCELLED -> TaskSymbol("square-x", TaskTint.DONE, "cancelled")
-            StatusType.NON_TASK -> TaskSymbol("square-dashed", TaskTint.LIST_MARKER, "not a task")
+            StatusType.TODO -> TaskSymbol("square", TaskTint.LIST_MARKER)
+            StatusType.DONE -> TaskSymbol("square-check-big", TaskTint.DONE)
+            StatusType.IN_PROGRESS -> TaskSymbol("square-dot", TaskTint.ACCENT)
+            StatusType.ON_HOLD -> TaskSymbol("square-pause", TaskTint.ACCENT)
+            StatusType.CANCELLED -> TaskSymbol("square-x", TaskTint.DONE)
+            StatusType.NON_TASK -> TaskSymbol("square-dashed", TaskTint.LIST_MARKER)
         }
 }
 
@@ -93,7 +92,7 @@ object EditorTasks {
             else ->
                 TaskSymbols.of(status)
                     ?: statuses.all.firstOrNull { it.symbol == status }?.let { TaskSymbols.of(it.type) }
-                    ?: TaskSymbols.unknown(status)
+                    ?: TaskSymbols.unknown()
         }
 
     /** A done or a cancelled task: its text is struck through, and its chips are drawn weaker. */

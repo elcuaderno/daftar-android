@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -30,6 +31,12 @@ import me.parham1995.notes.ui.image.rememberVaultImage
 import me.parham1995.notes.ui.imageKey
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.sharedElementIn
+
+/** What a screen reader calls a picture: its words, else its file's name, which is all `![[photo.png]]` has. */
+internal fun pictureName(
+    path: String,
+    alt: String?,
+): String = alt?.ifBlank { null } ?: path.substringAfterLast('/')
 
 /**
  * An embedded image.
@@ -85,7 +92,7 @@ fun VaultImage(
                                 .data(file)
                                 .onPage(dark)
                                 .build(),
-                        contentDescription = alt,
+                        contentDescription = pictureName(path, alt),
                         contentScale = if (height != null) ContentScale.Fit else ContentScale.FillWidth,
                         modifier =
                             sized
@@ -93,7 +100,11 @@ fun VaultImage(
                                 // moves it rather than replacing it.
                                 .sharedElementIn(imageKey(vaultId, path))
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onClick),
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.open_picture),
+                                    role = Role.Image,
+                                    onClick = onClick,
+                                ),
                     )
 
                 else ->

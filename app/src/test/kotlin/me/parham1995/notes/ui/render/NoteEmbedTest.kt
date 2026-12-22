@@ -1,7 +1,7 @@
 package me.parham1995.notes.ui.render
 
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
@@ -85,7 +85,7 @@ class NoteEmbedTest {
         val ticked = mutableListOf<Int>()
         render("![[Plan]]", transcluding(onCompleteTask = { ticked += it }))
 
-        compose.onNodeWithContentDescription("unchecked").performClick()
+        compose.onNode(isOff()).performClick()
         assertThat(ticked).isEmpty()
     }
 

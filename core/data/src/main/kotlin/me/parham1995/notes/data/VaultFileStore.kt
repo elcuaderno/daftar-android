@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.text.Normalizer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -61,6 +62,22 @@ class VaultFileStore
             path: String,
         ): Boolean = runCatching { fileFor(vaultId, path) }.isSuccess
 
+        /**
+         * Whether [path], or a folder on the way to it, is a symbolic link.
+         * Reading through one that stays in the vault is fine; writing would
+         * change the file it points to, so an edit is refused there.
+         */
+        fun isLinked(
+            vaultId: Long,
+            path: String,
+        ): Boolean {
+            var at = rootOf(vaultId)
+            return normalize(path).split('/').any { name ->
+                at = File(at, name)
+                Files.isSymbolicLink(at.toPath())
+            }
+        }
+
         suspend fun write(
             vaultId: Long,
             path: String,
@@ -81,12 +98,17 @@ class VaultFileStore
             }
         }
 
+        /**
+         * The file's bytes, or null when it is not there. A path that leaves
+         * the vault -- a committed link to somewhere else -- is not there
+         * either: one such file must not stop whatever is reading the vault.
+         */
         suspend fun read(
             vaultId: Long,
             path: String,
         ): ByteArray? =
             withContext(Dispatchers.IO) {
-                fileFor(vaultId, path).takeIf { it.isFile }?.readBytes()
+                if (holds(vaultId, path)) fileFor(vaultId, path).takeIf { it.isFile }?.readBytes() else null
             }
 
         suspend fun readText(
@@ -100,8 +122,10 @@ class VaultFileStore
             to: String,
         ) = withContext(Dispatchers.IO) {
             val source = fileFor(vaultId, from)
-            val target = fileFor(vaultId, to)
+            // A checkout has moved it already, and what it moved may be a
+            // link out of the vault, which has no file here to name.
             if (!source.exists()) return@withContext
+            val target = fileFor(vaultId, to)
             target.parentFile?.mkdirs()
             if (!source.renameTo(target)) {
                 source.copyTo(target, overwrite = true)

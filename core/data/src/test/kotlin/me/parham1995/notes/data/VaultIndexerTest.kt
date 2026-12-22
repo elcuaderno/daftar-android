@@ -4,6 +4,7 @@ import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.data.database.NotesDatabase
 import org.junit.After
@@ -11,6 +12,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.nio.file.Files
 
 /**
  * The indexer, end to end over real files and a real database.
@@ -42,6 +45,7 @@ class VaultIndexerTest {
                 index = database.indexDao(),
                 search = search,
                 aliases = database.aliasDao(),
+                log = SyncLog(database.syncLogDao()),
             )
     }
 
@@ -105,6 +109,31 @@ class VaultIndexerTest {
             assertThat(notes.deprecatedIds(1L)).containsExactly(inBundle.id)
             assertThat(inBundle.deprecated).isTrue()
             assertThat(revenue.deprecated).isFalse()
+        }
+
+    @Test
+    fun `a link out of the vault is skipped and named, and the notes around it are indexed`() =
+        runTest {
+            val outside = Files.createTempFile("outside", ".md").toFile().apply { writeText("Not the vault's.\n") }
+            val notes = listOf(write("A.md", "One.\n"), write("B.md", "Two.\n"), write("C.md", "Three.\n"))
+            val link = File(files.rootOf(1L), "todo.md").toPath()
+            Files.createSymbolicLink(link, outside.toPath())
+            // One that stays inside is a note, as it was.
+            Files.createSymbolicLink(File(files.rootOf(1L), "Again.md").toPath(), File("A.md").toPath())
+            val entries = notes + PathAndSha("todo.md", "sha-link") + PathAndSha("Again.md", "sha-again")
+
+            indexer.indexAll(1L, entries)
+            indexer.indexChanged(1L, entries, removed = emptyList())
+
+            assertThat(
+                database.noteDao().allIds(1L).map { it.path },
+            ).containsExactly("A.md", "B.md", "C.md", "Again.md")
+            val said = SyncLog(database.syncLogDao()).recent().first().map { it.message }
+            assertThat(said).contains("skipped todo.md: it is a link to outside the vault")
+            assertThat(files.readText(1L, "todo.md")).isNull()
+
+            files.clear()
+            outside.delete()
         }
 
     @Test

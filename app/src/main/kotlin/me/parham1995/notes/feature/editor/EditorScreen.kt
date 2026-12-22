@@ -153,6 +153,7 @@ internal fun EditorPage(
                             "arrow-left",
                             size = 20.dp,
                             contentDescription = stringResource(R.string.action_back),
+                            autoMirror = true,
                         )
                     }
                 },

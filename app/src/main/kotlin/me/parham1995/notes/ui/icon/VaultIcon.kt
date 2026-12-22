@@ -13,6 +13,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -23,10 +24,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.icons.IconSpec
 import me.parham1995.notes.ui.theme.resolve
@@ -68,6 +71,8 @@ fun VaultIcon(
     size: Dp = 20.dp,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     contentDescription: String? = null,
+    /** [default] is an arrow along the reading direction ([mirrored]). An icon the vault chose is never turned. */
+    mirrorDefault: Boolean = false,
 ) {
     val slot =
         modifier.size(size).semantics {
@@ -85,7 +90,7 @@ fun VaultIcon(
             }
 
         is IconSpec.Glyph -> LucideIcon(spec.name, spec.color.resolve(tint), slot, default)
-        null -> LucideIcon(default, tint, slot, null)
+        null -> LucideIcon(default, tint, if (mirrorDefault) slot.mirrored() else slot, null)
     }
 }
 
@@ -105,13 +110,24 @@ fun LucideGlyph(
     size: Dp = 16.dp,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     contentDescription: String? = null,
+    /** An arrow along the reading direction ([mirrored]). */
+    autoMirror: Boolean = false,
 ) {
     val slot =
         modifier.size(size).semantics {
             contentDescription?.let { this.contentDescription = it }
         }
-    LucideIcon(name, tint, slot, null)
+    LucideIcon(name, tint, if (autoMirror) slot.mirrored() else slot, null)
 }
+
+/**
+ * Turned the other way in a right-to-left layout, for an arrow back or a
+ * chevron onward. Only where it is asked for: some callers pick the side
+ * themselves, and most icons have no direction.
+ */
+@Composable
+private fun Modifier.mirrored(): Modifier =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) scale(scaleX = -1f, scaleY = 1f) else this
 
 @Composable
 private fun LucideIcon(

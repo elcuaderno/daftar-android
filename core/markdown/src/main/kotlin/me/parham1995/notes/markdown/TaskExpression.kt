@@ -119,6 +119,17 @@ class TaskExpression private constructor(
         private val tokens: List<String>,
     ) {
         private var at = 0
+        private var nesting = 0
+        private var steps = 0
+
+        /** Bounds brackets, arguments, `!` and `? :`, which the parser and the evaluation recurse through. */
+        private fun <T> nested(read: () -> T): T {
+            require(++nesting <= MAX_NESTING)
+            return read().also { nesting-- }
+        }
+
+        /** Bounds a chain, each link of which holds the one before it. */
+        private fun step() = require(++steps <= MAX_STEPS)
 
         private fun peek(): String? = tokens.getOrNull(at)
 
@@ -129,7 +140,9 @@ class TaskExpression private constructor(
 
         fun end() = require(at == tokens.size)
 
-        fun expression(): Node {
+        fun expression(): Node = nested { conditional() }
+
+        private fun conditional(): Node {
             val condition = or()
             if (peek() != "?") return condition
             take("?")
@@ -143,6 +156,7 @@ class TaskExpression private constructor(
             var left = and()
             while (peek() == "||") {
                 take("||")
+                step()
                 val l = left
                 val r = and()
                 left = Node { t -> l.eval(t).let { if (truthy(it)) it else r.eval(t) } }
@@ -154,6 +168,7 @@ class TaskExpression private constructor(
             var left = equality()
             while (peek() == "&&") {
                 take("&&")
+                step()
                 val l = left
                 val r = equality()
                 left = Node { t -> l.eval(t).let { if (!truthy(it)) it else r.eval(t) } }
@@ -166,6 +181,7 @@ class TaskExpression private constructor(
             while (peek() in EQUALITY) {
                 val negate = peek()!!.startsWith("!")
                 at++
+                step()
                 val l = left
                 val r = unary()
                 left = Node { t -> (l.eval(t) == r.eval(t)) != negate }
@@ -176,7 +192,7 @@ class TaskExpression private constructor(
         private fun unary(): Node {
             if (peek() == "!") {
                 take("!")
-                val inner = unary()
+                val inner = nested { unary() }
                 return Node { t -> !truthy(inner.eval(t)) }
             }
             return postfix(primary())
@@ -230,6 +246,7 @@ class TaskExpression private constructor(
             var node = start
             while (peek() == ".") {
                 take(".")
+                step()
                 val method = requireNotNull(peek()).also { at++ }
                 take("(")
                 val args = mutableListOf<Node>()
@@ -284,6 +301,9 @@ class TaskExpression private constructor(
             }
 
         private companion object {
+            // The bounds of a base's expressions; see BaseParser.
+            const val MAX_NESTING = 64
+            const val MAX_STEPS = 200
             val EQUALITY = setOf("===", "!==", "==", "!=")
 
             /** Dotted names that lead to a property without being one. */

@@ -3,6 +3,8 @@ package me.parham1995.notes.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.google.common.truth.Truth.assertWithMessage
+import me.parham1995.notes.feature.tasks.QUIET_WASH
+import me.parham1995.notes.feature.tasks.WASH
 import org.junit.Test
 
 /**
@@ -54,6 +56,39 @@ class ContrastTest {
                 assertWithMessage("$name $role on background")
                     .that(contrast(colour, scheme.background))
                     .isAtLeast(BODY_TEXT)
+            }
+        }
+    }
+
+    /** An error banner, a selected chip and the stale line are sentences on a container. */
+    @Test
+    fun `the text of every container reads on it`() {
+        schemes.forEach { (name, scheme) ->
+            mapOf(
+                "primary" to (scheme.onPrimaryContainer to scheme.primaryContainer),
+                "secondary" to (scheme.onSecondaryContainer to scheme.secondaryContainer),
+                "tertiary" to (scheme.onTertiaryContainer to scheme.tertiaryContainer),
+                "error" to (scheme.onErrorContainer to scheme.errorContainer),
+                "surface" to (scheme.onSurface to scheme.surfaceContainerHighest),
+                "inverse" to (scheme.inverseOnSurface to scheme.inverseSurface),
+            ).forEach { (role, pair) ->
+                assertWithMessage("$name text on the $role container")
+                    .that(contrast(pair.first, pair.second))
+                    .isAtLeast(BODY_TEXT)
+            }
+        }
+    }
+
+    /** What is over, or of another area, is quieter and still read: composed as Today draws it. */
+    @Test
+    fun `a past meeting and a quiet box of the timeline read`() {
+        schemes.forEach { (name, scheme) ->
+            val ink = scheme.onSurfaceVariant
+            val card = scheme.accents.blue.washOver(scheme.background, WASH)
+            assertWithMessage("$name past meeting on Today's card").that(contrast(ink, card)).isAtLeast(BODY_TEXT)
+            (scheme.accents.named() + ("primary" to scheme.primary)).forEach { (accent, colour) ->
+                val box = colour.washOver(scheme.surfaceContainerLow, QUIET_WASH)
+                assertWithMessage("$name quiet box in $accent").that(contrast(ink, box)).isAtLeast(BODY_TEXT)
             }
         }
     }
@@ -112,6 +147,8 @@ class ContrastTest {
             "Quote" to Quote,
             "ListMarker" to ListMarker,
         )
+
+    private val schemes = listOf("light" to DaylightScheme, "dark" to NazScheme, "soft" to NazSoftScheme)
 
     private companion object {
         const val MINIMUM = 3f

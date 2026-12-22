@@ -1,5 +1,9 @@
 package me.parham1995.notes.feature.tasks
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -7,6 +11,9 @@ import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.markdown.Area
+import me.parham1995.notes.markdown.AreaMap
+import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.obsidian.WeekDay
 import me.parham1995.notes.obsidian.WeekMeeting
 import org.junit.Rule
@@ -86,6 +93,8 @@ class TodayTimelineTest {
         tasks: List<TaskRow> = this.tasks,
         ticked: MutableList<Long> = mutableListOf(),
         opened: MutableList<Long> = mutableListOf(),
+        areas: AreaMap = AreaMap(emptyList()),
+        focus: Focus? = null,
     ) {
         compose.setContent {
             TodayTimeline(
@@ -97,6 +106,8 @@ class TodayTimelineTest {
                 today = today,
                 zone = ZoneOffset.UTC,
                 clock = { at(11) },
+                areas = areas,
+                focus = focus,
             )
         }
     }
@@ -144,6 +155,27 @@ class TodayTimelineTest {
     fun `a vault that cannot be written to offers no box to tick`() {
         show(canWrite = false)
         compose.onNodeWithTag("timeline-tick-2").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a past box and a meeting of another area say so`() {
+        val meetings =
+            listOf(WeekMeeting(today, at(9), at(10), "Standup"), WeekMeeting(today, at(17), at(18), "Review"))
+        show(
+            calendar = TodayCalendar(today = WeekDay(today, meetings = meetings)),
+            areas =
+                AreaMap(
+                    listOf(Area("work", titles = listOf("Review")), Area("home", tasks = listOf("Tasks/Home.md"))),
+                ),
+            focus = Focus.On("home"),
+        )
+
+        compose.onNodeWithText("Standup").assert(hasStateDescription("Past"))
+        compose.onNodeWithText("Review").assert(hasStateDescription("Another area"))
+        compose
+            .onNodeWithText(
+                "Write the review",
+            ).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
     }
 
     @Test

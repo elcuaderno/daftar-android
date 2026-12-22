@@ -10,6 +10,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.nio.file.Files
 
 /**
  * A link in a note can name anything, including a path that climbs out of
@@ -50,6 +52,19 @@ class VaultFileSourceTest {
             assertThat(files.holds(1, "a/../../x.pdf")).isFalse()
             assertThat(source.localFile(1, "a/../../x.pdf")).isNull()
             assertThat(source.bytes(1, "../../../etc/hosts")).isNull()
+        }
+
+    @Test
+    fun `a link out of the vault that was renamed upstream does not stop the sync`() =
+        runTest {
+            files.write(1, "a.md", byteArrayOf(1))
+            // The checkout has already moved it: the old name is gone, the new one is on disk.
+            Files.createSymbolicLink(File(files.rootOf(1), "new.md").toPath(), File("/etc/hosts").toPath())
+
+            files.move(1, "old.md", "new.md")
+
+            assertThat(files.isLinked(1, "new.md")).isTrue()
+            assertThat(files.isLinked(1, "a.md")).isFalse()
         }
 
     @Test

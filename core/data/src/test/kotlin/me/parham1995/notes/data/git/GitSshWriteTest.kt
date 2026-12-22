@@ -2,6 +2,7 @@ package me.parham1995.notes.data.git
 
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.markdown.VaultEdits
 import me.parham1995.notes.sync.Author
@@ -14,11 +15,13 @@ import org.eclipse.jgit.transport.Transport
 import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.treewalk.TreeWalk
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /**
@@ -134,6 +137,54 @@ class GitSshWriteTest {
             assertThat(outcome).isInstanceOf(WriteOutcome.Written::class.java)
             assertThat(originText(NOTE)).isEqualTo("## Alpha\n\n- [x] first ✅ 2026-09-20\n")
         }
+
+    /** Commits [path] in the repository as a symbolic link to [target]. */
+    private fun commitLink(
+        path: String,
+        target: String,
+    ) {
+        Git.open(origin).use { git ->
+            Files.createSymbolicLink(File(origin, path).toPath(), File(target).toPath())
+            git.add().addFilepattern(path).call()
+            git
+                .commit()
+                .setMessage("link $path")
+                .setAuthor("Seed", "seed@example.com")
+                .call()
+        }
+    }
+
+    private fun originTip(): String = Git.open(origin).use { it.repository.resolve("refs/heads/$BRANCH").name }
+
+    @Test
+    fun `an edit of a link is refused, and what the link points to stays`() {
+        val outside = File(root, "outside.md").apply { writeText("the app's own\n") }
+        commitLink(SCRATCH, NOTE)
+        commitLink("Config.md", ".git/config")
+        commitLink("Out.md", outside.path)
+        commitLink("Folder", "Tasks")
+        val tip = originTip()
+        val config = File(workTree, ".git/config").readText()
+
+        listOf(SCRATCH, "Config.md", "Out.md", "Folder/Work.md", "Folder/New.md").forEach { path ->
+            val refused =
+                assertThrows(IOException::class.java) {
+                    runBlocking {
+                        writer().write(path, "docs(scratchpad): capture a note", author) {
+                            VaultEdits.append("- 05:47 a thought")(it)
+                        }
+                    }
+                }
+            assertThat(refused).hasMessageThat().contains("is a link in the repository")
+        }
+
+        assertThat(originTip()).isEqualTo(tip)
+        assertThat(originText(NOTE)).isEqualTo("## Alpha\n\n- [ ] first\n")
+        assertThat(File(workTree, NOTE).readText()).isEqualTo("## Alpha\n\n- [ ] first\n")
+        assertThat(File(workTree, ".git/config").readText()).isEqualTo(config)
+        assertThat(File(workTree, "Tasks/New.md").exists()).isFalse()
+        assertThat(outside.readText()).isEqualTo("the app's own\n")
+    }
 
     @Test
     fun `each vault's connections use its own key, whatever was built after it`() {

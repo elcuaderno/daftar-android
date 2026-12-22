@@ -1,12 +1,14 @@
 package me.parham1995.notes.ui.render
 
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -44,12 +46,31 @@ class RenderAccessibilityTest {
         render("- [ ] open\n- [x] done\n", RenderActions(onCompleteTask = {}))
 
         compose
-            .onNodeWithContentDescription("unchecked")
+            .onNode(isOff())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+            // Ticked or not is the checkbox's own state, and said once.
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         compose
-            .onNodeWithContentDescription("checked")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+            .onNode(isOn())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+    }
+
+    @Test
+    fun `an attachment is a button that says what it does`() {
+        render("![[notes/scan.pdf]]\n")
+
+        compose
+            .onNode(hasText("scan.pdf", substring = true))
+            .assert(hasRole(Role.Button))
+            .assert(SemanticsMatcher("opens the file") { it.config[SemanticsActions.OnClick].label == "Open file" })
+    }
+
+    @Test
+    fun `a picture is called by its words, else by its file's name`() {
+        assertThat(pictureName("uploads/photo.png", null)).isEqualTo("photo.png")
+        assertThat(pictureName("uploads/photo.png", " ")).isEqualTo("photo.png")
+        assertThat(pictureName("uploads/photo.png", "The harbour")).isEqualTo("The harbour")
     }
 
     @Test

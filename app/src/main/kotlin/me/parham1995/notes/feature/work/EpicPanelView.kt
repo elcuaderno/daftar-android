@@ -64,7 +64,7 @@ fun EpicPanelView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                LucideGlyph(if (folded) "chevron-right" else "chevron-down", size = 16.dp)
+                LucideGlyph(if (folded) "chevron-right" else "chevron-down", size = 16.dp, autoMirror = true)
                 LucideGlyph("milestone", size = 16.dp, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     summary(panel.card.summary),

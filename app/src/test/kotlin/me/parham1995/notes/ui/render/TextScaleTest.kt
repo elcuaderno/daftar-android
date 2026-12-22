@@ -4,8 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.data.ReadingSettings
@@ -72,7 +72,7 @@ class TextScaleTest {
         val growth =
             growth {
                 compose
-                    .onNodeWithContentDescription("unchecked", useUnmergedTree = true)
+                    .onNode(isOff(), useUnmergedTree = true)
                     .fetchSemanticsNode()
                     .boundsInRoot.height
             }

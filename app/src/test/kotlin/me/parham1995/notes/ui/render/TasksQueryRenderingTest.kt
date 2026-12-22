@@ -1,10 +1,11 @@
 package me.parham1995.notes.ui.render
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -98,7 +99,7 @@ class TasksQueryRenderingTest {
             ),
         )
 
-        compose.onNodeWithContentDescription("unchecked").performClick()
+        compose.onNode(isOff()).performClick()
         assertThat(ticked.map { it.id }).containsExactly(3L)
         assertThat(opened).isEmpty()
 
@@ -130,7 +131,7 @@ class TasksQueryRenderingTest {
             ),
         )
 
-        compose.onNodeWithContentDescription("checked").performClick()
+        compose.onNode(isOn()).performClick()
         assertThat(ticked).isEmpty()
     }
 

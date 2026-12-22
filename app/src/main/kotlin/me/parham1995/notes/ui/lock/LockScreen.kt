@@ -62,10 +62,9 @@ object Unlocker {
  * What covers the app while it is locked.
  *
  * Drawn over the screens rather than instead of them, so unlocking returns to
- * exactly the note and the place in it that was being read -- and a link or a
- * widget tapped while locked has already opened its note underneath. The
- * surface takes every touch, and back leaves the app rather than reaching the
- * page below.
+ * exactly the note and the place in it that was being read. The surface takes
+ * every touch, and back leaves the app rather than reaching the page below.
+ * [BehindLock] sees to what the surface cannot cover.
  */
 @Composable
 fun LockScreen(
