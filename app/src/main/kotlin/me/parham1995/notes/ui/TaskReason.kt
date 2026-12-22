@@ -78,7 +78,7 @@ fun TaskReasonLine(
             contentDescription = stringResource(R.string.task_reason),
         )
         Text(
-            text,
+            text.inPersianFont(),
             modifier = Modifier.findReport(text, marks, layout),
             style = MaterialTheme.typography.bodySmall.inScript(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

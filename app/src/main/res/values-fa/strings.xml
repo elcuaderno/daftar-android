@@ -996,7 +996,6 @@
     <string name="today_in_progress_title">در جریان</string>
     <string name="today_review_link">مرور هفتگی · %1$s تا %2$s</string>
     <string name="today_show_all">نمایش هر %1$d</string>
-    <string name="today_late">%1$d روز دیر</string>
     <string name="today_jobs_title">بعدی در جست‌وجوی کار</string>
     <string name="today_jobs_none">چیزی رزرو نشده</string>
     <string name="command_go_inbox">رفتن به صندوق</string>
@@ -1171,9 +1170,19 @@
     <string name="job_search_moved">%1$s به %2$s رفت</string>
     <string name="job_search_note_gone">این یادداشت دیگر نیست.</string>
     <string name="job_search_passed">گذشته</string>
-    <string name="job_search_today">امروز</string>
-    <string name="job_search_tomorrow">فردا</string>
-    <plurals name="job_search_in_days">
+    <plurals name="relative_days_late">
+        <item quantity="one">%1$d روز تأخیر</item>
+        <item quantity="other">%1$d روز تأخیر</item>
+    </plurals>
+    <plurals name="relative_days_ago">
+        <item quantity="one">%1$d روز پیش</item>
+        <item quantity="other">%1$d روز پیش</item>
+    </plurals>
+    <string name="task_due_on">موعد: %1$s</string>
+    <string name="task_scheduled_on">برنامه‌ریزی برای %1$s</string>
+    <string name="relative_today">امروز</string>
+    <string name="relative_tomorrow">فردا</string>
+    <plurals name="relative_in_days">
         <item quantity="one">%1$d روز دیگر</item>
         <item quantity="other">%1$d روز دیگر</item>
     </plurals>

@@ -21,9 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.dropbox.differ.SimpleImageComparator
@@ -31,6 +34,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import me.parham1995.notes.data.BaseAnswer
 import me.parham1995.notes.data.ReadingSettings
@@ -347,6 +351,70 @@ class RendererScreenshotTest {
     fun `persian prose reads right to left`() {
         page { Note(persian) }
         capture("persian")
+    }
+
+    private val tables =
+        """
+        | Pot | Plant |
+        | --- | --- |
+        | 1 | Basil |
+        | 2 | Mint |
+
+        | Plant | Where it stands in the summer | How often it is watered | Who waters it |
+        | --- | --- | --- | --- |
+        | Fern | In the shade of the wall | Every morning, before nine | Arian |
+        | Cactus | On the sill of the kitchen | Once a month and no more | Nobody |
+        """.trimIndent()
+
+    /**
+     * A table's box is as wide as its columns, its header and stripes from
+     * edge to edge, and one wider than the page scrolls inside its box.
+     */
+    @Test
+    fun `a narrow table's box fits it, and a wide one scrolls`() {
+        page { Note(tables) }
+        capture("tables")
+
+        val scrolls = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
+        val (narrow, wide) = scrolls.fetchSemanticsNodes()
+        assertThat(narrow.config[SemanticsProperties.HorizontalScrollAxisRange].maxValue()).isEqualTo(0f)
+        assertThat(narrow.size.width).isLessThan(wide.size.width)
+
+        val range = wide.config[SemanticsProperties.HorizontalScrollAxisRange]
+        assertThat(range.maxValue()).isGreaterThan(0f)
+        scrolls[1].performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertThat(range.value()).isGreaterThan(0f)
+    }
+
+    /**
+     * The levels under the first, a heading that mixes scripts, and the tints
+     * with round corners: over the end of a line, and in Persian text.
+     */
+    private val marks =
+        """
+        ## Level two with کلمه 12
+
+        ### Level three
+
+        #### Level four
+
+        ##### Level five
+
+        ###### Level six
+
+        A sentence with ==a mark that is long enough to go over the end of its first line== and a #garden/tag in it.
+
+        در این متن ==یک تکهٔ نشان‌دار بلند که با Compose 1.13 از سر خط می‌گذرد== و یک #باغبانی هست.
+
+        - An English item
+        - یک مورد فارسی
+        """.trimIndent()
+
+    @Test
+    fun `marks and headings, light`() {
+        page(theme = ThemeChoice.LIGHT) { Note(marks) }
+        capture("marks")
     }
 
     @Test

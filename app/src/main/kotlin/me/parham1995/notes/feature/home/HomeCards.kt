@@ -38,6 +38,7 @@ import me.parham1995.notes.markdown.InboxItem
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.FocusChip
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.Accents
 import java.time.Instant
@@ -78,7 +79,7 @@ internal fun InboxCard(
         inbox.first.forEach { item ->
             AutoDirection(item.shown) {
                 Text(
-                    item.shown,
+                    item.shown.inPersianFont(),
                     style = MaterialTheme.typography.bodyMedium.inScript(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -188,7 +189,7 @@ internal fun TodayHomeCard(
                 }
                 AutoDirection(item.row.text) {
                     Text(
-                        item.row.text,
+                        item.row.text.inPersianFont(),
                         style = MaterialTheme.typography.bodyMedium.inScript(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

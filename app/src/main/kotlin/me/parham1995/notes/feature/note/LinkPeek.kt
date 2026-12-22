@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.data.BaseAnswer
 import me.parham1995.notes.ui.AutoDirection
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.render.BaseTables
 import me.parham1995.notes.ui.render.MdBlockView
@@ -54,7 +55,7 @@ internal fun LinkPeek(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AutoDirection(target.title) {
-                Text(target.title, style = MaterialTheme.typography.titleMedium.inScript())
+                Text(target.title.inPersianFont(), style = MaterialTheme.typography.titleMedium.inScript())
             }
             target.heading?.takeIf { it.isNotBlank() }?.let {
                 Text(
@@ -76,7 +77,7 @@ internal fun LinkPeek(
             if (target.excerpt.isNotBlank()) {
                 AutoDirection(target.excerpt) {
                     Text(
-                        target.excerpt,
+                        target.excerpt.inPersianFont(),
                         style = MaterialTheme.typography.bodySmall.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 4,
@@ -115,7 +116,7 @@ internal fun LinkPreview(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AutoDirection(target.title) {
-                Text(target.title, style = MaterialTheme.typography.titleMedium.inScript())
+                Text(target.title.inPersianFont(), style = MaterialTheme.typography.titleMedium.inScript())
             }
             target.heading?.takeIf { it.isNotBlank() }?.let {
                 Text(

@@ -192,7 +192,7 @@ interface TaskDao {
         """
         SELECT t.id, t.noteId, t.text, t.state, t.section, t.blockIndex, t.line,
                t.actionableOn, t.recurring, n.path AS notePath, n.title AS noteTitle,
-               n.vaultId AS vaultId, t.status, t.reason
+               n.vaultId AS vaultId, t.status, t.reason, t.due
         FROM tasks t
         JOIN notes n ON n.id = t.noteId
         WHERE t.open = 1 AND n.vaultId = :vaultId AND n.hidden = 0
@@ -309,7 +309,7 @@ interface TaskDao {
         """
         SELECT t.id, t.noteId, t.text, t.state, t.section, t.blockIndex, t.line,
                t.actionableOn, t.recurring, n.path AS notePath, n.title AS noteTitle,
-               n.vaultId AS vaultId, t.status, t.reason
+               n.vaultId AS vaultId, t.status, t.reason, t.due
         FROM tasks t
         JOIN notes n ON n.id = t.noteId
         WHERE t.noteId = :noteId
@@ -357,7 +357,7 @@ interface TaskDao {
         """
         SELECT t.id, t.noteId, t.text, t.state, t.section, t.blockIndex, t.line,
                t.actionableOn, t.recurring, n.path AS notePath, n.title AS noteTitle,
-               n.vaultId AS vaultId, t.status, t.reason
+               n.vaultId AS vaultId, t.status, t.reason, t.due
         FROM tasks t
         JOIN notes n ON n.id = t.noteId
         WHERE t.open = 1 AND n.hidden = 0 AND t.actionableOn = :today

@@ -56,6 +56,7 @@ import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.SectionHeader
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.summaryOf
 import javax.inject.Inject
@@ -201,7 +202,7 @@ internal fun InboxList(
                 ) {
                     AutoDirection(item.shown) {
                         Text(
-                            item.shown,
+                            item.shown.inPersianFont(),
                             style = MaterialTheme.typography.bodyLarge.inScript(),
                             maxLines = ITEM_LINES,
                             overflow = TextOverflow.Ellipsis,

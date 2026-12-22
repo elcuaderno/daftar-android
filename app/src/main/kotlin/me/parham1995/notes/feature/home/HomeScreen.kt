@@ -87,6 +87,7 @@ import me.parham1995.notes.obsidian.PartOfDay
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.summaryOf
 import me.parham1995.notes.ui.text
@@ -617,7 +618,7 @@ private fun QuoteCard(quote: Beautitab.Quote) {
             // Persian has no italic, so it stays upright.
             AutoDirection(quote.text) {
                 Text(
-                    quote.quoted,
+                    quote.quoted.inPersianFont(),
                     style = MaterialTheme.typography.titleMedium.inScript(),
                     fontStyle = if (quote.isRtl) FontStyle.Normal else FontStyle.Italic,
                     textAlign = TextAlign.Center,
@@ -627,7 +628,7 @@ private fun QuoteCard(quote: Beautitab.Quote) {
             if (quote.author.isNotEmpty()) {
                 AutoDirection(quote.author) {
                     Text(
-                        "— ${quote.author}",
+                        "— ${quote.author}".inPersianFont(),
                         style = MaterialTheme.typography.bodyMedium.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),

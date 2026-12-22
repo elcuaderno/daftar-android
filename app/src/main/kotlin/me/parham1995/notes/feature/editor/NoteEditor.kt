@@ -56,7 +56,10 @@ import me.parham1995.notes.ui.LocalTaskStatuses
 import me.parham1995.notes.ui.icon.LocalLucide
 import me.parham1995.notes.ui.icon.LucideSet
 import me.parham1995.notes.ui.icon.drawLucide
+import me.parham1995.notes.ui.render.TextMark
+import me.parham1995.notes.ui.render.drawTextMarks
 import me.parham1995.notes.ui.render.icon
+import me.parham1995.notes.ui.render.liftMarks
 import me.parham1995.notes.ui.theme.EditorLook
 import me.parham1995.notes.ui.theme.EditorMetrics
 import me.parham1995.notes.ui.theme.editorLook
@@ -137,7 +140,9 @@ internal fun NoteEditor(
         remember(value.text, value.selection, look, livePreview, today, statuses) {
             styler.draw(value.text, value.selection, look, livePreview, today, statuses)
         }
-    val transformation = remember(drawn) { EditorTransformation(drawn.text) }
+    // The tint of a highlight, a tag and code is painted behind, for its round corners.
+    val marked = remember(drawn) { drawn.text.liftMarks() }
+    val transformation = remember(marked) { EditorTransformation(marked.text) }
     val field = rememberEditorField(value, onValueChange)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val lucide = LocalLucide.current
@@ -159,7 +164,7 @@ internal fun NoteEditor(
                 }
                 // Before the text field's own taps, so a tap on a box is not one in the text.
                 .pointerInput(Unit) { taskTaps { taps.value } }
-                .drawBehind { layout?.let { drawDecor(it, drawn, look, lucide, measurer, seen) } },
+                .drawBehind { layout?.let { drawDecor(it, drawn, marked.marks, look, lucide, measurer, seen) } },
         readOnly = readOnly,
         textStyle = TextStyle(color = look.text, fontSize = look.size.sp),
         // The caret is the accent.
@@ -374,6 +379,7 @@ internal fun boxAt(
 private fun DrawScope.drawDecor(
     layout: TextLayoutResult,
     drawn: EditorDrawn,
+    marks: List<TextMark>,
     look: EditorLook,
     lucide: LucideSet,
     measurer: TextMeasurer,
@@ -423,6 +429,19 @@ private fun DrawScope.drawDecor(
                     measurer,
                 )
         }
+    }
+    // Over a callout's panel and the caret's line, as the words are.
+    val shown =
+        marks.filter {
+            val top = layout.getLineTop(layout.getLineForOffset(it.start))
+            val bottom = layout.getLineBottom(layout.getLineForOffset(it.end))
+            seen == null || (bottom >= seen.start - em && top <= seen.endInclusive + em)
+        }
+    drawTextMarks(layout, shown) { line ->
+        // Each line is as high as its text times the look's number, a heading's too.
+        val rtl = layout.getParagraphDirection(layout.getLineStart(line)) == ResolvedTextDirection.Rtl
+        layout.multiParagraph.getLineHeight(line) /
+            if (rtl) EditorMetrics.RTL_LINE_HEIGHT else EditorMetrics.LINE_HEIGHT
     }
 }
 

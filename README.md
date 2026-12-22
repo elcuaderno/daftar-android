@@ -242,7 +242,7 @@ The settings only this app has live in `[android]`:
 | `android.appearance.text_scale` | 85 to 150 | the text size, in percent |
 | `android.appearance.line_width` | `narrow`, `comfortable`, `full` | the line width |
 | `android.appearance.line_spacing` | 100 to 160 | the line spacing, in percent |
-| `android.appearance.persian_font` | a boolean | Persian set in Vazirmatn |
+| `android.appearance.persian_font` | a boolean | Persian letters set in Vazirmatn |
 | `android.appearance.start_screen` | `home`, `browse`, `tasks`, `search` | where the app opens |
 | `android.appearance.stylus_spotlight` | a boolean | the mark under a hovering pen |
 | `android.appearance.hide_completed_tasks` | a boolean | finished tasks left out of a note |
@@ -407,6 +407,6 @@ The three Daftar apps name their commands from one table, `commands.json` beside
 
 [GPL-3.0](LICENSE)
 
-Persian text is set in [Vazirmatn](https://github.com/rastikerdar/vazirmatn), which is licensed separately under the SIL Open Font License 1.1 — see [`licenses/Vazirmatn-OFL.txt`](licenses/Vazirmatn-OFL.txt).
+A note's title and headings are set in [Literata](https://github.com/googlefonts/literata) and Persian letters in [Vazirmatn](https://github.com/rastikerdar/vazirmatn). Both ship in the app and are licensed separately under the SIL Open Font License 1.1 — see [`licenses/Literata-OFL.txt`](licenses/Literata-OFL.txt) and [`licenses/Vazirmatn-OFL.txt`](licenses/Vazirmatn-OFL.txt).
 
 The dictionary is [Open English WordNet](https://en-word.net) 2025, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reduced to headwords, definitions, examples and synonyms by `just dictionary`.

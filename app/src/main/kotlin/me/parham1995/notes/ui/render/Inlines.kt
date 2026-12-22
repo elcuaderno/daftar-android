@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.em
 import me.parham1995.notes.markdown.HighlightColor
 import me.parham1995.notes.markdown.MarkdownLinks
 import me.parham1995.notes.markdown.MdInline
+import me.parham1995.notes.markdown.TextDirection
 import me.parham1995.notes.ui.theme.AccentColors
 import me.parham1995.notes.ui.theme.ReaderTints
+import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.accents
 import me.parham1995.notes.ui.theme.legibleOn
 import me.parham1995.notes.ui.theme.markup
@@ -95,12 +97,14 @@ internal fun annotate(
     colors: ColorScheme,
     actions: InlineActions,
     brokenLinks: Set<String>,
+    /** Whether Persian letters are set in Vazirmatn. */
+    persianFont: Boolean = true,
 ): Pair<AnnotatedString, List<String>> {
     val formulas = mutableListOf<String>()
 
     val text =
         buildAnnotatedString {
-            appendInlines(this, inlines, colors, actions, brokenLinks, formulas)
+            appendInlines(this, inlines, colors, actions, brokenLinks, formulas, persianFont)
         }
     return text to formulas
 }
@@ -123,6 +127,7 @@ private fun appendInlines(
     actions: InlineActions,
     brokenLinks: Set<String>,
     formulas: MutableList<String>,
+    persianFont: Boolean,
     marked: Color? = null,
     coloured: Boolean = false,
 ) {
@@ -139,9 +144,9 @@ private fun appendInlines(
                         ?.let { colors.onBackground.legibleOn(it) }
                         ?.takeIf { it != colors.onBackground }
                 if (ink == null) {
-                    builder.append(node.text)
+                    builder.appendWords(node.text, persianFont)
                 } else {
-                    builder.withStyle(SpanStyle(color = ink)) { append(node.text) }
+                    builder.withStyle(SpanStyle(color = ink)) { appendWords(node.text, persianFont) }
                 }
             }
 
@@ -162,7 +167,17 @@ private fun appendInlines(
             is MdInline.Emphasis ->
                 // Slanted, in the text's own colour (look.md in daftar-linux's docs/specs).
                 builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, marked, coloured)
+                    appendInlines(
+                        builder,
+                        node.children,
+                        colors,
+                        actions,
+                        brokenLinks,
+                        formulas,
+                        persianFont,
+                        marked,
+                        coloured,
+                    )
                 }
 
             // @markup.strong
@@ -175,6 +190,7 @@ private fun appendInlines(
                         actions,
                         brokenLinks,
                         formulas,
+                        persianFont,
                         marked,
                         coloured = true,
                     )
@@ -192,6 +208,7 @@ private fun appendInlines(
                         actions,
                         brokenLinks,
                         formulas,
+                        persianFont,
                         marked,
                         coloured = true,
                     )
@@ -202,7 +219,17 @@ private fun appendInlines(
                 builder.withStyle(SpanStyle(background = fill.copy(alpha = ReaderTints.HIGHLIGHT))) {
                     // A highlight is a tint: what is inside keeps its own colours (look.md in daftar-linux's docs/specs).
                     val seen = fill.washOver(colors.background, ReaderTints.HIGHLIGHT)
-                    appendInlines(builder, node.children, colors, actions, brokenLinks, formulas, seen, coloured)
+                    appendInlines(
+                        builder,
+                        node.children,
+                        colors,
+                        actions,
+                        brokenLinks,
+                        formulas,
+                        persianFont,
+                        seen,
+                        coloured,
+                    )
                 }
             }
 
@@ -231,6 +258,7 @@ private fun appendInlines(
                         actions,
                         brokenLinks,
                         formulas,
+                        persianFont,
                         marked,
                         coloured = true,
                     )
@@ -256,7 +284,7 @@ private fun appendInlines(
                 // Marked a second time, for a hold to find: a link's own tag
                 // cannot say what kind of link it is.
                 val start = builder.length
-                builder.withLink(link) { builder.append(node.display) }
+                builder.withLink(link) { builder.appendWords(node.display, persianFont) }
                 builder.addStringAnnotation(PREVIEW_TAG, previewValue(node.target, node.heading), start, builder.length)
             }
 
@@ -270,11 +298,16 @@ private fun appendInlines(
                             TextLinkStyles(
                                 SpanStyle(
                                     color = colors.onSecondaryContainer.legibleOn(colors.secondaryContainer),
-                                    background = colors.secondaryContainer,
                                 ),
                             ),
                     ) { actions.onTag(node.name) }
-                builder.withLink(link) { builder.append('#').append(node.name) }
+                // Its fill is on a span around the link, where [liftMarks] finds it.
+                builder.withStyle(SpanStyle(background = colors.secondaryContainer)) {
+                    withLink(link) {
+                        append('#')
+                        appendWords(node.name, persianFont)
+                    }
+                }
             }
 
             // A number set small and high, the way a footnote is read; the
@@ -306,6 +339,19 @@ private fun appendInlines(
             MdInline.LineBreak -> builder.append('\n')
             MdInline.SoftBreak -> builder.append(' ')
         }
+    }
+}
+
+/** Appends [text], its Persian letters in Vazirmatn when [persianFont] is on. */
+private fun AnnotatedString.Builder.appendWords(
+    text: String,
+    persianFont: Boolean,
+) {
+    val from = length
+    append(text)
+    if (!persianFont) return
+    for (run in TextDirection.arabicRuns(text)) {
+        addStyle(SpanStyle(fontFamily = Vazirmatn), from + run.first, from + run.last + 1)
     }
 }
 

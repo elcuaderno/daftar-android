@@ -130,6 +130,7 @@ import me.parham1995.notes.ui.icon.LucideGlyph
 import me.parham1995.notes.ui.icon.VaultIcon
 import me.parham1995.notes.ui.image.ImageViewer
 import me.parham1995.notes.ui.imageKey
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.noteTitleKey
 import me.parham1995.notes.ui.pdf.PdfViewer
 import me.parham1995.notes.ui.readingPadding
@@ -146,6 +147,7 @@ import me.parham1995.notes.ui.sharedElementIn
 import me.parham1995.notes.ui.sheetProperties
 import me.parham1995.notes.ui.text
 import me.parham1995.notes.ui.theme.Markup
+import me.parham1995.notes.ui.theme.literataHeading
 import me.parham1995.notes.ui.wideRoom
 import me.parham1995.notes.widget.NoteWidget
 import java.io.File
@@ -845,7 +847,9 @@ fun NoteScreen(
                                 // that has one carries it into its own header too.
                                 state.icon?.let { VaultIcon(spec = it, default = "file-text") }
                                 Text(
-                                    text = state.note?.title ?: "",
+                                    text = (state.note?.title ?: "").inPersianFont(),
+                                    // The note's own title, in its headings' face.
+                                    fontFamily = literataHeading(1),
                                     // Keyed on the note the route asked for, which
                                     // is the one the row that opened it named --
                                     // the loaded note arrives after the transition

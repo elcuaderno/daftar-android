@@ -12,8 +12,10 @@ import androidx.compose.ui.graphics.luminance
  * editor.
  *
  * These are copied from `colors/naz.lua` rather than chosen, so a note looks
- * the same here as it does in nvim: four distinct heading colours, orange bold,
- * lime-green italics, aqua links, orange quotes. Where naz defines no group --
+ * much the same here as it does in nvim: orange bold, aqua links, orange
+ * quotes. A heading is the exception: only level 1 keeps its colour, and the
+ * others are told by their size and face ([headingColor]), so that the colours
+ * left on a page each say something. Where naz defines no group --
  * list markers, for one -- the nearest thing it does define is used, and that
  * is called out below.
  *
@@ -23,10 +25,6 @@ import androidx.compose.ui.graphics.luminance
  */
 internal open class MarkupColors(
     val Heading1: Color,
-    val Heading2: Color,
-    val Heading3: Color,
-    val Heading4: Color,
-    val Heading: Color,
     val Strong: Color,
     val Italic: Color,
     val Strike: Color,
@@ -36,23 +34,30 @@ internal open class MarkupColors(
     val Quote: Color,
     val ListMarker: Color,
 ) {
-    fun heading(level: Int): Color =
-        when (level) {
-            1 -> Heading1
-            2 -> Heading2
-            3 -> Heading3
-            4 -> Heading4
-            else -> Heading
+    /**
+     * The colour of a heading by its [level]: naz's heading 1 for the first,
+     * the page's [text] for 2 to 5, and its [muted] text for 6, which reads
+     * as body text does (4.5:1) on every palette's page.
+     */
+    fun heading(
+        level: Int,
+        text: Color,
+        muted: Color,
+    ): Color =
+        when {
+            level <= 1 -> Heading1
+            level <= LAST_IN_TEXT -> text
+            else -> muted
         }
+
+    private companion object {
+        const val LAST_IN_TEXT = 5
+    }
 }
 
 internal object NazMarkup : MarkupColors(
-    // `@markup.heading.1` .. `.4`, then the generic `@markup.heading`.
+    // `@markup.heading.1`, for the title and level 1; the levels under it take the text's colour.
     Heading1 = Color(0xFFFFE0A0), // very_light_orange
-    Heading2 = Color(0xFFFFFF88), // light_yellow
-    Heading3 = Color(0xFF60D8FF), // light_blue
-    Heading4 = Color(0xFFE0FFD8), // tea_green
-    Heading = Color(0xFFFFE0A0), // generic, for levels 5 and 6
     // `@markup.strong`
     Strong = Color(0xFFFFB070), // lightorange
     // `@markup.italic`
@@ -75,10 +80,6 @@ internal object NazMarkup : MarkupColors(
 /** naz's markdown roles on paper, in the light scheme's darkened accents. */
 internal object DaylightMarkup : MarkupColors(
     Heading1 = Daylight.Orange,
-    Heading2 = Daylight.Amber,
-    Heading3 = Daylight.Blue,
-    Heading4 = Daylight.Green,
-    Heading = Daylight.Orange,
     Strong = Daylight.Orange,
     Italic = Daylight.Green,
     Strike = Daylight.Ink,
@@ -92,10 +93,6 @@ internal object DaylightMarkup : MarkupColors(
 /** naz's markdown roles with their strength capped, for naz, soft. */
 internal object NazSoftMarkup : MarkupColors(
     Heading1 = NazMarkup.Heading1.soft(),
-    Heading2 = NazMarkup.Heading2.soft(),
-    Heading3 = NazMarkup.Heading3.soft(),
-    Heading4 = NazMarkup.Heading4.soft(),
-    Heading = NazMarkup.Heading.soft(),
     Strong = NazMarkup.Strong.soft(),
     Italic = NazMarkup.Italic.soft(),
     Strike = NazMarkup.Strike.soft(),
@@ -114,6 +111,9 @@ internal val ColorScheme.markup: MarkupColors
             background == SoftBlack -> NazSoftMarkup
             else -> NazMarkup
         }
+
+/** The colour of a heading of [level] on this scheme's page. */
+internal fun ColorScheme.headingColor(level: Int): Color = markup.heading(level, onBackground, onSurfaceVariant)
 
 private const val HALF = 0.5f
 

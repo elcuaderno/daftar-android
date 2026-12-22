@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -27,7 +28,9 @@ import me.parham1995.notes.ui.theme.NazScheme
 import me.parham1995.notes.ui.theme.NazSoftAccents
 import me.parham1995.notes.ui.theme.NazSoftMarkup
 import me.parham1995.notes.ui.theme.NazSoftScheme
+import me.parham1995.notes.ui.theme.Vazirmatn
 import me.parham1995.notes.ui.theme.editorLook
+import me.parham1995.notes.ui.theme.literataHeading
 import org.junit.Test
 import java.time.LocalDate
 
@@ -89,9 +92,13 @@ class EditorStylerTest {
             assertThat(sizes[level]).isWithin(TOLERANCE).of(scale)
         }
         assertThat(drawn.styleAt("one").color).isEqualTo(NazMarkup.Heading1)
-        assertThat(drawn.styleAt("two").color).isEqualTo(NazMarkup.Heading2)
-        assertThat(drawn.styleAt("three").color).isEqualTo(NazMarkup.Heading3)
-        assertThat(drawn.styleAt("four").color).isEqualTo(NazMarkup.Heading4)
+        // Levels 2 to 5 are the text's colour, and 6 the muted one.
+        listOf("two", "three", "four", "five").forEach { assertThat(drawn.styleAt(it).color).isEqualTo(naz.text) }
+        assertThat(drawn.styleAt("six").color).isEqualTo(naz.faint)
+        // In Literata, and the text under them is not.
+        assertThat(drawn.styleAt("one").fontFamily).isEqualTo(literataHeading(1))
+        assertThat(drawn.styleAt("six").fontFamily).isEqualTo(literataHeading(6))
+        assertThat(draw("plain").styleAt("plain").fontFamily).isNull()
         // One weight, and a lighter one for levels 5 and 6.
         assertThat(drawn.styleAt("one").fontWeight).isEqualTo(FontWeight(650))
         assertThat(drawn.styleAt("four").fontWeight).isEqualTo(FontWeight(650))
@@ -145,6 +152,20 @@ class EditorStylerTest {
         // Bold inside a highlight is still the strong colour, on the tint.
         assertThat(drawn.styleAt("b**").color).isEqualTo(NazMarkup.Strong)
         assertThat(drawn.styleAt("b**").background).isEqualTo(NazAccents.vividYellow.copy(alpha = 0.32f))
+    }
+
+    @Test
+    fun `only Persian letters are in Vazirmatn, in a heading too, and code keeps its own face`() {
+        val drawn = draw("## سلام Compose 12\nنسخه 3 از `کد` و word\nLatin با فارسی")
+        listOf("سلام", "نسخه", "با فارسی").forEach {
+            assertThat(drawn.styleAt(it).fontFamily).isEqualTo(Vazirmatn)
+        }
+        assertThat(drawn.styleAt("Compose").fontFamily).isEqualTo(literataHeading(2))
+        assertThat(drawn.styleAt("12").fontFamily).isEqualTo(literataHeading(2))
+        listOf("3", "word", "Latin").forEach { assertThat(drawn.styleAt(it).fontFamily).isNull() }
+        assertThat(drawn.styleAt("کد").fontFamily).isEqualTo(FontFamily.Monospace)
+        val off = draw("نسخه", look = naz.copy(persianFont = false))
+        assertThat(off.styleAt("نسخه").fontFamily).isNull()
     }
 
     @Test

@@ -136,6 +136,15 @@ data class Jalali(
             return persianDigits("${jalali.day} ${jalali.monthName} ${jalali.year}")
         }
 
+        /** [day] as a task written in Persian says a far one: `۲۵ آذر`, as [date] when it is not [today]'s Jalali year. */
+        fun shortDate(
+            day: LocalDate,
+            today: LocalDate,
+        ): String {
+            val whole = date(day)
+            return if (of(day).year == of(today).year) whole.substringBeforeLast(' ') else whole
+        }
+
         /**
          * [day], as written on a task line, as [date] says it when the task's
          * `🔁` [rule] is a Jalali one; null for any other task, or a day that

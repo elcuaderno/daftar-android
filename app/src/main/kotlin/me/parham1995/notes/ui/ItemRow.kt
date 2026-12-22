@@ -92,7 +92,7 @@ fun ItemRow(
         Column(Modifier.weight(1f).then(quiet)) {
             AutoDirection(title) {
                 Text(
-                    text = title,
+                    text = title.inPersianFont(),
                     modifier = titleModifier,
                     style = MaterialTheme.typography.bodyLarge.inScript(),
                     textDecoration = if (underline) TextDecoration.Underline else null,

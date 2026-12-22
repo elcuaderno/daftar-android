@@ -26,8 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.text
+import me.parham1995.notes.ui.theme.literataHeading
 
 /**
  * A tab as it looks while sliding in: its title and the note's opening line,
@@ -45,14 +47,18 @@ internal fun TabPreview(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = tab.title.ifBlank { target?.title.orEmpty() },
-            style = MaterialTheme.typography.headlineSmall.inScript(),
+            text = tab.title.ifBlank { target?.title.orEmpty() }.inPersianFont(),
+            // The note's own title, in the face its page has it in.
+            style =
+                MaterialTheme.typography.headlineSmall
+                    .inScript()
+                    .copy(fontFamily = literataHeading(1)),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         target?.excerpt?.takeIf { it.isNotBlank() }?.let {
             Text(
-                text = it,
+                text = it.inPersianFont(),
                 style = MaterialTheme.typography.bodyLarge.inScript(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

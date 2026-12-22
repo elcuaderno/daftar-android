@@ -53,6 +53,7 @@ import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.image.onPage
 import me.parham1995.notes.ui.image.pageIsDark
 import me.parham1995.notes.ui.image.rememberVaultImage
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /*
@@ -125,7 +126,7 @@ private fun Card(
             row.image?.let { Cover(it, table.layout, vaultId) }
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = title(row.path),
+                    text = title(row.path).inPersianFont(),
                     style = MaterialTheme.typography.titleSmall.inScript(),
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 2,
@@ -134,7 +135,11 @@ private fun Card(
                 )
                 for ((at, cell) in values(row)) {
                     Text(
-                        text = table.columns.getOrNull(at).orEmpty(),
+                        text =
+                            table.columns
+                                .getOrNull(at)
+                                .orEmpty()
+                                .inPersianFont(),
                         style = MaterialTheme.typography.labelSmall.inScript(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -142,7 +147,7 @@ private fun Card(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Text(
-                        text = cellText(cell, onOpen),
+                        text = cellText(cell, onOpen).inPersianFont(),
                         style = MaterialTheme.typography.bodyMedium.inScript(),
                         textAlign = if (cell.numeric) TextAlign.End else TextAlign.Start,
                         maxLines = MAX_VALUE_LINES,
@@ -267,7 +272,7 @@ internal fun BaseList(
                                     }
                                 }
                             }
-                        Text(line, style = MaterialTheme.typography.bodyMedium.inScript())
+                        Text(line.inPersianFont(), style = MaterialTheme.typography.bodyMedium.inScript())
                         if (layout.indentProperties) {
                             for ((at, cell) in values) {
                                 Text(
@@ -301,7 +306,7 @@ private fun GroupHead(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = name,
+            text = name.inPersianFont(),
             style = MaterialTheme.typography.titleSmall.inScript(),
             color = MaterialTheme.colorScheme.primary,
         )

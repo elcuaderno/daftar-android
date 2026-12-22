@@ -134,10 +134,6 @@ class ContrastTest {
     private fun MarkupColors.named() =
         mapOf(
             "Heading1" to Heading1,
-            "Heading2" to Heading2,
-            "Heading3" to Heading3,
-            "Heading4" to Heading4,
-            "Heading" to Heading,
             "Strong" to Strong,
             "Italic" to Italic,
             "Strike" to Strike,

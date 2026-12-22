@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
-import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.tasks.HeldTask
@@ -400,12 +399,12 @@ private fun LazyListScope.rows(
         ) {
             TaskRowView(
                 row = item.row,
-                bucket = TaskBuckets.of(item.row.actionableOn, today),
+                today = today,
                 onComplete = if (state.canWrite) ({ onComplete(item.row) }) else null,
                 onReschedule = { onHold(item.row) },
                 onClick = { onOpen(item.row) },
                 marks = state.marks[item.row.id],
-                lead = { Mark(item) },
+                lead = if (item.kind == DoTodayKind.IN_PROGRESS) ({ InProgressMark() }) else null,
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -436,7 +435,7 @@ private fun LazyListScope.folded(
                 ) {
                     TaskRowView(
                         row = row,
-                        bucket = TaskBuckets.of(row.actionableOn, today),
+                        today = today,
                         onComplete = if (state.canWrite) ({ onComplete(row) }) else null,
                         onReschedule = { onHold(row) },
                         onClick = { onOpen(row) },
@@ -454,19 +453,10 @@ private fun LazyListScope.folded(
     }
 }
 
-/** An overdue row's `3d late` in red, an in-progress row's half circle; nothing for a row due today. */
+/** An in-progress row's half circle; an overdue one says how late it is at the end of its line. */
 @Composable
-private fun Mark(item: DoTodayItem) {
-    when (item.kind) {
-        DoTodayKind.OVERDUE ->
-            Text(
-                stringResource(R.string.today_late, item.late),
-                style = MaterialTheme.typography.labelSmall,
-                color = Accents.red,
-            )
-        DoTodayKind.IN_PROGRESS -> LucideGlyph("contrast", size = 12.dp, tint = Accents.purple)
-        DoTodayKind.DUE -> Unit
-    }
+private fun InProgressMark() {
+    LucideGlyph("contrast", size = 12.dp, tint = Accents.purple)
 }
 
 /** The job search's next booked event, or `Nothing booked` when the vault has applications and none is booked. */

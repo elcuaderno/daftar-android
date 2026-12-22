@@ -43,6 +43,7 @@ import me.parham1995.notes.markdown.BaseTable
 import me.parham1995.notes.markdown.MdBlock
 import me.parham1995.notes.ui.LocalReading
 import me.parham1995.notes.ui.icon.LucideGlyph
+import me.parham1995.notes.ui.inPersianFont
 import me.parham1995.notes.ui.inScript
 
 /**
@@ -144,7 +145,7 @@ internal fun BaseTables(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = title,
+                text = title.inPersianFont(),
                 style = MaterialTheme.typography.labelLarge.inScript(),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -222,7 +223,7 @@ private fun Table(
         Row(Modifier.padding(horizontal = 4.dp)) {
             table.columns.forEachIndexed { index, name ->
                 Text(
-                    text = name,
+                    text = name.inPersianFont(),
                     style = MaterialTheme.typography.labelMedium.inScript(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -237,7 +238,7 @@ private fun Table(
             if (shown >= MAX_ROWS) break
             group.name?.let {
                 Text(
-                    text = it,
+                    text = it.inPersianFont(),
                     style = MaterialTheme.typography.titleSmall.inScript(),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),
@@ -279,7 +280,7 @@ private fun Cell(
     // the name column -- and the easiest target to hit.
     val link = cell.parts.singleOrNull()?.path
     Text(
-        text = cell.text,
+        text = cell.text.inPersianFont(),
         style = MaterialTheme.typography.bodyMedium.inScript(),
         color = if (link != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         textAlign = if (cell.numeric) TextAlign.End else TextAlign.Start,

@@ -104,7 +104,16 @@ class ReaderContrastTest {
             // The editor draws the same box in the same colour.
             val editor = p.scheme.editorLook(size = 16f)
             assertThat(editor.taskColor(TaskTint.DONE)).isEqualTo(p.scheme.markerColor(StatusType.DONE))
-            (1..6).forEach { level -> large("${p.name} heading $level", p.markup.heading(level), page) }
+            large("${p.name} heading 1", p.scheme.headingColor(1), page)
+            (2..6).forEach { level -> body("${p.name} heading $level", p.scheme.headingColor(level), page) }
+        }
+
+    @Test
+    fun `only a level 1 heading has a colour of its own`() =
+        each { p ->
+            assertThat(p.scheme.headingColor(1)).isEqualTo(p.markup.Heading1)
+            (2..5).forEach { assertThat(p.scheme.headingColor(it)).isEqualTo(p.scheme.onBackground) }
+            assertThat(p.scheme.headingColor(6)).isEqualTo(p.scheme.onSurfaceVariant)
         }
 
     @Test
