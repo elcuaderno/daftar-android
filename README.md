@@ -403,6 +403,10 @@ The three Daftar apps name their commands from one table, `commands.json` beside
 
 `features.json` says which of the [shared specs](https://github.com/elcuaderno/daftar-linux/blob/main/docs/specs/README.md) this app has and since which version; the table there is made from it. `just features-check` holds it to the code and the tags, and `just bump` gives what waits for a release its version; both need a `daftar-linux` checkout beside this one, or the one `DAFTAR_LINUX` names.
 
+### The shared test cases
+
+The rules of a task line and of a repeat are the same in the three apps, and [the shared cases](https://github.com/elcuaderno/daftar-linux/tree/main/docs/specs/cases) hold them. This app keeps a copy in `core/markdown/src/test/resources/cases/`, which `SharedCasesTest` runs: `just cases` copies it from a `daftar-linux` checkout beside this one, and `the copy is the specs` fails when the two differ (on CI, from daftar-linux's branch of the same name or its `main`).
+
 ## Related
 
 - [notes-cli](https://github.com/parham-alvani/notes-cli) — cleans up and optimises images in the same vault

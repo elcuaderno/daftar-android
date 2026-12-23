@@ -79,6 +79,17 @@ commands:
 features-check:
     node "${DAFTAR_LINUX:-../daftar-linux}/tools/features.mjs" check .
 
+# copy the shared test cases from the sibling daftar-linux checkout (its docs/specs/cases/README.md)
+cases:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    spec=../daftar-linux/docs/specs/cases
+    copy=core/markdown/src/test/resources/cases
+    if [ ! -f "$spec/task-read.json" ]; then echo "no cases in $spec: check out daftar-linux beside this repository" >&2; exit 1; fi
+    rm -f "$copy"/*.json
+    cp "$spec"/*.json "$copy/"
+    git status --short "$copy"
+
 # install the debug apk on the connected device
 install: build
     ./gradlew installDebug

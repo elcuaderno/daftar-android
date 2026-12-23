@@ -85,9 +85,23 @@ jobs:
           [ "$GITHUB_REF_TYPE" = tag ] && branch=main
           curl -fsSL --retry 4 "$specs/$branch/docs/specs/commands.json" -o "$RUNNER_TEMP/commands.json" \
             || curl -fsSL --retry 4 "$specs/main/docs/specs/commands.json" -o "$RUNNER_TEMP/commands.json"
+      # The shared cases' copy is held to the specs' the same way
+      # (`SharedCasesTest`, "the copy is the specs"): the whole folder,
+      # so a file added there is seen as well as one that changed.
+      - name: The shared cases of the specs
+        run: |
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          [ "$GITHUB_REF_TYPE" = tag ] && branch=main
+          fetch() {
+            rm -rf "$RUNNER_TEMP/specs"
+            git clone -q --depth 1 --filter=blob:none --sparse --branch "$1" https://github.com/elcuaderno/daftar-linux "$RUNNER_TEMP/specs"
+          }
+          fetch "$branch" || fetch main
+          git -C "$RUNNER_TEMP/specs" sparse-checkout set docs/specs/cases
       - run: ./gradlew test verifyRoborazziDebug
         env:
           COMMANDS_JSON: ${{ runner.temp }}/commands.json
+          SPEC_CASES: ${{ runner.temp }}/specs/docs/specs/cases
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

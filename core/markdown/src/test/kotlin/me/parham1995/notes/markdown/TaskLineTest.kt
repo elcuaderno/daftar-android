@@ -232,6 +232,52 @@ class TaskLineTest {
     }
 
     @Test
+    fun `a box with no space after it is not a task`() {
+        listOf("- [x](https://example.com) a link", "- [A](Notes/A.md)", "- [ ]glued").forEach { line ->
+            assertThat(TaskLine.isTask(line)).isFalse()
+            assertThat(TaskLine.toggled(line, "2026-11-10")).isNull()
+        }
+        listOf("- [ ]", "- [ ] ", "- [ ]\ta tab", "1. [/] numbered").forEach { line ->
+            assertThat(TaskLine.isTask(line)).isTrue()
+        }
+    }
+
+    @Test
+    fun `a signifier with a variation selector is read`() {
+        // Some keyboards write U+FE0F after an emoji; the Tasks plugin reads the date all the same.
+        assertThat(TaskLine.toggled("- [ ] Water 🔁\uFE0F every week ⏳\uFE0F 2026-11-10", "2026-11-10")?.first())
+            .isEqualTo("- [ ] Water 🔁 every week ⏳ 2026-11-17")
+        assertThat(TaskLine.toggled("- [x] Both ✅\uFE0F 2026-11-01 📅 2026-11-02", "2026-11-10"))
+            .containsExactly("- [ ] Both 📅 2026-11-02")
+        assertThat(TaskLine.reschedule("- [ ] Water ⏳\uFE0F 2026-11-10", "2026-11-12")?.line)
+            .isEqualTo("- [ ] Water ⏳\uFE0F 2026-11-12")
+    }
+
+    @Test
+    fun `an emoji with prose after it stays in the sentence`() {
+        val line = "- [ ] Book ✅ the table for dinner ⏳ 2026-10-04"
+        assertThat(TaskLine.indexedText(line)).isEqualTo("Book ✅ the table for dinner")
+        assertThat(TaskLine.withStatus(line, '/', "2026-10-04"))
+            .containsExactly("- [/] Book ✅ the table for dinner ⏳ 2026-10-04")
+        assertThat(TaskLine.complete(line, "2026-10-04"))
+            .isEqualTo("- [x] Book ✅ the table for dinner ⏳ 2026-10-04 ✅ 2026-10-04")
+        assertThat(TaskLine.indexedText("- [ ] Call 📅 tomorrow morning")).isEqualTo("Call 📅 tomorrow morning")
+        assertThat(TaskLine.indexedText("- [ ] 🔺 urgent thing")).isEqualTo("🔺 urgent thing")
+        assertThat(TaskLine.indexedText("- [ ] Talk ⛔ ask again next week")).isEqualTo("Talk ⛔ ask again next week")
+        // A second field of a kind is text, so neither is dropped.
+        assertThat(TaskLine.indexedText("- [ ] Pay 📅 2026-12-01 then 📅 2026-12-05"))
+            .isEqualTo("Pay 📅 2026-12-01 then")
+    }
+
+    @Test
+    fun `a rule's on completion mark is a signifier`() {
+        assertThat(TaskLine.toggled("- [ ] Bins 🔁 every day 🏁 delete 📅 2026-10-25", "2026-10-25")?.first())
+            .isEqualTo("- [ ] Bins 🔁 every day 🏁 delete 📅 2026-10-26")
+        assertThat(TaskLine.withId("- [ ] Bins 🏁 delete 🔁 every day 📅 2026-10-25", "b1"))
+            .isEqualTo("- [ ] Bins 🔁 every day 🏁 delete 🆔 b1 📅 2026-10-25")
+    }
+
+    @Test
     fun `a new task is written from its fields`() {
         assertThat(TaskLine.written(TaskFields())).isNull()
         assertThat(TaskLine.written(TaskFields(text = "  \n "))).isNull()
