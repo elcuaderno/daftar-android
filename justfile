@@ -75,6 +75,10 @@ commands:
     cp "$spec" core/obsidian/src/main/resources/commands.json
     git status --short core/obsidian/src/main/resources/commands.json
 
+# check features.json, what this app has of the shared specs, with the sibling daftar-linux checkout's script
+features-check:
+    node "${DAFTAR_LINUX:-../daftar-linux}/tools/features.mjs" check .
+
 # install the debug apk on the connected device
 install: build
     ./gradlew installDebug
@@ -155,6 +159,9 @@ verify-apk apk="app/build/outputs/apk/release/app-release.apk":
 bump version:
     #!/usr/bin/env bash
     set -euo pipefail
+    # What features.json has waiting for a release gets this version; first,
+    # so without daftar-linux beside this repository nothing is half done.
+    node "${DAFTAR_LINUX:-../daftar-linux}/tools/features.mjs" stamp . "{{ version }}"
     # A monotonic integer derived from the version, so it can never go
     # backwards and never needs remembering. 0.2.0 -> 200, 1.12.3 -> 11203.
     code=$(echo "{{ version }}" | awk -F. '{ printf "%d", $1 * 10000 + $2 * 100 + $3 }')
