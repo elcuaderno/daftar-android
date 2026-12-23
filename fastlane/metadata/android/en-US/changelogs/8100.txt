@@ -1,0 +1,5 @@
+A tick or a new status no longer deletes words of a task: text after ✅ or ⛔ in the sentence stays.
+A task that repeats and deletes itself when done (🏁) gets its next day again.
+Dates are read after every form of an emoji such as ⏳.
+A link in a list, such as [x](…), is not a task.
+A note with very deep nesting no longer closes the app.
