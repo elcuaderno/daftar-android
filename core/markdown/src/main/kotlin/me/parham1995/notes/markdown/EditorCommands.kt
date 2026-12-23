@@ -130,7 +130,7 @@ object EditorCommands {
         onTask(text, at, start, end) { TaskLine.withStatus(it, status, today, statuses, waiting = waiting) }
 
     private val LIST_MARK = Regex("""^(\s*)([-*+]|\d+[.)])[ \t]+""")
-    private val BOX = Regex("""^\[[^\]\n]][ \t]?""")
+    private val BOX = Regex("""^\[[^\]\n]](?:[ \t]|$)""")
     private val HEADING = Regex("""^(#{1,6})[ \t]+""")
     private const val INDENT = "    "
     private const val HEADING_LEVELS = 6

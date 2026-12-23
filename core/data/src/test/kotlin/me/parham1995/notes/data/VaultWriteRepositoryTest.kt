@@ -12,7 +12,6 @@ import me.parham1995.notes.markdown.OkfTier
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertySheet
 import me.parham1995.notes.markdown.PropertyValue
-import me.parham1995.notes.markdown.TaskIds
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.TextEdit
 import me.parham1995.notes.sync.VaultWriter
@@ -901,7 +900,7 @@ class VaultWriteRepositoryTest {
         }
 
     @Test
-    fun `a blocker whose entry holds a space is taken away, not added again`() =
+    fun `words after a blocked mark are the task's text, and taking them away as a blocker changes nothing`() =
         runTest {
             val path = "Tasks/Spaced.md"
             files.write(vaultId, path, "- [ ] B ⛔ a1 b2 ⏳ 2026-12-05\n".toByteArray())
@@ -912,11 +911,11 @@ class VaultWriteRepositoryTest {
                     .taskDao()
                     .open(vaultId)
                     .first()
-                    .single { it.text == "B" }
-            assertThat(TaskIds.list("a1 b2")).containsExactly("a1 b2")
+                    .single { it.text == "B ⛔ a1 b2" }
 
-            assertThat(writes.unblockTask(blocked, "a1 b2")).isEqualTo(WriteResult.Pushed)
-            assertThat(transport.content).isEqualTo("- [ ] B ⏳ 2026-12-05\n")
+            // An ID holds no space (`work-items.md`, section 3.2), so this is a sentence and not a list.
+            writes.unblockTask(blocked, "a1 b2")
+            assertThat(transport.content).isEqualTo("- [ ] B ⛔ a1 b2 ⏳ 2026-12-05\n")
         }
 
     @Test

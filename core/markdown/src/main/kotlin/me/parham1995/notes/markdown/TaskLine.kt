@@ -20,8 +20,10 @@ object TaskLine {
      *
      * Any single character is a status, as it is to the Tasks plugin and to
      * the parser: a line the note shows as a task has to be one this can tick.
+     * A space or the line's end follows the box, as in Obsidian:
+     * `- [x](https://example.com)` is a link in a list, not a task.
      */
-    private val LINE = Regex("""^(\s*(?:[-*+]|\d+[.)])\s+)\[([^\]\n])]\s*(.*)$""")
+    private val LINE = Regex("""^(\s*(?:[-*+]|\d+[.)])\s+)\[([^\]\n])](?:\s+|$)(.*)$""")
 
     fun isTask(raw: String): Boolean = LINE.matches(raw)
 
@@ -79,9 +81,10 @@ object TaskLine {
         val match = LINE.find(raw) ?: return null
         val (prefix, state, whole) = match.destructured
         if (!statuses.isOpen(state.single())) return null
-        if (whole.contains(DONE)) return null
         // A block id stays the line's last word: that is what makes it one.
         val (body, id) = splitBlockId(whole)
+        // The field, not the emoji: a ✅ in the sentence is the sentence's.
+        if (Parts("", body, "").has(DONE)) return null
         return "$prefix[x] ${fieldsSetIn(body, LEAVE_STATUS).trimEnd()} $DONE $today$id"
     }
 
@@ -561,7 +564,7 @@ object TaskLine {
 
         /**
          * The whole line with its text kept and [meta] written in the Tasks
-         * plugin's order -- priority, the rule, `⛔` then `🆔`, then the
+         * plugin's order -- priority, the rule, `🏁`, `⛔`, `🆔`, then the
          * dates -- as Linux's and the Mac's `edited` write them
          * (`work-items.md`, section 3.2). Kinds of the same rank keep the
          * order they were written in.
@@ -578,7 +581,7 @@ object TaskLine {
             metadata.meta.forEach { meta ->
                 val at = rest.indexOf(meta.emoji, cursor)
                 if (at < 0) return null
-                cursor = at + meta.emoji.length
+                cursor = TaskMetadata.pastSelector(rest, at + meta.emoji.length)
                 if (meta.emoji == emoji) {
                     // The value is what follows the symbol, trimmed; an empty
                     // one is an empty range just after the symbol.
@@ -695,7 +698,19 @@ object TaskLine {
 
     /** The order the signifiers are written in, by what each means ([TaskMetadata.meaningOf]). */
     private val ORDER =
-        listOf("priority", "recurring", "blocked", "id", "created", "start", "scheduled", "due", "cancelled", "done")
+        listOf(
+            "priority",
+            "recurring",
+            "onCompletion",
+            "blocked",
+            "id",
+            "created",
+            "start",
+            "scheduled",
+            "due",
+            "cancelled",
+            "done",
+        )
 
     /** What a change of status takes off: the reason and whom it waited for, given with the old status. */
     private val LEAVE_STATUS = mapOf<String, String?>(InlineFields.REASON to null, InlineFields.WAITING to null)
