@@ -374,4 +374,40 @@ class RobustnessTest {
         const val SEED = 50
         const val ROUNDS = 1_500
     }
+
+    // The nesting limits (docs/specs/nesting-limits.md in daftar-linux).
+
+    @Test
+    fun `a filter past the limits is not understood`() {
+        val many = 20_000
+        listOf(
+            "(".repeat(many) + "done" + ")".repeat(many),
+            "NOT (".repeat(many) + "done" + ")".repeat(many),
+            "(done)" + " OR (done)".repeat(many),
+            "filter by function " + "(".repeat(many) + "true" + ")".repeat(many),
+        ).forEach { line -> assertThat(TasksQuery.parse(line).notUnderstood).hasSize(1) }
+        listOf("(".repeat(60) + "done" + ")".repeat(60), "(done)" + " OR (done)".repeat(200))
+            .forEach { line -> assertThat(TasksQuery.parse(line).notUnderstood).isEmpty() }
+    }
+
+    @Test
+    fun `a yaml value nested past any use is null`() {
+        fun depth(node: YamlNode): Int =
+            when (node) {
+                is YamlNode.Sequence -> 1 + (node.values.maxOfOrNull(::depth) ?: 0)
+                is YamlNode.Mapping -> 1 + (node.pairs.maxOfOrNull { depth(it.second) } ?: 0)
+                else -> 0
+            }
+        val many = 20_000
+        val staircase = (0 until 2000).joinToString("") { " ".repeat(it) + "a:\n" }
+        listOf(
+            "a: " + "[".repeat(many) + "]".repeat(many),
+            "- ".repeat(many) + "a",
+            "- a: ".repeat(many) + "b: 1",
+            staircase,
+        ).forEach { source -> assertThat(depth(Yaml.parse(source))).isAtMost(65) }
+        assertThat(depth(Yaml.parse("a: " + "[".repeat(60) + "1" + "]".repeat(60)))).isEqualTo(61)
+        // What follows a value too deep is still read.
+        assertThat(Yaml.parse(staircase + "next: 1\n")["next"]?.string).isEqualTo("1")
+    }
 }

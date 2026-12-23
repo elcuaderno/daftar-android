@@ -105,6 +105,12 @@ class TaskExpression private constructor(
             return out
         }
 
+        // The bounds of a base's expressions; see BaseParser. A filter line's
+        // brackets and operators have them too (`docs/specs/nesting-limits.md`
+        // in daftar-linux).
+        internal const val MAX_NESTING = 64
+        internal const val MAX_STEPS = 200
+
         // Longest first, so `===` is not read as `==` and then `=`.
         private val OPERATORS =
             listOf("===", "!==", "==", "!=", "&&", "||", "!", "?", ":", "(", ")", "[", "]", ",", ".")
@@ -301,9 +307,6 @@ class TaskExpression private constructor(
             }
 
         private companion object {
-            // The bounds of a base's expressions; see BaseParser.
-            const val MAX_NESTING = 64
-            const val MAX_STEPS = 200
             val EQUALITY = setOf("===", "!==", "==", "!=")
 
             /** Dotted names that lead to a property without being one. */
