@@ -61,7 +61,7 @@ object Yaml {
                     }
                 }.toMutableList()
         val first = lines.firstOrNull() ?: return YamlNode.Null
-        return Reader(lines).block(first.indent)
+        return Reader(lines).block(first.indent, 0)
     }
 
     private fun isItem(text: String): Boolean = text == "-" || text.startsWith("- ")
@@ -71,12 +71,23 @@ object Yaml {
     ) {
         var at = 0
 
-        fun block(indent: Int): YamlNode {
+        fun block(
+            indent: Int,
+            depth: Int,
+        ): YamlNode {
             if (at >= lines.size) return YamlNode.Null
-            return if (isItem(lines[at].text)) list(indent) else map(indent)
+            if (depth == MAX_NESTING) {
+                // Its lines are passed over, so what follows it is still read.
+                while (at < lines.size && lines[at].indent >= indent) at++
+                return YamlNode.Null
+            }
+            return if (isItem(lines[at].text)) list(indent, depth) else map(indent, depth)
         }
 
-        private fun list(indent: Int): YamlNode {
+        private fun list(
+            indent: Int,
+            depth: Int,
+        ): YamlNode {
             val items = mutableListOf<YamlNode>()
             while (at < lines.size && lines[at].indent == indent && isItem(lines[at].text)) {
                 val text = lines[at].text
@@ -85,14 +96,18 @@ object Yaml {
                     rest.isEmpty() -> {
                         at++
                         items +=
-                            if (at < lines.size && lines[at].indent > indent) block(lines[at].indent) else YamlNode.Null
+                            if (at < lines.size && lines[at].indent > indent) {
+                                block(lines[at].indent, depth + 1)
+                            } else {
+                                YamlNode.Null
+                            }
                     }
 
                     splitKey(rest) != null || isItem(rest) -> {
                         // `- key: value` starts a map whose keys line up after the dash.
                         val inner = indent + text.length - rest.length
                         lines[at] = Line(inner, rest)
-                        items += block(inner)
+                        items += block(inner, depth + 1)
                     }
 
                     else -> items += scalar(rest, indent)
@@ -101,7 +116,10 @@ object Yaml {
             return YamlNode.Sequence(items)
         }
 
-        private fun map(indent: Int): YamlNode {
+        private fun map(
+            indent: Int,
+            depth: Int,
+        ): YamlNode {
             val entries = mutableListOf<Pair<String, YamlNode>>()
             while (at < lines.size && lines[at].indent == indent && !isItem(lines[at].text)) {
                 val split = splitKey(lines[at].text)
@@ -116,7 +134,7 @@ object Yaml {
                     val nested =
                         at < lines.size &&
                             (lines[at].indent > indent || (lines[at].indent == indent && isItem(lines[at].text)))
-                    entries += key to (if (nested) block(lines[at].indent) else YamlNode.Null)
+                    entries += key to (if (nested) block(lines[at].indent, depth + 1) else YamlNode.Null)
                 } else {
                     entries += key to scalar(value, indent)
                 }
@@ -169,14 +187,20 @@ object Yaml {
     }
 
     /** One value on one line: quoted, a flow list, or plain. */
-    internal fun inline(value: String): YamlNode {
+    internal fun inline(value: String): YamlNode = inline(value, 0)
+
+    private fun inline(
+        value: String,
+        depth: Int,
+    ): YamlNode {
         val text = stripComment(value)
         return when {
             text == "~" || text == "null" || text.isEmpty() -> YamlNode.Null
             text == "{}" -> YamlNode.Mapping(emptyList())
             text.startsWith("[") && text.endsWith("]") -> {
+                if (depth == MAX_NESTING) return YamlNode.Null
                 val inner = text.substring(1, text.length - 1).trim()
-                YamlNode.Sequence(if (inner.isEmpty()) emptyList() else splitFlow(inner).map(::inline))
+                YamlNode.Sequence(if (inner.isEmpty()) emptyList() else splitFlow(inner).map { inline(it, depth + 1) })
             }
             text.length >= 2 && text.startsWith("'") && text.endsWith("'") ->
                 YamlNode.Scalar(text.substring(1, text.length - 1).replace("''", "'"))
@@ -249,6 +273,14 @@ object Yaml {
         items += current.toString().trim()
         return items
     }
+
+    /**
+     * The most lists and maps one in another that are read, block or flow; a
+     * value deeper than that is null. The reader goes down by recursion, and a
+     * stack that overflows closes the app (`docs/specs/nesting-limits.md` in
+     * daftar-linux).
+     */
+    private const val MAX_NESTING = 64
 
     private const val KEY_PUNCTUATION = "_-. $/"
 }

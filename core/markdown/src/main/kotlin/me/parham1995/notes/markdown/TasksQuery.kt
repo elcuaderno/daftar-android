@@ -491,11 +491,15 @@ class TasksQuery private constructor(
     }
 
     /**
-     * `(a) AND (b)`, `(a) OR NOT (b)`, nested to any depth. Operators bind
-     * left to right, as written; a query that wants otherwise uses brackets.
+     * `(a) AND (b)`, `(a) OR NOT (b)`, nested. Operators bind left to right,
+     * as written; a query that wants otherwise uses brackets. Brackets and
+     * `NOT` one in another, and the operators of a line, have the limits a
+     * function line has.
      */
     private class Combination(
         private val text: String,
+        private var nesting: Int = 0,
+        private var steps: Int = 0,
     ) {
         private var at = 0
 
@@ -511,6 +515,7 @@ class TasksQuery private constructor(
                 skipSpace()
                 val op = OPERATORS.firstOrNull { text.startsWith(it, at, ignoreCase = true) } ?: return left
                 at += op.length
+                if (++steps > TaskExpression.MAX_STEPS) return null
                 val right = operand() ?: return null
                 val l = left
                 left =
@@ -527,7 +532,9 @@ class TasksQuery private constructor(
             skipSpace()
             NEGATION.matchAt(text, at)?.let { match ->
                 at += match.value.length - 1
+                if (++nesting > TaskExpression.MAX_NESTING) return null
                 val inner = operand() ?: return null
+                nesting--
                 return Filter { t, d -> !inner.test(t, d) }
             }
             if (at >= text.length || text[at] != '(') return null
@@ -536,7 +543,9 @@ class TasksQuery private constructor(
             at = close + 1
             // `NOT (` only: "not done" is a filter, not an operator.
             return if (inside.startsWith("(") || NEGATION.matchAt(inside, 0) != null) {
-                Combination(inside).parse()
+                if (nesting == TaskExpression.MAX_NESTING) return null
+                val nested = Combination(inside, nesting + 1, steps)
+                nested.parse().also { steps = nested.steps }
             } else {
                 filter(inside)
             }
