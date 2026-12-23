@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -234,6 +235,8 @@ class RendererScreenshotTest {
      * A code block's colours arrive from another thread, after the first
      * frame, and `waitForIdle` does not know to wait for them. The picture
      * does, or it would be of whichever frame happened to be drawn.
+     * A find mark is a span too, there from the first frame, and it has a
+     * background, which a colour of the code has not.
      *
      * The fence is yaml, one of the grammars this app carries itself: the
      * `highlights` library behind the other languages is Java 21 bytecode and
@@ -245,7 +248,7 @@ class RendererScreenshotTest {
                 .onNodeWithText(code, substring = true)
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.Text]
-                .any { it.spanStyles.isNotEmpty() }
+                .any { text -> text.spanStyles.any { it.item.background == Color.Unspecified } }
         }
     }
 
