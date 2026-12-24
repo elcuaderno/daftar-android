@@ -3,6 +3,7 @@ package me.parham1995.notes.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -14,9 +15,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import me.parham1995.notes.data.DarkPalette
+import me.parham1995.notes.data.LightPalette
 import me.parham1995.notes.data.ThemeChoice
+import me.parham1995.notes.obsidian.PaletteTable
 
 /**
  * The app wears the vault's own colours.
@@ -94,6 +99,16 @@ internal val NazScheme = nazScheme { it }
 /** naz, soft: naz with its colour strength capped ([SoftPalette]). */
 internal val NazSoftScheme = nazScheme { it.soft() }
 
+/** The scheme of a theme of `palettes.json`: naz's or Daylight's roles, each colour as [theme] has it. */
+internal fun PaletteTable.Theme.scheme(dark: Boolean): ColorScheme = if (dark) nazScheme(::of) else daylightScheme(::of)
+
+/** [color] as the theme has it; its alpha stays, and so does a colour the theme says nothing of. */
+internal fun PaletteTable.Theme.of(color: Color): Color =
+    color(color.toArgb() and RGB)?.let { Color(OPAQUE or it.toLong()).copy(alpha = color.alpha) } ?: color
+
+private const val RGB = 0xFFFFFF
+private const val OPAQUE = 0xFF000000L
+
 /**
  * naz's accents against paper.
  *
@@ -101,41 +116,43 @@ internal val NazSoftScheme = nazScheme { it.soft() }
  * green and aqua are legible on `#323232` and disappear on white. The rest are
  * naz's own, because a heading being orange is the part worth keeping.
  */
-internal val DaylightScheme =
+internal val DaylightScheme = daylightScheme { it }
+
+private fun daylightScheme(c: (Color) -> Color) =
     lightColorScheme(
-        background = Daylight.Paper,
-        onBackground = Daylight.Ink,
-        surface = Daylight.Paper,
-        onSurface = Daylight.Ink,
-        surfaceVariant = Daylight.Panel,
-        onSurfaceVariant = Daylight.FadedInk,
-        surfaceContainer = Daylight.Panel,
-        surfaceContainerHigh = Daylight.Panel,
-        surfaceContainerHighest = Daylight.Panel,
-        surfaceContainerLow = Daylight.Paper,
-        surfaceContainerLowest = Daylight.Paper,
-        primary = Daylight.Orange,
-        onPrimary = Daylight.Paper,
-        primaryContainer = Daylight.Orange.wash(Daylight.Paper, PAPER_WASH),
-        onPrimaryContainer = Daylight.Orange.legibleOn(Daylight.Orange.wash(Daylight.Paper, PAPER_WASH)),
-        secondary = Daylight.Blue,
-        onSecondary = Daylight.Paper,
-        secondaryContainer = Daylight.Blue.wash(Daylight.Paper, PAPER_WASH),
-        onSecondaryContainer = Daylight.Blue.legibleOn(Daylight.Blue.wash(Daylight.Paper, PAPER_WASH)),
-        tertiary = Daylight.Amber,
-        onTertiary = Daylight.Paper,
-        tertiaryContainer = Daylight.Amber,
-        onTertiaryContainer = Daylight.Paper,
-        error = Daylight.Red,
-        onError = Daylight.Paper,
-        errorContainer = Daylight.Red.wash(Daylight.Paper, PAPER_WASH),
-        onErrorContainer = Daylight.Red.legibleOn(Daylight.Red.wash(Daylight.Paper, PAPER_WASH)),
-        outline = Daylight.FadedInk,
-        outlineVariant = Daylight.Rule,
+        background = c(Daylight.Paper),
+        onBackground = c(Daylight.Ink),
+        surface = c(Daylight.Paper),
+        onSurface = c(Daylight.Ink),
+        surfaceVariant = c(Daylight.Panel),
+        onSurfaceVariant = c(Daylight.FadedInk),
+        surfaceContainer = c(Daylight.Panel),
+        surfaceContainerHigh = c(Daylight.Panel),
+        surfaceContainerHighest = c(Daylight.Panel),
+        surfaceContainerLow = c(Daylight.Paper),
+        surfaceContainerLowest = c(Daylight.Paper),
+        primary = c(Daylight.Orange),
+        onPrimary = c(Daylight.Paper),
+        primaryContainer = c(Daylight.Orange).wash(c(Daylight.Paper), PAPER_WASH),
+        onPrimaryContainer = c(Daylight.Orange).legibleOn(c(Daylight.Orange).wash(c(Daylight.Paper), PAPER_WASH)),
+        secondary = c(Daylight.Blue),
+        onSecondary = c(Daylight.Paper),
+        secondaryContainer = c(Daylight.Blue).wash(c(Daylight.Paper), PAPER_WASH),
+        onSecondaryContainer = c(Daylight.Blue).legibleOn(c(Daylight.Blue).wash(c(Daylight.Paper), PAPER_WASH)),
+        tertiary = c(Daylight.Amber),
+        onTertiary = c(Daylight.Paper),
+        tertiaryContainer = c(Daylight.Amber),
+        onTertiaryContainer = c(Daylight.Paper),
+        error = c(Daylight.Red),
+        onError = c(Daylight.Paper),
+        errorContainer = c(Daylight.Red).wash(c(Daylight.Paper), PAPER_WASH),
+        onErrorContainer = c(Daylight.Red).legibleOn(c(Daylight.Red).wash(c(Daylight.Paper), PAPER_WASH)),
+        outline = c(Daylight.FadedInk),
+        outlineVariant = c(Daylight.Rule),
         inverseSurface = Naz.Black,
         inverseOnSurface = Naz.White,
-        inversePrimary = Daylight.Orange,
-        scrim = Daylight.Rule,
+        inversePrimary = c(Daylight.Orange),
+        scrim = c(Daylight.Rule),
     )
 
 /**
@@ -186,7 +203,8 @@ fun ThemeChoice.isDark(): Boolean =
 @Composable
 fun NotesTheme(
     theme: ThemeChoice = ThemeChoice.DARK,
-    softDark: Boolean = false,
+    darkPalette: DarkPalette = DarkPalette.NAZ,
+    lightPalette: LightPalette = LightPalette.DAYLIGHT,
     /** The wallpaper's colours (Material You) for the app's chrome, from Android 12; naz's otherwise. */
     dynamic: Boolean = false,
     content: @Composable () -> Unit,
@@ -198,9 +216,8 @@ fun NotesTheme(
             when {
                 dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                     if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-                !dark -> DaylightScheme
-                softDark -> NazSoftScheme
-                else -> NazScheme
+                dark -> darkPalette.scheme
+                else -> lightPalette.scheme
             },
         motionScheme = MotionScheme.expressive(),
         typography = NazTypography,

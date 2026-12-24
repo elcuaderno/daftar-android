@@ -58,6 +58,7 @@ internal object SettingsWords {
             "android.about.build" to R.string.setting_android_about_build,
             "appearance.theme" to R.string.setting_appearance_theme,
             "appearance.dark_palette" to R.string.setting_appearance_dark_palette,
+            "appearance.light_palette" to R.string.setting_appearance_light_palette,
             "android.appearance.text_scale" to R.string.setting_android_appearance_text_scale,
             "android.appearance.line_spacing" to R.string.setting_android_appearance_line_spacing,
             "android.appearance.line_width" to R.string.setting_android_appearance_line_width,

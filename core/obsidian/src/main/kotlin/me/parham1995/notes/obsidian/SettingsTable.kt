@@ -126,8 +126,15 @@ object SettingsTable {
                 SettingsPage.APPEARANCE,
                 "Theme",
                 "appearance.dark_palette",
-                "Soft dark palette",
-                listOf("naz", "soft"),
+                "Dark palette",
+                listOf("naz", "soft", "Carbón", "carbon", "Nítido noche", "nitido", "contrast", "OLED"),
+            ),
+            SettingRow(
+                SettingsPage.APPEARANCE,
+                "Theme",
+                "appearance.light_palette",
+                "Light palette",
+                listOf("Daylight", "Albero", "Nítido", "nitido", "contrast", "sepia"),
             ),
             SettingRow(
                 SettingsPage.APPEARANCE,

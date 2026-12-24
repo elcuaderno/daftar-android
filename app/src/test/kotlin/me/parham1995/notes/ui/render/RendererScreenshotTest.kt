@@ -38,6 +38,8 @@ import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import me.parham1995.notes.data.BaseAnswer
+import me.parham1995.notes.data.DarkPalette
+import me.parham1995.notes.data.LightPalette
 import me.parham1995.notes.data.ReadingSettings
 import me.parham1995.notes.data.ThemeChoice
 import me.parham1995.notes.markdown.BaseCell
@@ -155,8 +157,33 @@ class RendererScreenshotTest {
     /** naz, soft: the same hues with less colour strength (`appearance.dark_palette`). */
     @Test
     fun `a note, soft dark`() {
-        page(reading = ReadingSettings(softDark = true)) { Note(note) }
+        page(reading = ReadingSettings(darkPalette = DarkPalette.SOFT)) { Note(note) }
         capture("note_soft")
+    }
+
+    @Test
+    fun `a note, Carbón`() = inPalette("note_carbon", ReadingSettings(darkPalette = DarkPalette.CARBON))
+
+    @Test
+    fun `a note, Nítido noche`() =
+        inPalette("note_nitido_noche", ReadingSettings(darkPalette = DarkPalette.NITIDO_NOCHE))
+
+    @Test
+    fun `a note, Albero`() =
+        inPalette("note_albero", ReadingSettings(lightPalette = LightPalette.ALBERO), ThemeChoice.LIGHT)
+
+    @Test
+    fun `a note, Nítido`() =
+        inPalette("note_nitido", ReadingSettings(lightPalette = LightPalette.NITIDO), ThemeChoice.LIGHT)
+
+    /** The note and the blocks, a code block's panel among them, in a theme of `palettes.json`. */
+    private fun inPalette(
+        name: String,
+        reading: ReadingSettings,
+        theme: ThemeChoice = ThemeChoice.DARK,
+    ) {
+        page(theme, reading) { Note(note + "\n\n" + blocks) }
+        capture(name)
     }
 
     @Test
@@ -480,7 +507,7 @@ class RendererScreenshotTest {
         content: @Composable () -> Unit,
     ) {
         compose.setContent {
-            NotesTheme(theme, softDark = reading.softDark) {
+            NotesTheme(theme, reading.darkPalette, reading.lightPalette) {
                 CompositionLocalProvider(LocalReading provides reading, LocalLucide provides lucide) {
                     Surface(
                         Modifier

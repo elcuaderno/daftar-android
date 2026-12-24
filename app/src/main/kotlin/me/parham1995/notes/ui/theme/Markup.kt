@@ -51,6 +51,20 @@ internal open class MarkupColors(
             else -> muted
         }
 
+    /** The same roles, each colour as [c] has it. */
+    fun map(c: (Color) -> Color): MarkupColors =
+        MarkupColors(
+            Heading1 = c(Heading1),
+            Strong = c(Strong),
+            Italic = c(Italic),
+            Strike = c(Strike),
+            Raw = c(Raw),
+            Link = c(Link),
+            Math = c(Math),
+            Quote = c(Quote),
+            ListMarker = c(ListMarker),
+        )
+
     private companion object {
         const val LAST_IN_TEXT = 5
     }
@@ -92,20 +106,10 @@ internal object DaylightMarkup : MarkupColors(
 )
 
 /** naz's markdown roles with their strength capped, for naz, soft. */
-internal object NazSoftMarkup : MarkupColors(
-    Heading1 = NazMarkup.Heading1.soft(),
-    Strong = NazMarkup.Strong.soft(),
-    Italic = NazMarkup.Italic.soft(),
-    Strike = NazMarkup.Strike.soft(),
-    Raw = NazMarkup.Raw.soft(),
-    Link = NazMarkup.Link.soft(),
-    Math = NazMarkup.Math.soft(),
-    Quote = NazMarkup.Quote.soft(),
-    ListMarker = NazMarkup.ListMarker.soft(),
-)
+internal val NazSoftMarkup: MarkupColors = NazMarkup.map { it.soft() }
 
 /** The colours of code, by what a run of it is. */
-internal class CodeColors(
+internal data class CodeColors(
     private val comment: Color,
     private val string: Color,
     private val number: Color,
@@ -114,6 +118,10 @@ internal class CodeColors(
     private val punctuation: Color,
     private val mark: Color,
 ) {
+    /** The same roles, each colour as [c] has it. */
+    fun map(c: (Color) -> Color): CodeColors =
+        CodeColors(c(comment), c(string), c(number), c(keyword), c(key), c(punctuation), c(mark))
+
     fun of(kind: TokenKind): Color =
         when (kind) {
             TokenKind.COMMENT -> comment
@@ -152,12 +160,12 @@ internal val DaylightCode =
 
 /** The code colours of the editor on this scheme. */
 internal val ColorScheme.code: CodeColors
-    get() = if (background.luminance() > HALF) DaylightCode else NazCode
+    get() = themeColors?.code ?: if (background.luminance() > HALF) DaylightCode else NazCode
 
 /** The markup colours that belong on this scheme's background. */
 internal val ColorScheme.markup: MarkupColors
     get() =
-        when {
+        themeColors?.markup ?: when {
             background.luminance() > HALF -> DaylightMarkup
             background == SoftBlack -> NazSoftMarkup
             else -> NazMarkup

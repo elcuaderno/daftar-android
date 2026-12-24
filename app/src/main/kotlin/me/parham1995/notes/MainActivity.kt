@@ -178,7 +178,8 @@ class MainActivity : ComponentActivity() {
             val statuses by taskStatuses.collectAsStateWithLifecycle()
             NotesTheme(
                 theme = current.reading.theme,
-                softDark = current.reading.softDark,
+                darkPalette = current.reading.darkPalette,
+                lightPalette = current.reading.lightPalette,
                 dynamic = current.reading.dynamicColor,
             ) {
                 CompositionLocalProvider(

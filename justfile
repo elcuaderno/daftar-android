@@ -75,6 +75,15 @@ commands:
     cp "$spec" core/obsidian/src/main/resources/commands.json
     git status --short core/obsidian/src/main/resources/commands.json
 
+# copy the themes from the sibling daftar-linux checkout (look.md, "The other themes")
+palettes:
+    test -f ../daftar-linux/docs/specs/palettes.json
+    cp ../daftar-linux/docs/specs/palettes.json core/obsidian/src/main/resources/palettes.json
+
+# the launcher's and the status bar's images, from art/ (needs Pillow and rsvg-convert)
+icons:
+    python3 art/make-icons.py
+
 # check features.json, what this app has of the shared specs, with the sibling daftar-linux checkout's script
 features-check:
     node "${DAFTAR_LINUX:-../daftar-linux}/tools/features.mjs" check .

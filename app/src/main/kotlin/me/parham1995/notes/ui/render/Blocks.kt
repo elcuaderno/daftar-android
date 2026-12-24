@@ -104,12 +104,11 @@ import me.parham1995.notes.ui.inScript
 import me.parham1995.notes.ui.theme.AccentColors
 import me.parham1995.notes.ui.theme.Accents
 import me.parham1995.notes.ui.theme.Markup
-import me.parham1995.notes.ui.theme.NazScheme
-import me.parham1995.notes.ui.theme.NazSoftScheme
 import me.parham1995.notes.ui.theme.ReaderTints
 import me.parham1995.notes.ui.theme.ReaderType
-import me.parham1995.notes.ui.theme.SoftBlack
 import me.parham1995.notes.ui.theme.accent
+import me.parham1995.notes.ui.theme.code
+import me.parham1995.notes.ui.theme.codePanel
 import me.parham1995.notes.ui.theme.headingColor
 import me.parham1995.notes.ui.theme.legibleOn
 import me.parham1995.notes.ui.theme.literataHeading
@@ -418,15 +417,15 @@ private fun CodeBlockView(
     modifier: Modifier,
 ) {
     var highlighted by remember(block.id) { mutableStateOf<AnnotatedString?>(null) }
-    LaunchedEffect(block.id) {
-        highlighted = CodeHighlighter.highlight(block.code, block.language)
+    val panel = MaterialTheme.colorScheme.codePanel
+    LaunchedEffect(block.id, panel) {
+        highlighted = CodeHighlighter.highlight(block.code, block.language, panel.code)
     }
 
-    // Always naz's dark panel, in either theme: the highlighter's colours
-    // are the editor's, chosen for a dark background, and on the light
-    // scheme's paper the plain code came out white on off-white.
-    // A code block is dark on paper too: naz, or naz, soft when the page is.
-    MaterialTheme(colorScheme = if (MaterialTheme.colorScheme.background == SoftBlack) NazSoftScheme else NazScheme) {
+    // Always a dark panel, in either theme: the highlighter's colours are the
+    // editor's, chosen for a dark background, and on the light scheme's paper
+    // the plain code came out white on off-white.
+    MaterialTheme(colorScheme = panel) {
         Surface(
             modifier = modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surfaceVariant,

@@ -9,16 +9,18 @@ import androidx.glance.material3.ColorProviders
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.parham1995.notes.data.DarkPalette
+import me.parham1995.notes.data.LightPalette
+import me.parham1995.notes.data.ReadingSettings
 import me.parham1995.notes.data.ThemeChoice
 import me.parham1995.notes.data.runCatchingUnlessCancelled
-import me.parham1995.notes.ui.theme.DaylightScheme
-import me.parham1995.notes.ui.theme.NazScheme
+import me.parham1995.notes.ui.theme.scheme
 
 /**
  * The widgets wear the vault's colours, as the app does.
  *
  * Not Glance's Material defaults and not the launcher's dynamic colours: the
- * same two schemes `NotesTheme` draws with, so a widget sitting under the app
+ * same schemes `NotesTheme` draws with, so a widget sitting under the app
  * is recognisably the same thing. The theme setting is read too -- a phone
  * set to dark whose owner chose the light reader gets light widgets, since
  * the choice was about reading and a widget is read.
@@ -26,9 +28,11 @@ import me.parham1995.notes.ui.theme.NazScheme
 internal fun widgetColors(
     theme: ThemeChoice,
     opacity: Int = 100,
+    darkPalette: DarkPalette = DarkPalette.NAZ,
+    lightPalette: LightPalette = LightPalette.DAYLIGHT,
 ): ColorProviders {
-    val dark = NazScheme.seeThrough(opacity)
-    val light = DaylightScheme.seeThrough(opacity)
+    val dark = darkPalette.scheme.seeThrough(opacity)
+    val light = lightPalette.scheme.seeThrough(opacity)
     return when (theme) {
         ThemeChoice.DARK -> ColorProviders(dark)
         ThemeChoice.LIGHT -> ColorProviders(light)
@@ -61,9 +65,9 @@ internal fun WidgetEntryPoint.liveColors(initial: ColorProviders): ColorProvider
         remember {
             settingsStore()
                 .settings
-                .map { it.reading.theme to it.reading.widgetOpacity }
+                .map { WidgetLook(it.reading) }
                 .distinctUntilChanged()
-                .map { (theme, opacity) -> widgetColors(theme, opacity) }
+                .map { it.colors() }
         }
     return live.collectAsState(initial).value
 }
@@ -77,5 +81,18 @@ internal suspend fun WidgetEntryPoint.widgetColors(): ColorProviders {
                 .first()
                 .reading
         }.getOrNull()
-    return widgetColors(reading?.theme ?: ThemeChoice.DARK, reading?.widgetOpacity ?: 100)
+    return WidgetLook(reading ?: ReadingSettings()).colors()
+}
+
+/** The settings a widget's colours are made of. */
+private data class WidgetLook(
+    val theme: ThemeChoice,
+    val opacity: Int,
+    val dark: DarkPalette,
+    val light: LightPalette,
+) {
+    constructor(reading: ReadingSettings) :
+        this(reading.theme, reading.widgetOpacity, reading.darkPalette, reading.lightPalette)
+
+    fun colors(): ColorProviders = widgetColors(theme, opacity, dark, light)
 }

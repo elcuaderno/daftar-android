@@ -166,7 +166,8 @@ internal fun VaultSettingsCard(
 internal fun vaultKeyLabel(key: String): Int =
     when (key) {
         VaultOverlay.THEME -> R.string.settings_theme
-        VaultOverlay.DARK_PALETTE -> R.string.settings_soft_dark
+        VaultOverlay.DARK_PALETTE -> R.string.settings_dark_palette
+        VaultOverlay.LIGHT_PALETTE -> R.string.settings_light_palette
         VaultOverlay.LIVE_PREVIEW -> R.string.settings_live_preview
         VaultOverlay.FORMAT_BAR -> R.string.settings_format_bar
         VaultOverlay.TEXT_SIZE -> R.string.settings_size

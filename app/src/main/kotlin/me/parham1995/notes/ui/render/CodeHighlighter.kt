@@ -1,7 +1,6 @@
 package me.parham1995.notes.ui.render
 
 import androidx.collection.LruCache
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import dev.snipme.highlights.Highlights
@@ -13,7 +12,9 @@ import kotlinx.coroutines.withContext
 import me.parham1995.notes.markdown.CodeGrammars
 import me.parham1995.notes.markdown.CodeToken
 import me.parham1995.notes.markdown.TokenKind
+import me.parham1995.notes.ui.theme.CodeColors
 import me.parham1995.notes.ui.theme.NazCode
+import me.parham1995.notes.ui.theme.codePanel
 
 /**
  * Colours code with the same palette the vault is written in.
@@ -62,9 +63,6 @@ object CodeHighlighter {
     /** True when the fence has a grammar rather than falling back to defaults. */
     fun isKnown(language: String?): Boolean = language?.lowercase() in languages || CodeGrammars.handles(language)
 
-    /** naz's groups: a code block is on naz's dark panel, whatever the page is. */
-    internal fun TokenKind.colour(): Color = NazCode.of(this)
-
     /**
      * What is coloured in [code], for the reader and for the editor alike.
      * Ours first where we have a grammar: the syntax library has none for
@@ -79,11 +77,13 @@ object CodeHighlighter {
             ?: runCatching { LibraryGrammars.tokenize(code, languages[language?.lowercase()] ?: "DEFAULT") }
                 .getOrDefault(emptyList())
 
-    suspend fun highlight(
+    internal suspend fun highlight(
         code: String,
         language: String?,
+        /** naz's groups, unless the block's panel is another dark theme's ([codePanel]). */
+        colors: CodeColors = NazCode,
     ): AnnotatedString {
-        val key = (language ?: "") + "|" + code.hashCode() + "|" + code.length
+        val key = (language ?: "") + "|" + code.hashCode() + "|" + code.length + "|" + colors.hashCode()
         cache.get(key)?.let { return it }
 
         // Long fences are not rare in a technical vault, and tokenising one on
@@ -93,7 +93,7 @@ object CodeHighlighter {
                 .Builder(code)
                 .apply {
                     tokens(code, language).forEach { token ->
-                        addStyle(SpanStyle(color = token.kind.colour()), token.start, token.end)
+                        addStyle(SpanStyle(color = colors.of(token.kind)), token.start, token.end)
                     }
                 }.toAnnotatedString()
                 .also { cache.put(key, it) }

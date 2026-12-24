@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" fill="currentColor" fill-rule="evenodd">
+ <g transform="translate(219 194) rotate(14) scale(0.97)">
+  <circle cx="-65" cy="-55" r="27"/>
+  <circle cx="65" cy="-55" r="27"/>
+  <path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M-92 6 C-92 -36 -52 -72 0 -72 S92 -36 92 13 Q92 26 83 36"/>
+  <path d="M-65 3 C-65 -10 -48 -30 -35 -30 C-16 -30 -13 -3 -23 10 C-34 25 -65 23 -65 3 Z M-55 1 C-56 7 -51 8 -47 5 Q-40 -1 -33 5 C-29 9 -24 6 -26 0 C-30 -13 -51 -13 -55 1 Z"/>
+  <g transform="scale(-1 1)">
+  <path d="M-65 3 C-65 -10 -48 -30 -35 -30 C-16 -30 -13 -3 -23 10 C-34 25 -65 23 -65 3 Z M-55 1 C-56 7 -51 8 -47 5 Q-40 -1 -33 5 C-29 9 -24 6 -26 0 C-30 -13 -51 -13 -55 1 Z"/>
+  </g>
+  <path d="M-13 12 C-13 2 13 2 13 12 Q13 18 0 23 Q-13 18 -13 12 Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M0 20 V29 M-21 28 Q-13 41 0 29 Q13 41 21 28"/>
+ </g>
+  <path fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M134 249 Q176 237 217 259 Q253 236 293 249 L301 301 Q253 292 217 314 Q181 292 130 301 Z M217 259 V313"/>
+  <path d="M112 204 Q107 196 115 191 Q123 186 129 194 L182 267 L186 287 Q186 291 182 289 L164 278 Z"/>
+</svg>

@@ -193,6 +193,7 @@ class SettingBinding<T : Any>(
 object VaultOverlay {
     const val THEME = "appearance.theme"
     const val DARK_PALETTE = "appearance.dark_palette"
+    const val LIGHT_PALETTE = "appearance.light_palette"
     const val LIVE_PREVIEW = "editor.live_preview"
     const val FORMAT_BAR = "editor.format_bar"
     const val TEXT_SIZE = "appearance.text_size"
@@ -333,17 +334,23 @@ object VaultOverlay {
             store.setRemoteImages(v)
         }
 
-    /** `"naz-soft"` is naz with its colour strength capped; `"naz"`, or nothing, is naz. */
-    val softDark =
+    val darkPalette =
         SettingBinding(
             DARK_PALETTE,
-            { it, _ -> it.text(DARK_PALETTE)?.let { said -> said == SOFT } },
-            { it.reading.softDark },
-            { s, v -> s.reading { copy(softDark = v) } },
-            { soft, _ -> DARK_PALETTE to TomlValue.Text(if (soft) SOFT else "naz") },
-        ) { store, v -> store.setSoftDark(v) }
+            { it, _ -> DarkPalette.parse(it.text(DARK_PALETTE)) },
+            { it.reading.darkPalette },
+            { s, v -> s.reading { copy(darkPalette = v) } },
+            { palette, _ -> DARK_PALETTE to TomlValue.Text(palette.key) },
+        ) { store, v -> store.setDarkPalette(v) }
 
-    private const val SOFT = "naz-soft"
+    val lightPalette =
+        SettingBinding(
+            LIGHT_PALETTE,
+            { it, _ -> LightPalette.parse(it.text(LIGHT_PALETTE)) },
+            { it.reading.lightPalette },
+            { s, v -> s.reading { copy(lightPalette = v) } },
+            { palette, _ -> LIGHT_PALETTE to TomlValue.Text(palette.key) },
+        ) { store, v -> store.setLightPalette(v) }
 
     /** The editor's drawn parts, the hidden marks first among them; `false` shows every mark. */
     val livePreview =
@@ -656,7 +663,8 @@ object VaultOverlay {
             lineWidth,
             blockWidth,
             remoteImages,
-            softDark,
+            darkPalette,
+            lightPalette,
             livePreview,
             formatBar,
             foldSections,

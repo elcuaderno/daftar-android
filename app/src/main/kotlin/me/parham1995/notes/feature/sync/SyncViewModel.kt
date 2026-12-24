@@ -19,8 +19,10 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.BrowserSort
 import me.parham1995.notes.data.CloneSettings
 import me.parham1995.notes.data.CrashLog
+import me.parham1995.notes.data.DarkPalette
 import me.parham1995.notes.data.FoldSections
 import me.parham1995.notes.data.ImagePolicy
+import me.parham1995.notes.data.LightPalette
 import me.parham1995.notes.data.LineWidth
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.SettingsWriter
@@ -441,7 +443,11 @@ class SyncViewModel
 
         fun setRemoteImages(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.remoteImages, enabled) }
 
-        fun setSoftDark(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.softDark, enabled) }
+        fun setDarkPalette(palette: DarkPalette) =
+            viewModelScope.launch { writer.set(VaultOverlay.darkPalette, palette) }
+
+        fun setLightPalette(palette: LightPalette) =
+            viewModelScope.launch { writer.set(VaultOverlay.lightPalette, palette) }
 
         fun setLivePreview(enabled: Boolean) = viewModelScope.launch { writer.set(VaultOverlay.livePreview, enabled) }
 

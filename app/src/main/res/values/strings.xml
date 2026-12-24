@@ -217,7 +217,7 @@
     <string name="widget_background_solid">Solid</string>
     <string name="widget_background_clear">Clear</string>
     <string name="help_widget_background">How much of the home screen widgets\' background is drawn. With less, the wallpaper shows through; the text keeps its colour, so choose a wallpaper it can be read on.</string>
-    <string name="help_theme">naz is a dark colourscheme and defines no light palette, so light keeps its accents against paper rather than pretending to be it.</string>
+    <string name="help_theme">Each of the two has colours of its own to choose, under this.</string>
     <string name="help_persian_font">Off uses the platform\'s Naskh, which has every glyph and draws them differently.</string>
     <string name="help_needs_token">Syncing over REST needs an access token. Add one above, or switch that repository to SSH.</string>
     <string name="help_needs_key">%1$s has no SSH key yet. Generate one above and add it to that repository as a read-only deploy key.</string>
@@ -671,8 +671,17 @@
     <string name="settings_dynamic_color">Colours from the wallpaper</string>
     <string name="help_dynamic_color">The app’s bars, buttons and backgrounds take the phone’s wallpaper colours (Material You). A note’s headings, tags and highlights keep their own colours. From Android 12.</string>
     <string name="settings_remote_images">Pictures from the web</string>
-    <string name="settings_soft_dark">Soft dark colours</string>
-    <string name="help_soft_dark">On, the dark theme keeps naz\'s hues with less colour strength, which is easier on the eyes in a long session.</string>
+    <string name="settings_dark_palette">Dark palette</string>
+    <string name="help_dark_palette">The soft one keeps naz\'s hues with less colour strength, for a long session. Carbón and Nítido noche are on black, and Nítido noche has the strongest contrast.</string>
+    <string name="palette_naz">naz</string>
+    <string name="palette_naz_soft">naz, soft</string>
+    <string name="palette_carbon" translatable="false">Carbón</string>
+    <string name="palette_nitido_noche" translatable="false">Nítido noche</string>
+    <string name="settings_light_palette">Light palette</string>
+    <string name="help_light_palette">Albero is warm sand. Nítido is on white and has the strongest contrast.</string>
+    <string name="palette_daylight" translatable="false">Daylight</string>
+    <string name="palette_albero" translatable="false">Albero</string>
+    <string name="palette_nitido" translatable="false">Nítido</string>
     <string name="help_remote_images">Off, a picture a note takes from another site is not asked for until you tap it, so opening a note tells no site that it was read.</string>
     <string name="remote_image_load">Load the picture from %1$s</string>
     <string name="help_hold_to_define">Keeping a finger on an English word in a note opens the dictionary. The word is selected too, for copying.</string>
@@ -1094,7 +1103,8 @@
     <string name="setting_android_about_journal">Journal</string>
     <string name="setting_android_about_build">About Daftar</string>
     <string name="setting_appearance_theme">Theme</string>
-    <string name="setting_appearance_dark_palette">Soft dark palette</string>
+    <string name="setting_appearance_dark_palette">Dark palette</string>
+    <string name="setting_appearance_light_palette">Light palette</string>
     <string name="setting_android_appearance_text_scale">Text size</string>
     <string name="setting_android_appearance_line_spacing">Line spacing</string>
     <string name="setting_android_appearance_line_width">Line width</string>

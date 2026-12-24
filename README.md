@@ -210,7 +210,8 @@ The shared keys this app has a setting for, written in the spec's unit when the 
 | `appearance.block_width` | how far a table, a code block, a diagram, display math or a picture alone on its line may grow past the line width, in em of the text size (60 by default, 0 keeps them inside it); only a window wider than the line width has room for it; read, there is no control for it here |
 | `appearance.remote_images` | pictures from the web; a vault can only turn them off |
 | `appearance.fold_sections` | whether notes open folded |
-| `appearance.dark_palette` | the dark theme's colours: naz, or naz with its colour strength capped |
+| `appearance.dark_palette` | the dark theme's colours: `naz`, `naz-soft` (its colour strength capped), `carbon` or `nitido-noche` (high contrast) |
+| `appearance.light_palette` | the light theme's colours: `daylight`, `albero` or `nitido` (high contrast) |
 | `editor.live_preview` | whether the editor draws a note as it reads: marks hidden until the caret is in them, a task's box, the date chips |
 | `editor.format_bar` | whether the editor shows its format bar over the keyboard for a selection |
 | `git.name`, `git.email` | the author of a commit, where the app's own is empty; read, never written |

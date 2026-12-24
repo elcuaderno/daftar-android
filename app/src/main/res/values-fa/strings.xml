@@ -217,7 +217,7 @@
     <string name="widget_background_solid">کامل</string>
     <string name="widget_background_clear">شفاف</string>
     <string name="help_widget_background">چه اندازه از پس‌زمینه ویجت‌های صفحه اصلی کشیده شود. با مقدار کمتر، تصویر زمینه از پشت آن دیده می‌شود؛ رنگ متن تغییر نمی‌کند، پس تصویر زمینه‌ای انتخاب کنید که متن روی آن خوانا باشد.</string>
-    <string name="help_theme">naz یک پوسته تاریک است و پالت روشنی تعریف نکرده، پس حالت روشن همان رنگ‌های تاکیدی را روی زمینه کاغذی نگه می‌دارد.</string>
+    <string name="help_theme">هر کدام از این دو حالت رنگ‌های خودش را دارد که در ادامه انتخاب می‌شود.</string>
     <string name="help_persian_font">خاموش که باشد، نسخ خود اندروید استفاده می‌شود؛ همه حروف را دارد و جور دیگری می‌کشد.</string>
     <string name="help_needs_token">همگام‌سازی با REST به توکن نیاز دارد. بالا یکی اضافه کنید، یا آن مخزن را روی SSH بگذارید.</string>
     <string name="help_needs_key">%1$s هنوز کلید SSH ندارد. بالا یکی بسازید و به عنوان deploy key فقط-خواندنی به آن مخزن اضافه کنید.</string>
@@ -667,8 +667,12 @@
     <string name="settings_dynamic_color">رنگ‌ها از تصویر زمینه</string>
     <string name="help_dynamic_color">نوارها، دکمه‌ها و پس‌زمینهٔ برنامه رنگ تصویر زمینهٔ گوشی را می‌گیرند (Material You). سرتیترها، برچسب‌ها و هایلایت‌های یادداشت رنگ خود را نگه می‌دارند. از اندروید ۱۲.</string>
     <string name="settings_remote_images">تصویرهای وب</string>
-    <string name="settings_soft_dark">رنگ‌های ملایم در حالت تیره</string>
-    <string name="help_soft_dark">اگر روشن باشد، حالت تیره همان رنگ‌های naz را با شدت کمتر نشان می‌دهد که در استفادهٔ طولانی برای چشم راحت‌تر است.</string>
+    <string name="settings_dark_palette">پالت تیره</string>
+    <string name="help_dark_palette">گزینهٔ ملایم همان رنگ‌های naz را با شدت کمتر نشان می‌دهد و برای استفادهٔ طولانی است. زمینهٔ Carbón و Nítido noche سیاه است و Nítido noche بیشترین تضاد رنگ را دارد.</string>
+    <string name="palette_naz">naz</string>
+    <string name="palette_naz_soft">naz ملایم</string>
+    <string name="settings_light_palette">پالت روشن</string>
+    <string name="help_light_palette">رنگ Albero شنی و گرم است. زمینهٔ Nítido سفید است و بیشترین تضاد رنگ را دارد.</string>
     <string name="help_remote_images">اگر خاموش باشد، تصویری که یادداشت از سایت دیگری می‌آورد تا وقتی رویش نزنید درخواست نمی‌شود؛ پس باز کردن یادداشت به هیچ سایتی خبر نمی‌دهد که خوانده شده.</string>
     <string name="remote_image_load">بارگیری تصویر از %1$s</string>
     <string name="help_hold_to_define">با نگه‌داشتن انگشت روی یک واژهٔ انگلیسی در نوشته، واژه‌نامه باز می‌شود. واژه برای رونوشت هم انتخاب می‌شود.</string>
@@ -1090,7 +1094,8 @@
     <string name="setting_android_about_journal">گزارش</string>
     <string name="setting_android_about_build">دربارهٔ دفتر</string>
     <string name="setting_appearance_theme">پوسته</string>
-    <string name="setting_appearance_dark_palette">پالت تیرهٔ ملایم</string>
+    <string name="setting_appearance_dark_palette">پالت تیره</string>
+    <string name="setting_appearance_light_palette">پالت روشن</string>
     <string name="setting_android_appearance_text_scale">اندازهٔ متن</string>
     <string name="setting_android_appearance_line_spacing">فاصلهٔ خطوط</string>
     <string name="setting_android_appearance_line_width">پهنای خط</string>

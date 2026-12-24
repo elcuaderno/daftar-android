@@ -34,7 +34,25 @@ internal class AccentColors(
     val pink: Color,
     val grey: Color,
     val warmGrey: Color,
-)
+) {
+    /** The same names, each colour as [c] has it. */
+    fun map(c: (Color) -> Color): AccentColors =
+        AccentColors(
+            red = c(red),
+            orange = c(orange),
+            yellow = c(yellow),
+            vividYellow = c(vividYellow),
+            springGreen = c(springGreen),
+            chartreuse = c(chartreuse),
+            limeGreen = c(limeGreen),
+            blue = c(blue),
+            aqua = c(aqua),
+            purple = c(purple),
+            pink = c(pink),
+            grey = c(grey),
+            warmGrey = c(warmGrey),
+        )
+}
 
 internal val NazAccents =
     AccentColors(
@@ -72,27 +90,12 @@ internal val DaylightAccents =
     )
 
 /** naz's accents with their strength capped, for naz, soft. */
-internal val NazSoftAccents =
-    AccentColors(
-        red = Naz.Red.soft(),
-        orange = Naz.Orange.soft(),
-        yellow = Naz.Yellow.soft(),
-        vividYellow = Naz.VividYellow.soft(),
-        springGreen = Naz.SpringGreen.soft(),
-        chartreuse = Naz.Chartreuse.soft(),
-        limeGreen = Naz.LimeGreen.soft(),
-        blue = Naz.Blue.soft(),
-        aqua = Naz.Aqua.soft(),
-        purple = Naz.Purple.soft(),
-        pink = Naz.Pink.soft(),
-        grey = Naz.Grey.soft(),
-        warmGrey = Naz.WarmGrey.soft(),
-    )
+internal val NazSoftAccents = NazAccents.map { it.soft() }
 
 /** The accents that belong on this scheme's background. */
 internal val ColorScheme.accents: AccentColors
     get() =
-        when {
+        themeColors?.accents ?: when {
             background.luminance() > HALF -> DaylightAccents
             background == SoftBlack -> NazSoftAccents
             else -> NazAccents

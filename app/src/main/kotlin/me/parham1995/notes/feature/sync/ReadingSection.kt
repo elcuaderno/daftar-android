@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
 import me.parham1995.notes.data.BrowserSort
+import me.parham1995.notes.data.DarkPalette
 import me.parham1995.notes.data.FoldSections
+import me.parham1995.notes.data.LightPalette
 import me.parham1995.notes.data.LineWidth
 import me.parham1995.notes.data.ReadingSettings
 import me.parham1995.notes.data.StartScreen
@@ -140,15 +142,48 @@ internal fun ReadingControl(
             )
         }
         "appearance.dark_palette" -> {
-            SwitchRow(
-                title = stringResource(R.string.settings_soft_dark),
-                vault = state.vaultKey(VaultOverlay.DARK_PALETTE, viewModel),
-                help = stringResource(R.string.help_soft_dark),
-                checked = reading.softDark,
-                onCheckedChange = viewModel::setSoftDark,
-                enabled = !fromVault.locks(VaultOverlay.DARK_PALETTE),
+            SettingLabel(
+                stringResource(R.string.settings_dark_palette),
+                state.vaultKey(VaultOverlay.DARK_PALETTE, viewModel),
             )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DarkPalette.entries.forEach { choice ->
+                    FilterChip(
+                        selected = reading.darkPalette == choice,
+                        onClick = { viewModel.setDarkPalette(choice) },
+                        enabled = !fromVault.locks(VaultOverlay.DARK_PALETTE),
+                        label = { Text(stringResource(choice.label)) },
+                    )
+                }
+            }
             FromVaultNote(fromVault, VaultOverlay.DARK_PALETTE)
+            Text(
+                stringResource(R.string.help_dark_palette),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        "appearance.light_palette" -> {
+            SettingLabel(
+                stringResource(R.string.settings_light_palette),
+                state.vaultKey(VaultOverlay.LIGHT_PALETTE, viewModel),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LightPalette.entries.forEach { choice ->
+                    FilterChip(
+                        selected = reading.lightPalette == choice,
+                        onClick = { viewModel.setLightPalette(choice) },
+                        enabled = !fromVault.locks(VaultOverlay.LIGHT_PALETTE),
+                        label = { Text(stringResource(choice.label)) },
+                    )
+                }
+            }
+            FromVaultNote(fromVault, VaultOverlay.LIGHT_PALETTE)
+            Text(
+                stringResource(R.string.help_light_palette),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         "android.appearance.dynamic_color" -> {
             SwitchRow(
@@ -349,6 +384,7 @@ internal val READING_KEYS: Set<String> =
         "android.appearance.line_width",
         "appearance.theme",
         "appearance.dark_palette",
+        "appearance.light_palette",
         "android.appearance.dynamic_color",
         "android.appearance.widget_opacity",
         "android.appearance.persian_font",
@@ -370,6 +406,26 @@ internal val READING_KEYS: Set<String> =
  * constant, which showed "recently_opened" lower-cased in whatever language
  * the phone was set to.
  */
+
+@get:StringRes
+private val DarkPalette.label: Int
+    get() =
+        when (this) {
+            DarkPalette.NAZ -> R.string.palette_naz
+            DarkPalette.SOFT -> R.string.palette_naz_soft
+            DarkPalette.CARBON -> R.string.palette_carbon
+            DarkPalette.NITIDO_NOCHE -> R.string.palette_nitido_noche
+        }
+
+@get:StringRes
+private val LightPalette.label: Int
+    get() =
+        when (this) {
+            LightPalette.DAYLIGHT -> R.string.palette_daylight
+            LightPalette.ALBERO -> R.string.palette_albero
+            LightPalette.NITIDO -> R.string.palette_nitido
+        }
+
 @get:StringRes
 private val ThemeChoice.label: Int
     get() =

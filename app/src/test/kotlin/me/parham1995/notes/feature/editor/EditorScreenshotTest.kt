@@ -21,6 +21,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import kotlinx.coroutines.runBlocking
+import me.parham1995.notes.data.DarkPalette
 import me.parham1995.notes.data.ReadingSettings
 import me.parham1995.notes.data.ThemeChoice
 import me.parham1995.notes.ui.LocalReading
@@ -158,7 +159,7 @@ class EditorScreenshotTest {
     fun `the editor, dark, with the caret in a bold word`() = editor("editor_dark", caret = note.indexOf("bold") + 2)
 
     @Test
-    fun `the editor, soft dark`() = editor("editor_soft", reading = ReadingSettings(softDark = true))
+    fun `the editor, soft dark`() = editor("editor_soft", reading = ReadingSettings(darkPalette = DarkPalette.SOFT))
 
     @Test
     fun `the editor, light`() = editor("editor_light", theme = ThemeChoice.LIGHT)
@@ -177,7 +178,7 @@ class EditorScreenshotTest {
         text: String = note,
     ) {
         compose.setContent {
-            NotesTheme(theme, softDark = reading.softDark) {
+            NotesTheme(theme, reading.darkPalette, reading.lightPalette) {
                 CompositionLocalProvider(LocalReading provides reading, LocalLucide provides lucide) {
                     Surface(
                         Modifier.testTag(PAGE).width(411.dp).wrapContentHeight(),

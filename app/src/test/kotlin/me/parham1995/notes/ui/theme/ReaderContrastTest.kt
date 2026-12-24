@@ -5,13 +5,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import me.parham1995.notes.data.DarkPalette
+import me.parham1995.notes.data.LightPalette
 import me.parham1995.notes.markdown.CalloutKind
 import me.parham1995.notes.markdown.HighlightColor
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskMeta
 import me.parham1995.notes.markdown.TaskTint
 import me.parham1995.notes.markdown.TokenKind
-import me.parham1995.notes.ui.render.CodeHighlighter
 import me.parham1995.notes.ui.render.chip
 import me.parham1995.notes.ui.render.highlightFill
 import me.parham1995.notes.ui.render.markerColor
@@ -45,7 +46,11 @@ class ReaderContrastTest {
             Palette("light", DaylightScheme, DaylightAccents, DaylightMarkup),
             Palette("dark", NazScheme, NazAccents, NazMarkup),
             Palette("soft", NazSoftScheme, NazSoftAccents, NazSoftMarkup),
-        )
+        ) +
+            (
+                DarkPalette.entries.drop(2).map { it.key to it.scheme } +
+                    LightPalette.entries.drop(1).map { it.key to it.scheme }
+            ).map { (name, scheme) -> Palette(name, scheme, scheme.accents, scheme.markup) }
 
     @Test
     fun `a callout's title, body and icon read on its panel`() =
@@ -133,16 +138,18 @@ class ReaderContrastTest {
             )
         }
 
-    /** A code block is naz's dark panel on every page, so its colours are measured on that panel alone. */
+    /** A code block is a dark panel on every page, so its colours are measured on that panel alone. */
     @Test
     fun `a code block's colours read on its panel`() {
-        listOf("dark" to NazScheme, "soft" to NazSoftScheme).forEach { (name, scheme) ->
+        each { p ->
+            val name = p.name
+            val scheme = p.scheme.codePanel
             val panel = scheme.surfaceVariant
             body("$name code", scheme.onSurface, panel)
             body("$name language", scheme.secondary, panel)
             body("$name unknown language", scheme.onSurfaceVariant, panel)
             TokenKind.entries.forEach { kind ->
-                body("$name $kind", with(CodeHighlighter) { kind.colour() }, panel)
+                body("$name $kind", scheme.code.of(kind), panel)
             }
         }
     }

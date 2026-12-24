@@ -130,6 +130,39 @@ enum class ThemeChoice {
     }
 }
 
+/** The dark theme's colours. */
+enum class DarkPalette(
+    /** The value of `appearance.dark_palette`. */
+    val key: String,
+) {
+    NAZ("naz"),
+
+    /** naz with its colour strength capped. */
+    SOFT("naz-soft"),
+    CARBON("carbon"),
+    NITIDO_NOCHE("nitido-noche"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): DarkPalette? = entries.firstOrNull { it.key == raw }
+    }
+}
+
+/** The light theme's colours. */
+enum class LightPalette(
+    /** The value of `appearance.light_palette`. */
+    val key: String,
+) {
+    DAYLIGHT("daylight"),
+    ALBERO("albero"),
+    NITIDO("nitido"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): LightPalette? = entries.firstOrNull { it.key == raw }
+    }
+}
+
 /**
  * Whether a note opens with its sections folded, each heading saying what is
  * under it: as the vault says ([VAULT], the default), [ALWAYS] or [NEVER].
@@ -288,8 +321,10 @@ data class ReadingSettings(
      * default, as there.
      */
     val remoteImages: Boolean = true,
-    /** The dark theme is naz, soft: naz with its colour strength capped (`appearance.dark_palette`). */
-    val softDark: Boolean = false,
+    /** The dark theme's colours (`appearance.dark_palette`). */
+    val darkPalette: DarkPalette = DarkPalette.NAZ,
+    /** The light theme's colours (`appearance.light_palette`). */
+    val lightPalette: LightPalette = LightPalette.DAYLIGHT,
     /**
      * The editor draws a note as it reads: the marks of an element show only
      * while the caret is in it (`editor.live_preview`). Off, every mark shows.
@@ -612,7 +647,11 @@ class SettingsStore
                             showHiddenFiles = preferences[SHOW_HIDDEN_FILES] ?: false,
                             widgetOpacity = (preferences[WIDGET_OPACITY] ?: 100).coerceIn(0, 100),
                             remoteImages = preferences[REMOTE_IMAGES] ?: true,
-                            softDark = preferences[SOFT_DARK] ?: false,
+                            // Before there were four, the choice was naz or naz, soft.
+                            darkPalette =
+                                DarkPalette.parse(preferences[DARK_PALETTE])
+                                    ?: if (preferences[SOFT_DARK] == true) DarkPalette.SOFT else DarkPalette.NAZ,
+                            lightPalette = LightPalette.parse(preferences[LIGHT_PALETTE]) ?: LightPalette.DAYLIGHT,
                             livePreview = preferences[LIVE_PREVIEW] ?: true,
                             formatBar = preferences[FORMAT_BAR] ?: true,
                             foldSections = FoldSections.parse(preferences[FOLD_SECTIONS]),
@@ -859,8 +898,12 @@ class SettingsStore
             context.settingsDataStore.edit { it[REMOTE_IMAGES] = enabled }
         }
 
-        suspend fun setSoftDark(enabled: Boolean) {
-            context.settingsDataStore.edit { it[SOFT_DARK] = enabled }
+        suspend fun setDarkPalette(palette: DarkPalette) {
+            context.settingsDataStore.edit { it[DARK_PALETTE] = palette.key }
+        }
+
+        suspend fun setLightPalette(palette: LightPalette) {
+            context.settingsDataStore.edit { it[LIGHT_PALETTE] = palette.key }
         }
 
         suspend fun setLivePreview(enabled: Boolean) {
@@ -990,6 +1033,8 @@ class SettingsStore
             val WIDGET_OPACITY = intPreferencesKey("widget_opacity")
             val REMOTE_IMAGES = booleanPreferencesKey("reading_remote_images")
             val SOFT_DARK = booleanPreferencesKey("reading_soft_dark")
+            val DARK_PALETTE = stringPreferencesKey("reading_dark_palette")
+            val LIGHT_PALETTE = stringPreferencesKey("reading_light_palette")
             val LIVE_PREVIEW = booleanPreferencesKey("editor_live_preview")
             val FORMAT_BAR = booleanPreferencesKey("editor_format_bar")
             val FOLD_SECTIONS = stringPreferencesKey("reading_fold_sections")
