@@ -149,7 +149,7 @@ class VaultFileStore
          */
         suspend fun deleteVault(vaultId: Long) =
             withContext(Dispatchers.IO) {
-                rootOf(vaultId).deleteRecursively()
+                rootOf(vaultId).deleteTree()
                 Unit
             }
 
@@ -166,7 +166,7 @@ class VaultFileStore
 
         suspend fun clear() =
             withContext(Dispatchers.IO) {
-                root.deleteRecursively()
+                root.deleteTree()
                 Unit
             }
 
@@ -188,3 +188,13 @@ class VaultFileStore
             fun normalize(path: String): String = Normalizer.normalize(path, Normalizer.Form.NFC)
         }
     }
+
+/**
+ * Deletes this file or directory, and for a symbolic link only the link.
+ * Kotlin's `File.deleteRecursively` goes through a link to a directory and
+ * empties what it points at, and a repository may commit a link to anywhere.
+ */
+internal fun File.deleteTree(): Boolean {
+    if (!Files.isSymbolicLink(toPath())) listFiles()?.forEach { it.deleteTree() }
+    return delete()
+}
