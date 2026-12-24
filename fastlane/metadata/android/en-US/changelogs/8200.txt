@@ -1,0 +1,3 @@
+The buttons under a note leave the screen when you scroll down. They no longer stop on Android's Back, Home and Recents.
+Italic is green again, in a note and in the editor, so it can be seen in Persian too.
+Removing a vault deletes only a link in it, never the files the link points at.
