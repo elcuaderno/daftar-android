@@ -180,8 +180,8 @@ internal data class EditorLook(
                     fontWeight = EditorMetrics.headingWeight(level),
                 )
             EditorStyle.STRONG -> SpanStyle(color = markup.Strong, fontWeight = EditorMetrics.Strong)
-            // Slanted, in the text's colour.
-            EditorStyle.EMPHASIS -> SpanStyle(fontStyle = FontStyle.Italic)
+            // Persian has no slanted letters: there the colour is all that shows it.
+            EditorStyle.EMPHASIS -> SpanStyle(color = markup.Italic, fontStyle = FontStyle.Italic)
             EditorStyle.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
             EditorStyle.CODE ->
                 SpanStyle(

@@ -107,13 +107,12 @@ class EditorStylerTest {
     }
 
     @Test
-    fun `bold is 650 in the strong colour and italic is slanted in the text's colour`() {
+    fun `bold is 650 in the strong colour and italic is slanted in its own`() {
         val drawn = draw("some **bold** and *slanted* text")
         assertThat(drawn.styleAt("bold").fontWeight).isEqualTo(FontWeight(650))
         assertThat(drawn.styleAt("bold").color).isEqualTo(NazMarkup.Strong)
         assertThat(drawn.styleAt("slanted").fontStyle).isEqualTo(FontStyle.Italic)
-        // No colour of its own: it is drawn in the text's.
-        assertThat(drawn.styleAt("slanted").color).isEqualTo(Color.Unspecified)
+        assertThat(drawn.styleAt("slanted").color).isEqualTo(NazMarkup.Italic)
     }
 
     @Test

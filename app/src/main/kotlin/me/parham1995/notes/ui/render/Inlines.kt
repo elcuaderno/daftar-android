@@ -116,7 +116,7 @@ internal fun annotate(
  * paper orange bold on a red highlight read at 2.9:1. A link keeps its hue,
  * the fill gets no text colour of its own (`look.md`, Highlight).
  *
- * [coloured] is true inside bold, strike or a link, which give their words a
+ * [coloured] is true inside bold, italic, strike or a link, which give their words a
  * colour of their own: the page's text colour is toned for a highlight only
  * where nothing inside it has set one, or it would paint over bold's orange.
  */
@@ -165,8 +165,14 @@ private fun appendInlines(
 
             // @markup.italic
             is MdInline.Emphasis ->
-                // Slanted, in the text's own colour (look.md in daftar-linux's docs/specs).
-                builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                // Persian has no slanted letters: there the colour is all that shows it.
+                // In bold, strike or a link it takes theirs (look.md in daftar-linux's docs/specs).
+                builder.withStyle(
+                    SpanStyle(
+                        color = if (coloured) Color.Unspecified else own(colors.markup.Italic),
+                        fontStyle = FontStyle.Italic,
+                    ),
+                ) {
                     appendInlines(
                         builder,
                         node.children,
@@ -176,7 +182,7 @@ private fun appendInlines(
                         formulas,
                         persianFont,
                         marked,
-                        coloured,
+                        coloured = true,
                     )
                 }
 
