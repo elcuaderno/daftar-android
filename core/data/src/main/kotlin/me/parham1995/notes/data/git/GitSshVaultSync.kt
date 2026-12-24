@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import me.parham1995.notes.data.deleteTree
 import me.parham1995.notes.data.describeChain
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.LocalState
@@ -864,6 +865,6 @@ class GitSshVaultSync(
  */
 internal fun prepareCloneTarget(target: File) {
     if (File(target, org.eclipse.jgit.lib.Constants.DOT_GIT).isDirectory) return
-    target.listFiles()?.forEach { it.deleteRecursively() }
+    target.listFiles()?.forEach { it.deleteTree() }
     target.mkdirs()
 }
