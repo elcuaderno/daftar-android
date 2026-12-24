@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * A highlight is a tint under the text, and what is inside it keeps its own
- * colours: bold its orange, italic the text's (`look.md` in daftar-linux's
+ * colours: bold its orange, italic its green (`look.md` in daftar-linux's
  * `docs/specs/`). On the solid fill of before, orange on amber did not read;
  * on the tint, bold keeps its hue and is toned until it reads on the fill.
  */
@@ -56,7 +56,7 @@ class HighlightRenderingTest {
             val fill = highlightFill(null, colors.accents).washOver(colors.background, ReaderTints.HIGHLIGHT)
             assertThat(bold.item.color).isEqualTo(colors.markup.Strong.legibleOn(fill))
             assertThat(Contrast.ratio(bold.item.color, fill)).isAtLeast(Contrast.BODY)
-            assertThat(italic.item.color).isEqualTo(Color.Unspecified)
+            assertThat(italic.item.color).isEqualTo(colors.markup.Italic.legibleOn(fill))
         }
     }
 
@@ -102,12 +102,20 @@ class HighlightRenderingTest {
                 .single { it.item.fontWeight == FontWeight.SemiBold }
                 .item.color,
         ).isEqualTo(dark.markup.Strong)
-        // Italic is slanted, in the text's own colour.
+        // Persian has no slanted letters: the colour is what shows it.
         assertThat(
             text.spanStyles
                 .single { it.item.fontStyle == FontStyle.Italic }
                 .item.color,
-        ).isEqualTo(Color.Unspecified)
+        ).isEqualTo(dark.markup.Italic)
+    }
+
+    @Test
+    fun `italic inside bold and around it leaves the words bold's colour`() {
+        for (markdown in listOf("**a _word_ b**", "_a **word** b_", "***word***")) {
+            val text = annotated(markdown)
+            assertThat(text.colourAt(text.text.indexOf("word"))).isEqualTo(dark.markup.Strong)
+        }
     }
 
     @Test
