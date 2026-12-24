@@ -300,4 +300,15 @@ class EditorMarkupTest {
             }
         }
     }
+
+    @Test
+    fun `an opening fence names its language, and no other line does`() {
+        fun languages(note: String) =
+            EditorDocument().run {
+                update(note)
+                (0 until size).map { line(it).language }
+            }
+        assertThat(languages("``` go title\nx\n```\ntext")).containsExactly("go", null, null, null).inOrder()
+        assertThat(languages("> ~~~\n> x\n> ~~~")).containsExactly("", null, null).inOrder()
+    }
 }

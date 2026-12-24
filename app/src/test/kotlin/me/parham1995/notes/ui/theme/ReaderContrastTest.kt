@@ -147,6 +147,13 @@ class ReaderContrastTest {
         }
     }
 
+    /** The editor has no panel under its code, so there the page itself is the ground. */
+    @Test
+    fun `the editor's code colours read on the page`() =
+        each { p ->
+            TokenKind.entries.forEach { body("${p.name} $it", p.scheme.code.of(it), p.scheme.background) }
+        }
+
     @Test
     fun `a colour that already reads is left as it is`() {
         val ink = DaylightScheme.onBackground

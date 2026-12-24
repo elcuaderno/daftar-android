@@ -103,6 +103,43 @@ class EditorScreenshotTest {
         - [ ] کار فارسی 📅 2026-11-23
         """.trimIndent()
 
+    /** Code in three languages and in a callout, with a comment over two lines. */
+    private val code =
+        """
+        ## Setup
+
+        ```bash
+        # Install it, then look at the log.
+        export HOST=example.org
+        for name in one two; do
+          sudo systemctl restart "${'$'}name" && echo "done: ${'$'}HOST"
+        done
+        ```
+
+        ```yaml
+        # The service.
+        name: daftar
+        port: 8080
+        enabled: true
+        ```
+
+        > [!tip] The query
+        > ```sql
+        > SELECT id, count(*) /* every row
+        >   of the table */ FROM notes WHERE id > 42
+        > ```
+
+        ```
+        No language is named here.
+        ```
+        """.trimIndent()
+
+    @Test
+    fun `code in the editor, dark`() = editor("editor_code_dark", text = code)
+
+    @Test
+    fun `code in the editor, light`() = editor("editor_code_light", text = code, theme = ThemeChoice.LIGHT)
+
     @Test
     fun `tasks in the editor, dark`() =
         editor(

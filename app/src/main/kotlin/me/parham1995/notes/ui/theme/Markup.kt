@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import me.parham1995.notes.markdown.TokenKind
 
 /**
  * naz's `@markup.*` groups, which are what it paints markdown with in the
@@ -102,6 +103,56 @@ internal object NazSoftMarkup : MarkupColors(
     Quote = NazMarkup.Quote.soft(),
     ListMarker = NazMarkup.ListMarker.soft(),
 )
+
+/** The colours of code, by what a run of it is. */
+internal class CodeColors(
+    private val comment: Color,
+    private val string: Color,
+    private val number: Color,
+    private val keyword: Color,
+    private val key: Color,
+    private val punctuation: Color,
+    private val mark: Color,
+) {
+    fun of(kind: TokenKind): Color =
+        when (kind) {
+            TokenKind.COMMENT -> comment
+            TokenKind.STRING -> string
+            TokenKind.NUMBER -> number
+            TokenKind.KEYWORD -> keyword
+            TokenKind.KEY -> key
+            TokenKind.PUNCTUATION -> punctuation
+            TokenKind.MARK -> mark
+        }
+}
+
+/** naz's own groups: the reader's code panel on every page, and the editor's code on both dark ones. */
+internal val NazCode =
+    CodeColors(
+        comment = Naz.Grey,
+        string = Naz.Chartreuse,
+        number = Naz.Purple,
+        keyword = Naz.Aqua,
+        key = Naz.Orange,
+        punctuation = Naz.WhiteDarker,
+        mark = Naz.VividYellow,
+    )
+
+/** The same roles on paper, where the editor's code has no dark panel: the desktops' `--code-…` colours. */
+internal val DaylightCode =
+    CodeColors(
+        comment = Daylight.FadedInk,
+        string = Color(0xFF527000), // chartreuse, darker than Olive
+        number = Daylight.Purple,
+        keyword = Daylight.Teal,
+        key = Daylight.Orange,
+        punctuation = Daylight.FadedInk,
+        mark = Daylight.Amber,
+    )
+
+/** The code colours of the editor on this scheme. */
+internal val ColorScheme.code: CodeColors
+    get() = if (background.luminance() > HALF) DaylightCode else NazCode
 
 /** The markup colours that belong on this scheme's background. */
 internal val ColorScheme.markup: MarkupColors

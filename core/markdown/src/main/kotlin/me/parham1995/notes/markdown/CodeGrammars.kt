@@ -7,8 +7,12 @@ enum class TokenKind {
     NUMBER,
     KEYWORD,
 
-    /** The name half of a mapping: a YAML key, a TOML setting, an HCL argument. */
+    /** The name half of a mapping: a YAML key, a TOML setting, an HCL argument. A shell's variable too. */
     KEY,
+
+    /** A comma, a colon, a full stop; and a bracket or an operator. Only the syntax library tells these. */
+    PUNCTUATION,
+    MARK,
 }
 
 data class CodeToken(
@@ -18,7 +22,7 @@ data class CodeToken(
 )
 
 /**
- * Colouring for the languages the syntax library has no grammar for.
+ * Colouring for the languages the syntax library has no grammar for, or a poor one.
  *
  * It has about twenty-five, and this vault writes in ninety-two. The gap is not
  * a long tail: `yaml` alone is 1,550 of its 12,393 fences, and with `sql`,
@@ -45,7 +49,60 @@ object CodeGrammars {
         val keys: Boolean = false,
         /** Keywords are matched without regard to case, as SQL is written. */
         val ignoreCase: Boolean = false,
+        /**
+         * As a shell reads: `$name`, `${name}` and the `name` of `name=` are
+         * variables, a `#` is a comment only after a space, and a backslash
+         * takes the next character with it.
+         */
+        val shell: Boolean = false,
     )
+
+    /** The syntax library has one, but it knows neither `for` nor `$HOME`. */
+    private val SHELL =
+        Grammar(
+            shell = true,
+            keywords =
+                setOf(
+                    "if",
+                    "then",
+                    "else",
+                    "elif",
+                    "fi",
+                    "for",
+                    "while",
+                    "until",
+                    "do",
+                    "done",
+                    "case",
+                    "esac",
+                    "in",
+                    "function",
+                    "return",
+                    "exit",
+                    "break",
+                    "continue",
+                    "local",
+                    "export",
+                    "readonly",
+                    "declare",
+                    "unset",
+                    "shift",
+                    "trap",
+                    "source",
+                    "alias",
+                    "eval",
+                    "exec",
+                    "echo",
+                    "printf",
+                    "read",
+                    "set",
+                    "test",
+                    "cd",
+                    "sudo",
+                    "true",
+                    "false",
+                ),
+        )
 
     private val YAML = Grammar(keys = true, keywords = setOf("true", "false", "null", "yes", "no", "on", "off"))
 
@@ -313,6 +370,11 @@ object CodeGrammars {
 
     private val BY_NAME =
         mapOf(
+            "bash" to SHELL,
+            "sh" to SHELL,
+            "zsh" to SHELL,
+            "shell" to SHELL,
+            "console" to SHELL,
             "yaml" to YAML,
             "yml" to YAML,
             "json" to JSON,
@@ -371,6 +433,21 @@ object CodeGrammars {
                 continue
             }
 
+            if (grammar.shell && char == '\\') {
+                // Not over the line's end, which the next line's start needs.
+                at += if (at + 1 < code.length && code[at + 1] != '\n') 2 else 1
+                atLineStart = false
+                continue
+            }
+
+            val variable = if (grammar.shell && char == '$') variableEnd(code, at) else at
+            if (variable > at) {
+                tokens += CodeToken(at, variable, TokenKind.KEY)
+                at = variable
+                atLineStart = false
+                continue
+            }
+
             val block = grammar.blockComment
             if (block != null && code.startsWith(block.first, at)) {
                 val closeAt = code.indexOf(block.second, at + block.first.length)
@@ -382,7 +459,7 @@ object CodeGrammars {
             }
 
             val lineComment = grammar.lineComments.firstOrNull { code.startsWith(it, at) }
-            if (lineComment != null && (at == 0 || code[at - 1] != '$')) {
+            if (lineComment != null && startsComment(code, at, grammar)) {
                 val end = code.indexOf('\n', at).let { if (it < 0) code.length else it }
                 tokens += CodeToken(at, end, TokenKind.COMMENT)
                 at = end
@@ -411,10 +488,16 @@ object CodeGrammars {
                 while (end < code.length && code[end].isWordPart()) end++
                 val word = code.substring(at, end)
 
-                val isKey = grammar.keys && atLineStart && followedByAssignment(code, end)
+                val isKey =
+                    when {
+                        grammar.shell -> code.getOrNull(end) == '='
+                        else -> grammar.keys && atLineStart && followedByAssignment(code, end)
+                    }
                 val isKeyword =
-                    grammar.keywords.any {
-                        if (grammar.ignoreCase) it.equals(word, ignoreCase = true) else it == word
+                    if (grammar.ignoreCase) {
+                        grammar.keywords.any { it.equals(word, ignoreCase = true) }
+                    } else {
+                        word in grammar.keywords
                     }
 
                 when {
@@ -430,6 +513,38 @@ object CodeGrammars {
             at++
         }
         return tokens
+    }
+
+    /** Whether the comment mark at [at] starts one: `$#` never does, and in a shell neither does `a#b`. */
+    private fun startsComment(
+        code: String,
+        at: Int,
+        grammar: Grammar,
+    ): Boolean {
+        val before = code.getOrNull(at - 1) ?: return true
+        return if (grammar.shell) before.isWhitespace() else before != '$'
+    }
+
+    /** Where the shell variable that starts at the `$` at [at] ends, or [at] when it is none: a prompt, a `$(`. */
+    private fun variableEnd(
+        code: String,
+        at: Int,
+    ): Int {
+        val next = code.getOrNull(at + 1) ?: return at
+        return when {
+            next == '{' -> {
+                val close = code.indexOf('}', at)
+                val line = code.indexOf('\n', at).let { if (it < 0) code.length else it }
+                if (close in 0 until line) close + 1 else at
+            }
+            next.isLetter() || next == '_' -> {
+                var end = at + 1
+                while (end < code.length && (code[end].isLetterOrDigit() || code[end] == '_')) end++
+                end
+            }
+            next.isDigit() || next in "?!#@*$-" -> at + 2
+            else -> at
+        }
     }
 
     /** The index just past the closing quote, or the end of the input. */

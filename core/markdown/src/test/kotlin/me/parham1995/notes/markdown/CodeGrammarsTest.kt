@@ -139,4 +139,31 @@ class CodeGrammarsTest {
 
         assertThat(found.none { it.first == TokenKind.NUMBER }).isTrue()
     }
+
+    @Test
+    fun `a shell's variables, words and comments are coloured`() {
+        val found = kinds("for f in *.md; do\n  NAME=\$HOME/a#b echo \"x\" \${f} \$1 # why\ndone", "bash")
+
+        assertThat(found)
+            .containsExactly(
+                TokenKind.KEYWORD to "for",
+                TokenKind.KEYWORD to "in",
+                TokenKind.KEYWORD to "do",
+                TokenKind.KEY to "NAME",
+                TokenKind.KEY to "\$HOME",
+                TokenKind.KEYWORD to "echo",
+                TokenKind.STRING to "\"x\"",
+                TokenKind.KEY to "\${f}",
+                TokenKind.KEY to "\$1",
+                TokenKind.COMMENT to "# why",
+                TokenKind.KEYWORD to "done",
+            ).inOrder()
+    }
+
+    @Test
+    fun `a shell's prompt, a command in it and an escaped quote are not coloured`() {
+        assertThat(kinds("$ ls \\\" $(pwd) \${open", "console")).isEmpty()
+        // A backslash at a line's end does not take the next line's start.
+        assertThat(kinds("run \\\n# not hidden", "sh")).containsExactly(TokenKind.COMMENT to "# not hidden")
+    }
 }

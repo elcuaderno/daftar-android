@@ -12,16 +12,20 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import me.parham1995.notes.markdown.CalloutKind
 import me.parham1995.notes.markdown.EditorTasks
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskStatus
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.markdown.TaskTint
+import me.parham1995.notes.ui.render.CodeHighlighter
+import me.parham1995.notes.ui.theme.Daylight
 import me.parham1995.notes.ui.theme.DaylightAccents
 import me.parham1995.notes.ui.theme.DaylightMarkup
 import me.parham1995.notes.ui.theme.DaylightScheme
 import me.parham1995.notes.ui.theme.EditorLook
+import me.parham1995.notes.ui.theme.Naz
 import me.parham1995.notes.ui.theme.NazAccents
 import me.parham1995.notes.ui.theme.NazMarkup
 import me.parham1995.notes.ui.theme.NazScheme
@@ -488,6 +492,90 @@ class EditorStylerTest {
         assertThat(direction("> [!note]")).isEqualTo(TextDirection.Ltr)
         assertThat(direction("## یادداشت")).isEqualTo(TextDirection.Rtl)
         assertThat(direction("Plan")).isEqualTo(TextDirection.Content)
+    }
+
+    @Test
+    fun `a code block is in the reader's colours, whole, and its fence is not`() {
+        val drawn = draw("```sql\nSELECT id, 42 /* opens\nSELECT here */ FROM notes\n```\nSELECT out")
+        assertThat(drawn.styleAt("SELECT id").color).isEqualTo(Naz.Aqua)
+        assertThat(drawn.styleAt("id").color).isEqualTo(naz.text)
+        assertThat(drawn.styleAt("42").color).isEqualTo(Naz.Purple)
+        // A comment that opens on one line colours the line under it.
+        assertThat(drawn.styleAt("SELECT here").color).isEqualTo(Naz.Grey)
+        assertThat(drawn.styleAt("FROM").color).isEqualTo(Naz.Aqua)
+        assertThat(drawn.styleAt("```sql").color).isEqualTo(NazMarkup.Raw)
+        assertThat(drawn.styleAt("SELECT out").color).isEqualTo(Color.Unspecified)
+        assertThat(drawn.styleAt("SELECT id").fontFamily).isEqualTo(FontFamily.Monospace)
+        // The same words in the same colours as the reader has them.
+        val code = "SELECT id, 42 /* opens\nSELECT here */ FROM notes"
+        val reader = runBlocking { CodeHighlighter.highlight(code, "sql") }
+        code.indices.filter { code[it] != '\n' }.forEach { at ->
+            val read =
+                reader.spanStyles
+                    .lastOrNull { at >= it.start && at < it.end }
+                    ?.item
+                    ?.color ?: naz.text
+            assertThat(drawn.styleAt("```sql\n".length + at).color).isEqualTo(read)
+        }
+    }
+
+    @Test
+    fun `a code block on paper is in paper's colours, and one in a quote starts after its marks`() {
+        val paper = DaylightScheme.editorLook(SIZE)
+        val drawn = draw("> [!note] Setup\n> ```yaml\n> name: daftar\n> ```", look = paper)
+        assertThat(drawn.styleAt("name").color).isEqualTo(Daylight.Orange)
+        assertThat(drawn.styleAt("daftar").color).isEqualTo(paper.text)
+    }
+
+    @Test
+    fun `a key in a code block makes only the lines whose colours changed`() {
+        val body = (1..200).joinToString("\n") { "SELECT $it FROM t" }
+        val note = "```sql\n$body\n```\nend"
+        val styler = EditorStyler()
+
+        fun type(
+            text: String,
+            caret: Int,
+        ): AnnotatedString {
+            val drawn = styler.draw(text, TextRange(caret), naz).text
+            assertThat(drawn).isEqualTo(EditorStyler().draw(text, TextRange(caret), naz).text)
+            return drawn
+        }
+
+        val at = note.indexOf(" 100 ")
+        type(note, at)
+        type(note.replaceRange(at, at, "x"), at + 1)
+        assertThat(styler.lastMade).isEqualTo(1)
+        // An opened comment is every line under it, and closed again it is none.
+        type(note.replaceRange(at, at, "/*"), at + 2)
+        assertThat(styler.lastMade).isEqualTo(101)
+        type(note, at)
+        assertThat(styler.lastMade).isEqualTo(101)
+        // Another language, and none.
+        type(note.replace("```sql", "```yaml"), 3)
+        assertThat(styler.lastMade).isAtLeast(200)
+        type(note.replace("```sql", "~~~sql"), 3)
+        // A line taken out, which leaves every other line as it was.
+        val open = note.replaceRange(at, at, "/*")
+        type(open, at)
+        val line = open.lastIndexOf('\n', at)
+        type(open.removeRange(line, open.indexOf('\n', at)), line)
+    }
+
+    @Test
+    fun `a very long code block is coloured a line at a time`() {
+        val body = (1..EditorCode.LONGEST / 10).joinToString("\n") { "SELECT $it" }
+        val long = draw("```sql\n/* open\n$body\n```")
+        assertThat(long.styleAt("SELECT 7").color).isEqualTo(Naz.Aqua)
+        val short = draw("```sql\n/* open\nSELECT 7\n```")
+        assertThat(short.styleAt("SELECT 7").color).isEqualTo(Naz.Grey)
+        // It grows past the limit and comes back under it, as if it were new each time.
+        val styler = EditorStyler()
+        val near = "```sql\n/* open\n" + "SELECT 1\n".repeat(EditorCode.LONGEST / 9 - 2) + "```"
+        listOf(near, near.replace("/* open", "/* open" + "x".repeat(40)), near).forEach { text ->
+            assertThat(styler.draw(text, TextRange(0), naz).text)
+                .isEqualTo(EditorStyler().draw(text, TextRange(0), naz).text)
+        }
     }
 
     @Test

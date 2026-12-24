@@ -1,0 +1,2 @@
+Code blocks have their colours while you write, the same as when you read: the words, the strings, the numbers and the comments of each language.
+Shell commands are coloured better in a note too: words such as "for" and variables such as $HOME.
