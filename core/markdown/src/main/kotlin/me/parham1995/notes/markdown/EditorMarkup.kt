@@ -108,7 +108,12 @@ class EditorLine(
     val lineMarks: List<EditorRange> = emptyList(),
     /** The line is a task: its box and its date chips. */
     val task: EditorTask? = null,
+    /** The language an opening fence names, empty when it names none; null on every other line. */
+    val language: String? = null,
 ) {
+    /** Whatever coloured the code block this line is in keeps here what it found for the line. */
+    var code: Any? = null
+
     /** Whatever drew this line keeps what it made here, so a line that did not change is not made again. */
     var drawn: Any? = null
 
@@ -295,6 +300,7 @@ object EditorMarkup {
             callout: EditorCallout? = null,
             next: EditorState = after,
             task: EditorTask? = null,
+            language: String? = null,
             words: Int = task?.box?.end ?: 0,
         ) = EditorRead(
             // A task reads as its words do, and a callout as its title does:
@@ -310,6 +316,7 @@ object EditorMarkup {
                 elements,
                 lineMarks,
                 task,
+                language,
             ),
             next,
         )
@@ -341,6 +348,7 @@ object EditorMarkup {
                 spans += EditorSpan(prefix, text.length, EditorStyle.CODE)
                 return read(
                     kind = EditorLineKind.FENCE,
+                    language = open.groupValues[2].trim().substringBefore(' '),
                     next = after.copy(block = EditorState.Block.FENCE, fence = fence, fenceQuoted = prefix > 0),
                 )
             }

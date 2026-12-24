@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import me.parham1995.notes.markdown.CalloutKind
+import me.parham1995.notes.markdown.CodeToken
 import me.parham1995.notes.markdown.EditorChip
 import me.parham1995.notes.markdown.EditorDocument
 import me.parham1995.notes.markdown.EditorLine
@@ -101,6 +102,9 @@ internal class EditorDrawn(
  * A line that did not change and that the selection does not touch keeps the
  * text made for it ([EditorLine.drawn]); a key press makes its own line again.
  *
+ * The lines of a code block are coloured together, as the reader colours them
+ * ([EditorCode]), and a line is made again when its own colours changed.
+ *
  * A task's box and its date chips are drawn the same way: the box's marks
  * take no room but one letter that keeps the box's, a chip's text is smaller
  * and in its colour, and the icon and the pill are painted behind
@@ -124,6 +128,7 @@ internal class EditorStyler {
         val box: TaskSymbol?,
         val boxAt: Int,
         val chips: List<EditorDecor.Chip>,
+        val code: List<CodeToken>,
     )
 
     private var setup: Setup? = null
@@ -147,6 +152,7 @@ internal class EditorStyler {
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
     ): EditorDrawn {
         document.update(text)
+        EditorCode.colour(document)
         val with =
             setup?.takeIf {
                 it.look == look && it.livePreview == livePreview && it.today == today && it.statuses == statuses
@@ -168,7 +174,7 @@ internal class EditorStyler {
             if (line.quote != EditorQuote.CALLOUT) calloutKind = null
             line.callout?.let { calloutKind = it.kind }
 
-            val rest = (line.drawn as? Made)?.takeIf { it.setup === with }
+            val rest = (line.drawn as? Made)?.takeIf { it.setup === with && it.code === EditorCode.of(line) }
             val now =
                 when {
                     touched -> {
@@ -282,6 +288,12 @@ internal class EditorStyler {
             }
         }
         style(inline)
+        // A block is in the reader's colours, and what has none is plain text; its fence keeps the colour of code.
+        if (line.kind == EditorLineKind.CODE) {
+            for (span in line.spans) out.addStyle(SpanStyle(color = look.text), span.start, span.end)
+        }
+        val code = EditorCode.of(line)
+        for (token in code) out.addStyle(SpanStyle(color = look.code.of(token.kind)), token.start, token.end)
         // A mark that shows is in the faint colour; one that does not has no width.
         for (mark in line.marks) {
             if (mark.start < mark.end) out.addStyle(SpanStyle(color = look.faint), mark.start, mark.end)
@@ -338,7 +350,7 @@ internal class EditorStyler {
                 before = chip.end
             }
         }
-        return Made(setup, out.toAnnotatedString(), box, task?.box?.start ?: 0, pills ?: emptyList())
+        return Made(setup, out.toAnnotatedString(), box, task?.box?.start ?: 0, pills ?: emptyList(), code)
     }
 
     /**

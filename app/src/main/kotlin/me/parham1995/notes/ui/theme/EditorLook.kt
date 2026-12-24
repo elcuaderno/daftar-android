@@ -109,6 +109,7 @@ internal data class EditorLook(
     val tag: Color,
     val tagFill: Color,
     val markup: MarkupColors,
+    val code: CodeColors,
     val accents: AccentColors,
     val size: Float,
     /** Persian letters are set in Vazirmatn. */
@@ -219,6 +220,7 @@ internal fun ColorScheme.editorLook(
         tag = onSecondaryContainer,
         tagFill = secondary.copy(alpha = EditorMetrics.TAG_ALPHA),
         markup = markup,
+        code = code,
         accents = accents,
         size = size,
         persianFont = persianFont,

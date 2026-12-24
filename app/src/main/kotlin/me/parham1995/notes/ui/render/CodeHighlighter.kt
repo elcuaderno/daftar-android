@@ -2,20 +2,18 @@ package me.parham1995.notes.ui.render
 
 import androidx.collection.LruCache
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontWeight
 import dev.snipme.highlights.Highlights
-import dev.snipme.highlights.model.BoldHighlight
 import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.parham1995.notes.markdown.CodeGrammars
+import me.parham1995.notes.markdown.CodeToken
 import me.parham1995.notes.markdown.TokenKind
-import me.parham1995.notes.ui.theme.Naz
+import me.parham1995.notes.ui.theme.NazCode
 
 /**
  * Colours code with the same palette the vault is written in.
@@ -29,45 +27,12 @@ object CodeHighlighter {
     private val cache = LruCache<String, AnnotatedString>(CACHE_ENTRIES)
 
     /**
-     * naz's groups, expressed as the shape the tokeniser wants.
-     *
-     * Built on each call, and the language table below is kept in names rather
-     * than the library's enum, so that nothing from `highlights` is touched
-     * until a fence actually needs it. The library ships Java 21 bytecode: D8
-     * takes it for the phone, but the JVM tests run on 17 and cannot load a
-     * class from it. A field here took the whole object down with it, so no
-     * code block could be drawn in a test, coloured or not -- and a `lazy`
-     * field is no better, because its delegate is an `invokedynamic` lambda
-     * whose signature names the type, which is loaded at link time. The
-     * grammars this app carries itself (yaml, sql, json and the rest in
-     * `CodeGrammars`) never reach the library and so draw anywhere.
-     */
-    private fun nazTheme(): SyntaxTheme =
-        SyntaxTheme(
-            key = "naz",
-            code = Naz.White.rgb(),
-            keyword = Naz.Aqua.rgb(),
-            string = Naz.Chartreuse.rgb(),
-            literal = Naz.Purple.rgb(),
-            comment = Naz.Grey.rgb(),
-            metadata = Naz.Orange.rgb(),
-            multilineComment = Naz.Grey.rgb(),
-            punctuation = Naz.WhiteDarker.rgb(),
-            mark = Naz.VividYellow.rgb(),
-        )
-
-    /**
      * Fence labels to the tokeniser's languages. Anything unmapped still gets
      * strings, numbers and comments from the default grammar, which is worth
      * more than nothing for the yaml, sql and hcl this vault is full of.
      */
     private val languages =
         mapOf(
-            "bash" to "SHELL",
-            "sh" to "SHELL",
-            "zsh" to "SHELL",
-            "shell" to "SHELL",
-            "console" to "SHELL",
             "python" to "PYTHON",
             "py" to "PYTHON",
             "go" to "GO",
@@ -94,22 +59,25 @@ object CodeHighlighter {
             "perl" to "PERL",
         )
 
-    /** The library's own name for a fence label, or its default grammar. */
-    private fun syntaxLanguage(language: String?): SyntaxLanguage =
-        SyntaxLanguage.valueOf(languages[language?.lowercase()] ?: "DEFAULT")
-
     /** True when the fence has a grammar rather than falling back to defaults. */
     fun isKnown(language: String?): Boolean = language?.lowercase() in languages || CodeGrammars.handles(language)
 
-    /** naz's groups again, for the scanners this app carries itself. */
-    internal fun TokenKind.colour(): Color =
-        when (this) {
-            TokenKind.COMMENT -> Naz.Grey
-            TokenKind.STRING -> Naz.Chartreuse
-            TokenKind.NUMBER -> Naz.Purple
-            TokenKind.KEYWORD -> Naz.Aqua
-            TokenKind.KEY -> Naz.Orange
-        }
+    /** naz's groups: a code block is on naz's dark panel, whatever the page is. */
+    internal fun TokenKind.colour(): Color = NazCode.of(this)
+
+    /**
+     * What is coloured in [code], for the reader and for the editor alike.
+     * Ours first where we have a grammar: the syntax library has none for
+     * yaml, sql, hcl, json, powershell, zig or promql, which between them are
+     * about a quarter of the code in this vault.
+     */
+    internal fun tokens(
+        code: String,
+        language: String?,
+    ): List<CodeToken> =
+        CodeGrammars.tokenize(code, language)
+            ?: runCatching { LibraryGrammars.tokenize(code, languages[language?.lowercase()] ?: "DEFAULT") }
+                .getOrDefault(emptyList())
 
     suspend fun highlight(
         code: String,
@@ -121,57 +89,62 @@ object CodeHighlighter {
         // Long fences are not rare in a technical vault, and tokenising one on
         // the frame that scrolls to it is visible.
         return withContext(Dispatchers.Default) {
-            // Ours first where we have one: the syntax library has no grammar
-            // for yaml, sql, hcl, json, powershell, zig or promql, which
-            // between them are about a quarter of the code in this vault.
-            CodeGrammars.tokenize(code, language)?.let { tokens ->
-                return@withContext AnnotatedString
-                    .Builder(code)
-                    .apply {
-                        tokens.forEach { token ->
-                            val start = token.start.coerceIn(0, code.length)
-                            val end = token.end.coerceIn(start, code.length)
-                            if (start != end) addStyle(SpanStyle(color = token.kind.colour()), start, end)
-                        }
-                    }.toAnnotatedString()
-                    .also { cache.put(key, it) }
-            }
-
-            runCatching {
-                val highlights =
-                    Highlights
-                        .Builder()
-                        .code(code)
-                        .theme(nazTheme())
-                        .language(syntaxLanguage(language))
-                        .build()
-                        .getHighlights()
-
-                AnnotatedString
-                    .Builder(code)
-                    .apply {
-                        highlights.forEach { highlight ->
-                            val start = highlight.location.start.coerceIn(0, code.length)
-                            val end = highlight.location.end.coerceIn(start, code.length)
-                            if (start == end) return@forEach
-                            when (highlight) {
-                                is ColorHighlight ->
-                                    addStyle(SpanStyle(color = Color(highlight.rgb or OPAQUE)), start, end)
-
-                                is BoldHighlight ->
-                                    addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-                            }
-                        }
-                    }.toAnnotatedString()
-            }.getOrElse { AnnotatedString(code) }
+            AnnotatedString
+                .Builder(code)
+                .apply {
+                    tokens(code, language).forEach { token ->
+                        addStyle(SpanStyle(color = token.kind.colour()), token.start, token.end)
+                    }
+                }.toAnnotatedString()
                 .also { cache.put(key, it) }
         }
     }
 
-    // Color.value is a packed ULong, not ARGB -- toArgb() is the conversion.
-    private fun Color.rgb(): Int = toArgb() and RGB_MASK
-
-    private const val OPAQUE = 0xFF000000.toInt()
-    private const val RGB_MASK = 0xFFFFFF
     private const val CACHE_ENTRIES = 64
+}
+
+/**
+ * The `highlights` library, and the only place that names it.
+ *
+ * It ships Java 21 bytecode: D8 takes it for the phone, but the JVM tests run
+ * on 17 and cannot load a class from it. In an object of its own nothing of
+ * it is loaded until a fence needs it, and [CodeHighlighter.tokens] takes the
+ * failure as code with no colours. The grammars this app carries itself never
+ * reach it and so draw anywhere.
+ */
+private object LibraryGrammars {
+    /** What the library's theme calls each role, as a number of its own: it answers with the colour, not the role. */
+    private val roles = TokenKind.entries
+
+    fun tokenize(
+        code: String,
+        language: String,
+    ): List<CodeToken> =
+        Highlights
+            .Builder()
+            .code(code)
+            .theme(theme())
+            .language(SyntaxLanguage.valueOf(language))
+            .build()
+            .getHighlights()
+            .filterIsInstance<ColorHighlight>()
+            .mapNotNull { found ->
+                val start = found.location.start.coerceIn(0, code.length)
+                val end = found.location.end.coerceIn(start, code.length)
+                roles.getOrNull(found.rgb)?.takeIf { start < end }?.let { CodeToken(start, end, it) }
+            }
+
+    private fun theme(): SyntaxTheme =
+        SyntaxTheme(
+            key = "roles",
+            code = roles.size,
+            keyword = TokenKind.KEYWORD.ordinal,
+            string = TokenKind.STRING.ordinal,
+            literal = TokenKind.NUMBER.ordinal,
+            comment = TokenKind.COMMENT.ordinal,
+            metadata = TokenKind.KEY.ordinal,
+            multilineComment = TokenKind.COMMENT.ordinal,
+            punctuation = TokenKind.PUNCTUATION.ordinal,
+            mark = TokenKind.MARK.ordinal,
+        )
 }
