@@ -1,0 +1,3 @@
+Four more themes. For the light theme: Albero, a warm sand page, and Nítido, white with the strongest contrast. For the dark theme: Carbón, soft colours on black, and Nítido noche, the strongest contrast on black. Choose them in Settings, Appearance.
+The home screen widgets take the same colours.
+A new app icon, with a clearer panda, and a new one-colour icon for themed launchers and notifications.
