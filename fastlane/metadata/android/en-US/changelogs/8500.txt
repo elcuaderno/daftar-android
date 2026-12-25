@@ -1,0 +1,3 @@
+A first screen for a new phone: see a demo with sample notes, or connect your own vault. The demo needs no account.
+A public repository on GitHub can be read without an access token. A private one still needs a token or an SSH key.
+An edit that waits to be sent stays in the queue when the token is removed.
