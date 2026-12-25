@@ -97,3 +97,6 @@ const val SCREEN_TODAY = "today"
 
 /** The calendar's agenda, pushed above Home: it has no tab of its own. */
 const val SCREEN_CALENDAR = "calendar"
+
+/** Settings, at the page where a vault is added: where the welcome sends who has one. */
+const val SCREEN_VAULTS = "vaults"

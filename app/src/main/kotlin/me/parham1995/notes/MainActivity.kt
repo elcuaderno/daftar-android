@@ -33,8 +33,10 @@ import me.parham1995.notes.data.AppLock
 import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.VaultSettings
+import me.parham1995.notes.feature.welcome.WelcomeGate
 import me.parham1995.notes.markdown.TaskStatuses
 import me.parham1995.notes.navigation.NotesNavHost
+import me.parham1995.notes.navigation.SCREEN_VAULTS
 import me.parham1995.notes.navigation.consumeLaunchRequest
 import me.parham1995.notes.navigation.launchRequest
 import me.parham1995.notes.ui.LocalReading
@@ -199,12 +201,17 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                         ) {
-                            NotesNavHost(
-                                openScreen = openScreen,
-                                openNote = openNote,
-                                openLink = openLink,
-                                startScreen = current.reading.startScreen,
-                            )
+                            WelcomeGate(
+                                configured = current.isConfigured,
+                                onConnect = { openScreen.value = SCREEN_VAULTS },
+                            ) {
+                                NotesNavHost(
+                                    openScreen = openScreen,
+                                    openNote = openNote,
+                                    openLink = openLink,
+                                    startScreen = current.reading.startScreen,
+                                )
+                            }
                             WhatsNew(settingsStore.get(), configured = current.activeVaultId != 0L)
                         }
                     }

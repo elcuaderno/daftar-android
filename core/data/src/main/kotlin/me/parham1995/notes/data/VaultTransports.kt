@@ -50,18 +50,20 @@ open class VaultTransports
         private val http: OkHttpClient,
         private val vaults: VaultDao,
     ) {
-        suspend fun client(vault: VaultEntity): GitHubClient {
-            val token = tokens.token() ?: throw NotConfiguredException("no access token stored")
-            return GitHubClient(
+        /**
+         * Without a token too: a public repository can be read by anyone, and
+         * GitHub's own answer says so when this one is not public.
+         */
+        suspend fun client(vault: VaultEntity): GitHubClient =
+            GitHubClient(
                 GitHubConfig(
                     owner = vault.owner,
                     repo = vault.repo,
                     branch = vault.branch,
-                    token = token,
+                    token = tokens.token(),
                 ),
                 http = http,
             )
-        }
 
         /**
          * GitHub answers SSH on 443 as well as 22, which is the way round a

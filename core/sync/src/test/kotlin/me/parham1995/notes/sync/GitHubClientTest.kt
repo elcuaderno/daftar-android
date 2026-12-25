@@ -65,6 +65,72 @@ class GitHubClientTest {
         const val REQUEST_STARTS_MS = 300L
     }
 
+    /** The same server, asked with no token. */
+    private fun anonymous() =
+        GitHubClient(
+            config =
+                GitHubConfig(
+                    owner = "owner",
+                    repo = "repo",
+                    token = null,
+                    apiBase = server.url("/").toString().trimEnd('/'),
+                ),
+            http = OkHttpClient(),
+            limiter = RateLimiter(permitsPerSecond = 1_000_000),
+        )
+
+    @Test
+    fun `a public repository is read with no credential at all`() =
+        runTest {
+            respond("# Hello")
+            respond("# Hello")
+
+            assertThat(String(anonymous().blob("sha"))).isEqualTo("# Hello")
+            client.blob("sha")
+
+            // An empty Bearer is a rejected token, so the header is left out.
+            assertThat(server.takeRequest().headers["Authorization"]).isNull()
+            assertThat(server.takeRequest().headers["Authorization"]).isEqualTo("Bearer test-token")
+        }
+
+    @Test
+    fun `without a token a repository that is not there asks for one`() =
+        runTest {
+            respond("{}", code = 404)
+            respond("{}", code = 404)
+
+            val without = runCatching { anonymous().repository() }.exceptionOrNull()
+            val with = runCatching { client.repository() }.exceptionOrNull()
+
+            assertThat(without).isInstanceOf(GitHubException.NotFound::class.java)
+            assertThat(without).hasMessageThat().contains("needs an access token")
+            assertThat(with).hasMessageThat().contains("not visible to this token")
+        }
+
+    @Test
+    fun `the limit without a token says it is the small one`() =
+        runTest {
+            respond("{}", 403, "x-ratelimit-remaining" to "0", "x-ratelimit-reset" to "1234")
+
+            val limited = runCatching { anonymous().blob("sha") }.exceptionOrNull() as GitHubException.RateLimited
+
+            assertThat(limited.anonymous).isTrue()
+            assertThat(limited.resetEpochSeconds).isEqualTo(1234)
+        }
+
+    @Test
+    fun `without a token nothing is asked and nothing is written`() =
+        runTest {
+            val writer = RestVaultWriter(anonymous(), branch = "main")
+
+            assertThat(writer.canPush()).isFalse()
+            // Read as "not found", this edit would have nothing to do and be dropped as done.
+            val refused = runCatching { writer.write("a.md", "m", Author("A", "a@example.com")) { null } }
+
+            assertThat(refused.exceptionOrNull()).isInstanceOf(GitHubException.Forbidden::class.java)
+            assertThat(server.requestCount).isEqualTo(0)
+        }
+
     private fun base64(text: String) = Base64.getEncoder().encodeToString(text.toByteArray())
 
     @Test

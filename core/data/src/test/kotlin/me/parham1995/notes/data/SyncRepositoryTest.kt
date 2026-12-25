@@ -163,6 +163,25 @@ class SyncRepositoryTest {
             )
     }
 
+    @Test
+    fun `the demo is the public sample notes, added once and removed like any vault`() =
+        runTest {
+            repository.addDemo()
+            repository.addDemo()
+
+            val demo = database.vaultDao().all().single()
+            assertThat("${demo.owner}/${demo.repo}").isEqualTo("elcuaderno/muestra")
+            assertThat(demo.transport).isEqualTo("REST")
+            assertThat(demo.branch).isEqualTo("main")
+            assertThat(demo.canWrite).isFalse()
+
+            // A copy of one's own, which has the repository's name, goes beside it.
+            val copy = repository.addVault("me", "muestra", "main", "", SyncTransport.REST)
+            repository.removeVault(copy)
+            repository.removeVault(demo.id)
+            assertThat(database.vaultDao().all()).isEmpty()
+        }
+
     private companion object {
         const val GRACE_MS = 300L
     }

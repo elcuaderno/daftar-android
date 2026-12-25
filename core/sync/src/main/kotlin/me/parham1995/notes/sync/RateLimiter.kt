@@ -42,10 +42,17 @@ class RateLimiter(
      * Feeds a response's rate-limit headers back in. When the remaining budget
      * gets low the pace is stretched to cover the window that is left, which
      * avoids hitting the wall mid-sync and having to unwind.
+     *
+     * Not when the whole budget is smaller than the mark, as the sixty an hour
+     * without a token are: the first answer would already be "low", and a
+     * first sync of twenty small notes would take twenty minutes. It runs at
+     * the ordinary pace, and the limit itself says when to go on.
      */
     fun observe(response: okhttp3.Response) {
         val remaining = response.header("x-ratelimit-remaining")?.toLongOrNull() ?: return
         if (remaining > LOW_WATER_MARK) return
+        val limit = response.header("x-ratelimit-limit")?.toLongOrNull()
+        if (limit != null && limit <= LOW_WATER_MARK) return
         val reset = response.header("x-ratelimit-reset")?.toLongOrNull() ?: return
         val secondsLeft = reset - System.currentTimeMillis() / MILLIS_PER_SECOND
         if (secondsLeft <= 0 || remaining <= 0) return

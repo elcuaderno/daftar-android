@@ -167,6 +167,17 @@ class SyncRepository
             )
         }
 
+        /**
+         * Adds the sample notes, to look at the app with before connecting
+         * a vault. A public repository, so REST with no token; nothing in it
+         * can be changed from here. Asked for twice, it is there once.
+         */
+        suspend fun addDemo() {
+            val there = vaults.all().any { it.owner == DEMO_OWNER && it.repo == DEMO_REPO }
+            // The branch is named, which saves asking for it: one of sixty requests an hour.
+            if (!there) addVault(DEMO_OWNER, DEMO_REPO, DEFAULT_BRANCH, DEMO_NAME, SyncTransport.REST)
+        }
+
         suspend fun updateVault(vault: VaultEntity) = vaults.update(vault)
 
         /**
@@ -720,5 +731,12 @@ class SyncRepository
         private companion object {
             const val DEFAULT_BRANCH = "main"
             const val SHORT_SHA = 7
+
+            /** `elcuaderno/muestra`: invented notes, public, made for this. */
+            const val DEMO_OWNER = "elcuaderno"
+            const val DEMO_REPO = "muestra"
+
+            /** Not the repository's name: two vaults cannot share one, and a copy of it is called that too. */
+            const val DEMO_NAME = "Demo"
         }
     }

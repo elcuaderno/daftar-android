@@ -3,8 +3,16 @@ package me.parham1995.notes.data
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import me.parham1995.notes.data.database.BlobEntity
 import me.parham1995.notes.data.database.NotesDatabase
+import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.sync.BlobKind
+import me.parham1995.notes.sync.LocalState
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -12,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * A link in a note can name anything, including a path that climbs out of
@@ -22,6 +31,9 @@ class VaultFileSourceTest {
     private lateinit var database: NotesDatabase
     private lateinit var files: VaultFileStore
     private lateinit var source: VaultFileSource
+
+    /** What went to GitHub, which is this test. */
+    private val asked = CopyOnWriteArrayList<Request>()
 
     @Before
     fun setUp() {
@@ -35,7 +47,20 @@ class VaultFileSourceTest {
                 vaults = database.vaultDao(),
                 settings = SettingsStore(context),
                 tokens = TokenStore(context),
-                http = OkHttpClient(),
+                http =
+                    OkHttpClient
+                        .Builder()
+                        .addInterceptor { chain ->
+                            asked += chain.request()
+                            Response
+                                .Builder()
+                                .request(chain.request())
+                                .protocol(Protocol.HTTP_1_1)
+                                .code(200)
+                                .message("OK")
+                                .body(byteArrayOf(7).toResponseBody())
+                                .build()
+                        }.build(),
             )
     }
 
@@ -65,6 +90,34 @@ class VaultFileSourceTest {
 
             assertThat(files.isLinked(1, "new.md")).isTrue()
             assertThat(files.isLinked(1, "a.md")).isFalse()
+        }
+
+    @Test
+    fun `with no token a picture is fetched for a REST vault and not for an SSH one`() =
+        runTest {
+            suspend fun vault(transport: SyncTransport): Long {
+                val id =
+                    database.vaultDao().insert(
+                        VaultEntity(owner = "o", repo = "r", name = transport.name, transport = transport.name),
+                    )
+                database.blobDao().upsert(
+                    BlobEntity(
+                        vaultId = id,
+                        path = "a.png",
+                        sha = "s",
+                        size = 1,
+                        kind = BlobKind.IMAGE,
+                        localState = LocalState.ABSENT,
+                    ),
+                )
+                return id
+            }
+
+            assertThat(source.bytes(vault(SyncTransport.SSH), "a.png")).isNull()
+            assertThat(asked).isEmpty()
+
+            assertThat(source.bytes(vault(SyncTransport.REST), "a.png")).isEqualTo(byteArrayOf(7))
+            assertThat(asked.single().header("Authorization")).isNull()
         }
 
     @Test

@@ -425,6 +425,12 @@ fun NotesNavHost(
             (openScreen as? MutableStateFlow)?.value = null
             return@LaunchedEffect
         }
+        if (requested == SCREEN_VAULTS) {
+            resumed = true
+            navController.navigate(SettingsPageRoute(SettingsPage.VAULTS.name)) { launchSingleTop = true }
+            (openScreen as? MutableStateFlow)?.value = null
+            return@LaunchedEffect
+        }
         val destination =
             when (requested) {
                 "tasks" -> TasksRoute()

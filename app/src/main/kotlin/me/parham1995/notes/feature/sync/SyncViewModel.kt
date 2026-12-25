@@ -235,8 +235,13 @@ class SyncViewModel
                 transport = state.value.settings.transport,
             )
             // Kept in step so the old single-repository settings still describe
-            // the first vault, which is what the token screen reads.
-            if (first) settingsStore.setRepository(owner, repo, branch.ifBlank { null })
+            // the first vault, which is what the token screen reads. The demo
+            // never set them, so a vault added beside it still does.
+            if (first ||
+                !settingsStore.current().isConfigured
+            ) {
+                settingsStore.setRepository(owner, repo, branch.ifBlank { null })
+            }
         }
 
         fun removeVault(id: Long) = viewModelScope.launch { repository.removeVault(id) }

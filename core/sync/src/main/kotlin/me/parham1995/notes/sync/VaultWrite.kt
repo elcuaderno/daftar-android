@@ -79,7 +79,8 @@ class RestVaultWriter(
     private val attempts: Int = DEFAULT_ATTEMPTS,
     private val log: suspend (String) -> Unit = {},
 ) : VaultWriter {
-    override suspend fun canPush(): Boolean = client.repository().canPush
+    /** Without a token there is nothing to ask about, and the question would cost one of sixty requests. */
+    override suspend fun canPush(): Boolean = !client.anonymous && client.repository().canPush
 
     override suspend fun write(
         path: String,
@@ -87,6 +88,11 @@ class RestVaultWriter(
         author: Author,
         edit: TextEdit,
     ): WriteOutcome {
+        // Before the file is read, not when the write is refused: a private
+        // repository answers "not found" without a token, and an edit made
+        // to a file that is not there can have nothing to do -- which takes
+        // it off the queue as done.
+        if (client.anonymous) throw GitHubException.Forbidden("writing needs an access token")
         repeat(attempts) {
             val existing = client.file(path, branch)
             val updated = edit.applyTo(existing?.text) ?: return WriteOutcome.NotApplicable

@@ -74,13 +74,17 @@ class VaultFileSource
             // the first vault only, and an image in the second would be fetched
             // from the wrong place.
             val vault = vaults.byId(vaultId) ?: return null
+            val token = tokens.token()
+            // A public repository gives its files to anyone. An SSH vault has
+            // its own in the clone, and is most likely private.
+            if (token == null && SyncTransport.parse(vault.transport) != SyncTransport.REST) return null
             val client =
                 GitHubClient(
                     GitHubConfig(
                         owner = vault.owner,
                         repo = vault.repo,
                         branch = vault.branch,
-                        token = tokens.token() ?: return null,
+                        token = token,
                     ),
                     http = http,
                 )

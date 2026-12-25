@@ -197,7 +197,7 @@ internal fun TokenCard(
             ) {
                 Text(stringResource(R.string.action_save))
             }
-            OutlinedButton(onClick = viewModel::testConnection, enabled = state.hasToken) {
+            OutlinedButton(onClick = viewModel::testConnection, enabled = state.vaults.isNotEmpty()) {
                 Text(stringResource(R.string.settings_test_connection))
             }
             if (state.hasToken) {

@@ -123,7 +123,9 @@ class SyncWorker
                     scheduler.syncAfter(wait, settings.current().syncOnWifiOnly)
                     val minutes = wait.toMinutes().coerceAtLeast(1)
                     log.warn("GitHub asked to wait - syncing again in $minutes min")
-                    Result.failure(errorData("GitHub's rate limit - syncing again in $minutes min"))
+                    val small = (failure as? GitHubException.RateLimited)?.anonymous == true
+                    val limit = if (small) "GitHub's rate limit without an access token" else "GitHub's rate limit"
+                    Result.failure(errorData("$limit - syncing again in $minutes min"))
                 } else {
                     retryOrGiveUp(failure)
                 }

@@ -15,12 +15,18 @@ import java.time.Instant
 import java.util.Base64
 import kotlin.coroutines.resumeWithException
 
-/** Which repository to read, and with what credential. */
+/**
+ * Which repository to read, and with what credential.
+ *
+ * [token] is null when there is none, and then only a public repository can
+ * be read. GitHub allows such a phone sixty requests an hour, not five
+ * thousand, and bills a `304` too.
+ */
 data class GitHubConfig(
     val owner: String,
     val repo: String,
     val branch: String? = null,
-    val token: String,
+    val token: String?,
     val apiBase: String = "https://api.github.com",
 )
 
@@ -53,11 +59,22 @@ sealed class GitHubException(
      */
     class NotFound(
         resource: String,
-    ) : GitHubException("not found, or not visible to this token: $resource")
+        anonymous: Boolean = false,
+    ) : GitHubException(
+            if (anonymous) {
+                "not found, or private: $resource needs an access token"
+            } else {
+                "not found, or not visible to this token: $resource"
+            },
+        )
 
-    /** Primary rate limit. [resetEpochSeconds] is when it lifts. */
+    /**
+     * Primary rate limit. [resetEpochSeconds] is when it lifts. [anonymous]
+     * when it is the small one GitHub gives a phone with no token.
+     */
     class RateLimited(
         val resetEpochSeconds: Long,
+        val anonymous: Boolean = false,
     ) : GitHubException("rate limit exhausted until $resetEpochSeconds")
 
     /** Secondary rate limit: back off, do not retry immediately. */
@@ -107,6 +124,11 @@ class GitHubClient(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** No token to send: a public repository can be read, and nothing written. */
+    val anonymous: Boolean = config.token == null
+
+    private fun Request.Builder.credential() = apply { config.token?.let { header("Authorization", "Bearer $it") } }
+
     private fun url(path: String) = "${config.apiBase}/repos/${config.owner}/${config.repo}$path"
 
     private fun request(
@@ -117,7 +139,7 @@ class GitHubClient(
         Request
             .Builder()
             .url(url)
-            .header("Authorization", "Bearer ${config.token}")
+            .credential()
             .header("Accept", accept)
             .header("X-GitHub-Api-Version", "2022-11-28")
             .apply { etag?.let { header("If-None-Match", it) } }
@@ -169,7 +191,7 @@ class GitHubClient(
             // conditional request wants back.
             response.isSuccessful || response.code == 304 -> onSuccess(response)
             response.code == 401 -> throw GitHubException.Unauthorized()
-            response.code == 404 -> throw GitHubException.NotFound(resource)
+            response.code == 404 -> throw GitHubException.NotFound(resource, anonymous)
             response.code == 409 -> throw GitHubException.Conflict(resource)
             // GitHub answers a stale blob sha with 422 as often as
             // with 409, and the two mean the same thing to a write.
@@ -184,7 +206,7 @@ class GitHubClient(
         header("retry-after")?.toLongOrNull()?.let { return GitHubException.SlowDown(it) }
         if (header("x-ratelimit-remaining") == "0") {
             val reset = header("x-ratelimit-reset")?.toLongOrNull() ?: 0L
-            return GitHubException.RateLimited(reset)
+            return GitHubException.RateLimited(reset, anonymous)
         }
         // GitHub's secondary limit does not always send retry-after, and then
         // the body is the only thing that says so. Read as a permission
@@ -436,7 +458,7 @@ class GitHubClient(
             Request
                 .Builder()
                 .url(url("/contents/${encodePath(path)}"))
-                .header("Authorization", "Bearer ${config.token}")
+                .credential()
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
                 .put(payload.toRequestBody(JSON_MEDIA_TYPE))

@@ -118,6 +118,10 @@ just ci         # everything CI runs
 
 The debug build is `me.parham1995.notes.debug`, shown as "Daftar Debug", and installs beside a release build, so trying a change never touches the copy holding the vault, the token and the SSH key.
 
+## The first screen
+
+With no vault yet, the app asks: **See a demo**, or **Connect your own vault**. The demo is [`elcuaderno/muestra`](https://github.com/elcuaderno/muestra), a public repository of invented notes. It is read without an account or a token, nothing in it can be changed from the phone, and it is removed like any vault, in Settings › Vaults.
+
 ## Configuration
 
 The app is told which repository to read at runtime — nothing about the vault is compiled in.
@@ -126,8 +130,8 @@ The app is told which repository to read at runtime — nothing about the vault 
 | --- | --- |
 | Repositories | One or more, each with an owner, a name and a branch |
 | Folder | Where a repository appears in the tree. The first mounts at the root |
-| Sync method | Per repository: `REST` with a token (default), or `git over SSH` with an on-device key |
-| Access token | A GitHub fine-grained personal access token (REST only) |
+| Sync method | Per repository: `REST` (default), with a token unless the repository is public, or `git over SSH` with an on-device key |
+| Access token | A GitHub fine-grained personal access token (REST only). A public repository is read without one |
 | Images | `on demand` (default), `prefetch on Wi-Fi`, or `never` |
 | Background sync | Off, or every 1/3/6/12/24 hours, optionally Wi-Fi only |
 | Daily task summary | Off by default; a single notification counting what is overdue and due |
@@ -136,7 +140,9 @@ The app is told which repository to read at runtime — nothing about the vault 
 
 ### Access token
 
-A private vault needs a token. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) and give it as little as possible:
+A public repository is read without a token. GitHub then allows sixty requests an hour for each address on the internet, which is enough for a small vault and not for a large one: a first sync takes one request a note, and a larger one stops at the limit and goes on when GitHub allows it.
+
+A private vault needs a token, and so does writing. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) and give it as little as possible:
 
 - **Resource owner** — the user or organisation that owns the vault
 - **Repository access** — *Only select repositories*, and pick just the vault
@@ -152,7 +158,7 @@ Fine-grained tokens expire after a year at most, so expect to replace it; the ap
 
 The first sync reads the repository tree at `HEAD`, keeps the markdown blobs, and writes them to the device — ~2,000 files is a few minutes and it resumes cleanly if interrupted.
 
-Afterwards each refresh asks only whether `HEAD` moved, using an `ETag`. If it did not, that is the entire sync: one request, and a `304` does not even count against the rate limit. If it did, a single compare call returns exactly what changed, including renames, which cost nothing to apply because the content is unchanged.
+Afterwards each refresh asks only whether `HEAD` moved, using an `ETag`. If it did not, that is the entire sync: one request, and with a token a `304` does not even count against the rate limit. If it did, a single compare call returns exactly what changed, including renames, which cost nothing to apply because the content is unchanged.
 
 Images are recorded but not downloaded, so the default install carries the markdown alone. They are fetched individually when a note that embeds one is opened, and cached after that.
 

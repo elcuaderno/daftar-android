@@ -224,6 +224,13 @@ A table, a code block, a diagram, display math, a picture alone on its line and 
 - **`growPast` (`WideBlocks.kt`) does the layout** on a top-level item of `MarkdownDocument`: `N` is the block's max intrinsic width, and the item says it is wider than the column, which Compose centres on the column by itself. A picture or a diagram answers intrinsics with the width it was drawn at, so `naturalWidth` says its own instead (the size asked for, the bitmap's header, the SVG's `width` or `viewBox`); a picture from the web says only the size asked for. A figure's title and caption say 0 and stay within the column.
 - **No control in Settings yet**: the value is read from the vault and kept on the phone.
 
+## Without a token, and the demo
+
+- **A REST vault with no token is read as anyone would read it.** `GitHubConfig.token` is null, the `Authorization` header is left out (an empty one is a rejected token), and only a public repository answers. A private one says 404, and `NotFound` then says that it needs a token. Settings never asks for a token before a sync, because only GitHub knows whether a repository is public.
+- **Sixty requests an hour, and a `304` counts.** `RateLimiter` does not stretch its pace when the whole budget is under its low-water mark: with sixty, the first answer is already "low", and the first sync of the demo would crawl. At the limit the worker comes back when GitHub says so, and the manifest resumes.
+- **Nothing is written and nothing is asked**: `canPush` is false with no request, and `RestVaultWriter.write` refuses *before* it reads the file. A private repository answers "not found" to that read, and an edit of a file that is not there can answer null, which takes it off the queue as done -- an edit lost because a token was removed.
+- **`WelcomeGate` stands in place of the app while there is no vault** (`feature/welcome`), and offers the demo, `elcuaderno/muestra`, or Settings › Vaults. The demo never fills the old single-repository settings, so it has no background sync, and the first vault added beside it still fills them. It is named "Demo" because `vaults.name` is unique, and a person's copy of the template is called `muestra`.
+
 ## A read-only vault
 
 A clone that pulls and never writes. The rules are `read-only-vault.md` in daftar-linux's `docs/specs/`, which Daftar for Linux and the Mac follow too; change one here and theirs have to follow.

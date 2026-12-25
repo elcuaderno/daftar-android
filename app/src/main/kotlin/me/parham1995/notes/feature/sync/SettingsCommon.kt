@@ -30,7 +30,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
-import me.parham1995.notes.data.SyncTransport
 
 @Composable
 internal fun SectionCard(
@@ -129,17 +128,14 @@ internal fun SwitchRow(
 /**
  * Why a sync cannot start, or null when it can.
  *
- * The credential depends on the transport: REST needs a token, SSH needs a
- * generated key. Requiring a token in both cases -- as this did -- leaves the
- * button permanently disabled for anyone using SSH, which is exactly the setup
- * where there is deliberately no token to have.
+ * SSH needs a generated key. REST needs nothing here: a public repository is
+ * read without a token, and only GitHub knows whether this one is public --
+ * its answer names the token when that is what is missing.
  */
 internal fun SyncUiState.blocker(): Blocker? {
-    val overRest = vaults.any { SyncTransport.parse(it.transport) == SyncTransport.REST }
     val keyless = sshKeys.firstOrNull { it.publicKey == null }
     return when {
         vaults.isEmpty() -> Blocker(R.string.help_add_repository)
-        overRest && !hasToken -> Blocker(R.string.help_needs_token)
         keyless != null -> Blocker(R.string.help_needs_key, keyless.label)
         else -> null
     }

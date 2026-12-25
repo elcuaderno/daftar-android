@@ -205,7 +205,7 @@
     <string name="kind_folder">Folder</string>
     <string name="kind_file">File</string>
     <string name="help_vaults">Each vault is separate: its own files, search, tasks and links. The browser switches between them.</string>
-    <string name="help_token">A fine-grained token with Contents: read-only on this repository, and nothing else.</string>
+    <string name="help_token">Only a private repository needs a token, and so does writing. A fine-grained one with Contents: read-only on this repository (read and write to edit), and nothing else.</string>
     <string name="help_token_rejected">The token was rejected. Fine-grained tokens expire after at most a year &#8212; this one may simply have run out.</string>
     <string name="sync_retry_waiting">Waiting to retry (attempt %1$d)</string>
     <string name="sync_queued">Queued - waiting for the network</string>
@@ -219,7 +219,6 @@
     <string name="help_widget_background">How much of the home screen widgets\' background is drawn. With less, the wallpaper shows through; the text keeps its colour, so choose a wallpaper it can be read on.</string>
     <string name="help_theme">Each of the two has colours of its own to choose, under this.</string>
     <string name="help_persian_font">Off uses the platform\'s Naskh, which has every glyph and draws them differently.</string>
-    <string name="help_needs_token">Syncing over REST needs an access token. Add one above, or switch that repository to SSH.</string>
     <string name="help_needs_key">%1$s has no SSH key yet. Generate one above and add it to that repository as a read-only deploy key.</string>
     <string name="help_ssh_keys">Every key is generated on this device and its private half never leaves it. What you copy out is the public line, which goes to the repository as a read-only deploy key.</string>
     <string name="help_key_per_repo">GitHub allows a deploy key on exactly one repository, so there is one key per repository rather than one for all of them.</string>
@@ -1216,4 +1215,12 @@
         <item quantity="one">%1$s, %2$d application</item>
         <item quantity="other">%1$s, %2$d applications</item>
     </plurals>
+
+    <!-- The first screen, while there is no vault. -->
+    <string name="welcome_title">Welcome to Daftar</string>
+    <string name="welcome_line">Daftar shows the Markdown notes you keep in a Git repository.</string>
+    <string name="welcome_demo">See a demo</string>
+    <string name="welcome_demo_help">Invented notes from a public repository on GitHub, to look around in. No account needed. Remove them any time in Settings, under Vaults.</string>
+    <string name="welcome_connect">Connect your own vault</string>
+    <string name="welcome_connect_help">The repository your notes are in. A private one needs an access token or an SSH key.</string>
 </resources>

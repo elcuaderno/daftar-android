@@ -205,7 +205,7 @@
     <string name="kind_folder">پوشه</string>
     <string name="kind_file">فایل</string>
     <string name="help_vaults">هر دفتر جداست: فایل‌ها، جستجو، کارها و پیوندهای خودش را دارد. مرورگر بینشان جابه‌جا می‌شود.</string>
-    <string name="help_token">یک توکن fine-grained با دسترسی Contents: read-only روی همین مخزن، و نه چیز دیگری.</string>
+    <string name="help_token">فقط مخزن خصوصی و نوشتن در مخزن به توکن نیاز دارند. به یک توکن fine-grained دسترسی Contents: read-only روی همین مخزن بدهید (برای ویرایش: read and write)، و نه چیز دیگری.</string>
     <string name="help_token_rejected">توکن پذیرفته نشد. توکن‌های fine-grained حداکثر یک سال اعتبار دارند؛ احتمالا این یکی تمام شده است.</string>
     <string name="sync_retry_waiting">در انتظار تلاش دوباره (تلاش %1$d)</string>
     <string name="sync_queued">در صف - منتظر شبکه</string>
@@ -219,7 +219,6 @@
     <string name="help_widget_background">چه اندازه از پس‌زمینه ویجت‌های صفحه اصلی کشیده شود. با مقدار کمتر، تصویر زمینه از پشت آن دیده می‌شود؛ رنگ متن تغییر نمی‌کند، پس تصویر زمینه‌ای انتخاب کنید که متن روی آن خوانا باشد.</string>
     <string name="help_theme">هر کدام از این دو حالت رنگ‌های خودش را دارد که در ادامه انتخاب می‌شود.</string>
     <string name="help_persian_font">خاموش که باشد، نسخ خود اندروید استفاده می‌شود؛ همه حروف را دارد و جور دیگری می‌کشد.</string>
-    <string name="help_needs_token">همگام‌سازی با REST به توکن نیاز دارد. بالا یکی اضافه کنید، یا آن مخزن را روی SSH بگذارید.</string>
     <string name="help_needs_key">%1$s هنوز کلید SSH ندارد. بالا یکی بسازید و به عنوان deploy key فقط-خواندنی به آن مخزن اضافه کنید.</string>
     <string name="help_ssh_keys">هر کلید روی همین گوشی ساخته می‌شود و نیمه خصوصی‌اش هرگز از آن بیرون نمی‌رود. چیزی که رونوشت می‌گیرید خط عمومی است، که به عنوان deploy key فقط-خواندنی به مخزن اضافه می‌شود.</string>
     <string name="help_key_per_repo">گیت‌هاب اجازه می‌دهد یک deploy key فقط روی یک مخزن باشد، پس به ازای هر مخزن یک کلید هست نه یک کلید برای همه.</string>
@@ -1207,4 +1206,12 @@
         <item quantity="one">%1$s، %2$d درخواست</item>
         <item quantity="other">%1$s، %2$d درخواست</item>
     </plurals>
+
+    <!-- The first screen, while there is no vault. -->
+    <string name="welcome_title">به دفتر خوش آمدید</string>
+    <string name="welcome_line">دفتر یادداشت‌های Markdown شما را نشان می‌دهد که در یک مخزن Git هستند.</string>
+    <string name="welcome_demo">دیدن نمونه</string>
+    <string name="welcome_demo_help">یادداشت‌های ساختگی از یک مخزن عمومی GitHub، برای آشنایی با برنامه. حساب کاربری لازم نیست. هر وقت خواستید از تنظیمات، بخش دفترها، پاکشان کنید.</string>
+    <string name="welcome_connect">وصل کردن دفتر خودتان</string>
+    <string name="welcome_connect_help">مخزنی که یادداشت‌هایتان در آن است. مخزن خصوصی به توکن یا کلید SSH نیاز دارد.</string>
 </resources>
