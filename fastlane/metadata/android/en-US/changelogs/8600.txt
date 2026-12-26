@@ -1,0 +1,3 @@
+Tonight's read: the home page names one note to read each night, with the minutes it takes. Tap "Another one" for a different note. Choose the folders and the length in the [tonight] section of the vault's .daftar.toml.
+A notification can name tonight's note at a time you choose. Tap it to open the note.
+Every device names the same note.
