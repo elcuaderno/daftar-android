@@ -53,6 +53,7 @@ class NotificationRuleWorker
         private val tasks: TaskDao,
         private val statuses: TaskStatusRules,
         private val work: WorkRepository,
+        private val reads: TonightsReads,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val vaultId = inputData.getLong(KEY_VAULT, 0L)
@@ -70,12 +71,27 @@ class NotificationRuleWorker
             if (now.toLocalTime() >= rule.rule.at && rules.checkedOn(rule) != today) {
                 rules.markChecked(rule, today)
                 if (rule.rule.ringsOn(today)) {
-                    val body = runCatchingUnlessCancelled { bodyOf(rule, today) }.getOrNull()
-                    if (body != null) ignoringFailure { notify(rule, body, vaults.vault(vaultId)?.label) }
+                    val said = runCatchingUnlessCancelled { saidOf(rule, today) }.getOrNull()
+                    if (said != null) ignoringFailure { notify(rule, said, vaults.vault(vaultId)?.label) }
                 }
             }
             scheduler.scheduleRule(rule, rules.checkedOn(rule))
             return Result.success()
+        }
+
+        /** What an alert says, and the note a tap on it opens. */
+        private class Said(
+            val body: String,
+            val note: String,
+        )
+
+        /** The alert of [rule] on [day]: a tonight rule's opens the note it names, another's the rule's own note. */
+        private suspend fun saidOf(
+            rule: VaultRule,
+            day: LocalDate,
+        ): Said? {
+            if (!rule.rule.tonight) return bodyOf(rule, day)?.let { Said(it, rule.rule.note) }
+            return reads.of(rule.vaultId)?.let { Said(rule.rule.tonightBody(it.title, it.minutes), it.path) }
         }
 
         /** What the alert of [rule] says on [day], or null when it has nothing to say: the note is as it should be. */
@@ -140,7 +156,7 @@ class NotificationRuleWorker
 
         private fun notify(
             rule: VaultRule,
-            body: String,
+            said: Said,
             vaultName: String?,
         ) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -152,8 +168,12 @@ class NotificationRuleWorker
                 ),
             )
             // A query rule opens the tasks, as the digest does; the others their note.
-            val open = if (rule.rule.query != null) openTasks() else vaultName?.let { openNote(rule, it) }
-            manager.notify(tagOf(rule.rule), rule.vaultId.toInt(), ruleNotification(context, rule.rule, body, open))
+            val open = if (rule.rule.query != null) openTasks() else vaultName?.let { openNote(rule, said.note, it) }
+            manager.notify(
+                tagOf(rule.rule),
+                rule.vaultId.toInt(),
+                ruleNotification(context, rule.rule, said.body, open),
+            )
         }
 
         /**
@@ -163,10 +183,11 @@ class NotificationRuleWorker
          */
         private fun openNote(
             rule: VaultRule,
+            note: String,
             vaultName: String,
         ): PendingIntent? {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-            val uri = "obsidian://open?vault=${Uri.encode(vaultName)}&file=${Uri.encode(rule.rule.note)}"
+            val uri = "obsidian://open?vault=${Uri.encode(vaultName)}&file=${Uri.encode(note)}"
             launch
                 .setAction(Intent.ACTION_VIEW)
                 .setData(uri.toUri())

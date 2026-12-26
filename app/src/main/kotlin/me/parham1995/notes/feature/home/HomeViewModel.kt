@@ -13,12 +13,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.HomePictureStore
 import me.parham1995.notes.data.ObsidianConfigStore
+import me.parham1995.notes.data.TonightsNote
+import me.parham1995.notes.data.TonightsReads
 import me.parham1995.notes.data.VaultBookmarks
 import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultRepository
@@ -60,11 +63,12 @@ data class HomeUiState(
 class HomeViewModel
     @Inject
     constructor(
-        repository: VaultRepository,
+        private val repository: VaultRepository,
         configs: ObsidianConfigStore,
         work: WorkRepository,
         private val pictures: HomePictureStore,
         private val files: VaultFileSource,
+        private val reads: TonightsReads,
     ) : ViewModel() {
         /** Which quote, chosen once for as long as the page is: not a new one on each sync. */
         private val pick = Random.nextInt(Int.MAX_VALUE)
@@ -89,6 +93,18 @@ class HomeViewModel
                 }
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), HomeUiState())
+
+        /** The note to read tonight; its own flow, since it may read a few notes to find one of the right length. */
+        val tonight: StateFlow<TonightsNote?> =
+            reads
+                .observe(repository.activeVaultId)
+                .flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
+
+        /** Another note for tonight in place of the one shown. */
+        fun anotherRead() {
+            viewModelScope.launch { reads.another(repository.activeVaultId.first()) }
+        }
 
         /**
          * The picture: the one chosen in Settings, else the Beautitab

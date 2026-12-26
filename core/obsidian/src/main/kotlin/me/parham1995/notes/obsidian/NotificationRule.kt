@@ -27,13 +27,15 @@ import java.util.Locale
  *
  * Two more kinds (`more-vault-settings.md`, section 5): [query], which rings
  * when a Tasks query has open tasks, and [quietDays], which rings when [note]
- * has not changed for that many days. A rule has exactly one of [heading],
- * [query] and [quietDays]. [days], when set, are the only days it rings on.
+ * has not changed for that many days. A fourth, [tonight]
+ * (`tonights-read.md`), names the note to read tonight. A rule has exactly
+ * one of [heading], [query], [quietDays] and [tonight]. [days], when set, are
+ * the only days it rings on.
  */
 data class NotificationRule(
     /** The section's last name: `diary` of `[notifications.rules.diary]`. */
     val id: String,
-    /** The note's path in the vault; empty for a [query] rule, which reads none. */
+    /** The note's path in the vault; empty for a [query] and a [tonight] rule, which name none. */
     val note: String,
     /** A moment.js format of the day's heading; null for the other kinds. */
     val heading: String?,
@@ -49,6 +51,8 @@ data class NotificationRule(
     val query: List<String>? = null,
     /** It rings when [note] has not changed for this many days. */
     val quietDays: Int? = null,
+    /** It rings with the note to read tonight. */
+    val tonight: Boolean = false,
 ) {
     /** Whether the rule rings on [day] at all: one of its [days], or any day. */
     fun ringsOn(day: LocalDate): Boolean = days == null || day.dayOfWeek in days
@@ -91,6 +95,12 @@ data class NotificationRule(
         return message ?: "${tasks.size} tasks: " + tasks.take(QUERY_LINES).joinToString(", ")
     }
 
+    /** A tonight rule's body for the note called [name] that takes [minutes]: [message], else both. */
+    fun tonightBody(
+        name: String,
+        minutes: Int,
+    ): String = message ?: "$name · $minutes min"
+
     /**
      * Whether [text], the note's text (null when there is no such note), has
      * no heading for [day]: no heading, read as the note parser reads them,
@@ -106,9 +116,14 @@ data class NotificationRule(
         return MarkdownParser.parseNote(text).headings.none { it.text.trim().startsWith(wanted) }
     }
 
-    /** The alert's title: [title], else `Tasks` for a query rule, else the note's name without `.md`. */
+    /** The alert's title: [title], else the kind's own, else the note's name without `.md`. */
     val alertTitle: String
-        get() = title ?: if (query != null) QUERY_TITLE else note.substringAfterLast('/').removeSuffix(".md")
+        get() =
+            title ?: when {
+                query != null -> QUERY_TITLE
+                tonight -> TONIGHT_TITLE
+                else -> note.substringAfterLast('/').removeSuffix(".md")
+            }
 
     /** The alert's body on [day]: [message], else what heading is missing. */
     fun body(day: LocalDate): String = message ?: "No heading for today yet: ${expected(day)}"
@@ -120,6 +135,7 @@ data class NotificationRule(
         private val ID = Regex("[A-Za-z0-9_-]+")
         private const val QUERY_LINES = 3
         private const val QUERY_TITLE = "Tasks"
+        private const val TONIGHT_TITLE = "Tonight's read"
         private const val MAX_QUIET_DAYS = 3650L
         private val WEEK =
             mapOf(
@@ -173,7 +189,7 @@ data class NotificationRule(
             root: File?,
         ): NotificationRule? {
             // Exactly one kind.
-            val kinds = listOf("heading", "query", "quiet_days").count { it in keys }
+            val kinds = listOf("heading", "query", "quiet_days", "tonight").count { it in keys }
             if (kinds != 1) return null
             val heading =
                 if ("heading" in keys) line(keys["heading"])?.takeIf { it.isNotBlank() } ?: return null else null
@@ -192,9 +208,11 @@ data class NotificationRule(
                 } else {
                     null
                 }
-            // A note is needed by a heading and a quiet rule, and not read by a query.
+            val tonight = "tonight" in keys
+            if (tonight && keys["tonight"] != TomlValue.Flag(true)) return null
+            // A note is needed by a heading and a quiet rule, and not read by the other two.
             val note =
-                if (query == null) {
+                if (query == null && !tonight) {
                     line(keys["note"])?.takeIf { it.isNotBlank() && SettingsFromVault.inVault(it, root) } ?: return null
                 } else {
                     ""
@@ -222,6 +240,7 @@ data class NotificationRule(
                 days = days,
                 query = query,
                 quietDays = quiet,
+                tonight = tonight,
             )
         }
 

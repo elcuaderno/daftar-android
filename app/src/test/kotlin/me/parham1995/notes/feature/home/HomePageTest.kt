@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import me.parham1995.notes.data.TonightsNote
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.ui.icon.LocalLucide
 import me.parham1995.notes.ui.icon.LucideSet
@@ -38,10 +39,12 @@ class HomePageTest {
 
     private val opened = mutableListOf<Pair<Long, String?>>()
     private val searched = mutableListOf<String>()
+    private var another = 0
 
     private fun show(
         state: HomeUiState = HomeFixture.state,
         picture: Boolean = false,
+        tonight: TonightsNote? = null,
     ) {
         val bitmap = if (picture) HomeFixture.picture() else null
         compose.setContent {
@@ -53,6 +56,8 @@ class HomePageTest {
                         now = HomeFixture.now,
                         onOpenNote = { id, heading -> opened += id to heading },
                         onSearch = { searched += it },
+                        tonight = tonight,
+                        onAnotherRead = { another++ },
                     )
                 }
             }
@@ -68,6 +73,25 @@ class HomePageTest {
         compose.onNodeWithText("Weekly review").assertExists()
         compose.onNodeWithText("“Read slowly, and read again.”").assertExists()
         compose.onNodeWithTag(PICTURE_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `tonight's read opens its note, and its button asks for another`() {
+        show(tonight = HomeFixture.tonight)
+        compose.onNodeWithText("Soil · 7 min").assertExists()
+
+        compose.onNodeWithText("Another one").performScrollTo().performClick()
+        assertThat(another).isEqualTo(1)
+        assertThat(opened).isEmpty()
+
+        compose.onNodeWithTag(TONIGHT_CARD_TAG).performClick()
+        assertThat(opened).containsExactly(9L to null)
+    }
+
+    @Test
+    fun `with nothing to read tonight there is no card`() {
+        show()
+        compose.onNodeWithTag(TONIGHT_CARD_TAG).assertDoesNotExist()
     }
 
     @Test

@@ -46,6 +46,7 @@ internal object SettingsWords {
             "Blocks" to R.string.settings_section_blocks,
             "Files" to R.string.settings_section_files,
             "Sidebar" to R.string.settings_section_sidebar,
+            "Home page" to R.string.settings_section_home_page,
             "Concepts" to R.string.settings_section_concepts,
         )
 
@@ -106,6 +107,7 @@ internal object SettingsWords {
             "android.calendar.work_start" to R.string.setting_android_calendar_work_start,
             "android.calendar.work_end" to R.string.setting_android_calendar_work_end,
             "plan" to R.string.setting_plan,
+            "tonight" to R.string.tonight_title,
             "calendar.block" to R.string.setting_calendar_block,
             "calendar.block_title" to R.string.setting_calendar_block_title,
             "android.files.hidden" to R.string.setting_android_files_hidden,

@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.parham1995.notes.R
+import me.parham1995.notes.data.TonightsNote
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.feature.create.CreateActions
@@ -129,6 +130,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picture by viewModel.picture.collectAsStateWithLifecycle()
+    val tonight by viewModel.tonight.collectAsStateWithLifecycle()
     val now by rememberMinute()
     val scope = rememberCoroutineScope()
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -186,6 +188,8 @@ fun HomeScreen(
                 onOpenSettings = actions.onOpenSettings,
                 onOpenCalendar = actions.onOpenCalendar,
                 onOpenUpcoming = actions.onOpenUpcoming,
+                tonight = tonight,
+                onAnotherRead = viewModel::anotherRead,
                 cards =
                     HomeTodayCards(
                         today = today,
@@ -238,6 +242,9 @@ internal fun HomePage(
     onOpenUpcoming: () -> Unit = {},
     /** The Inbox and Today cards above Upcoming; null draws neither. */
     cards: HomeTodayCards? = null,
+    /** The note to read tonight; null draws no card. */
+    tonight: TonightsNote? = null,
+    onAnotherRead: () -> Unit = {},
 ) {
     val settings = state.settings
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(HOME_TAG)) {
@@ -270,6 +277,7 @@ internal fun HomePage(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (settings.showSearch) SearchField(onSearch)
+                    tonight?.let { TonightCard(it, { onOpenNote(it.noteId, null) }, onAnotherRead) }
                     val lists =
                         listOfNotNull(
                             state.recent.takeIf { it.isNotEmpty() }?.let { recent ->

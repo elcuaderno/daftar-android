@@ -14,6 +14,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import kotlinx.coroutines.runBlocking
 import me.parham1995.notes.data.ThemeChoice
+import me.parham1995.notes.data.TonightsNote
 import me.parham1995.notes.ui.icon.LocalLucide
 import me.parham1995.notes.ui.icon.LucideSet
 import me.parham1995.notes.ui.theme.NotesTheme
@@ -51,10 +52,15 @@ class HomeScreenshotTest {
     @Test
     fun `with no picture`() = home(ThemeChoice.DARK, picture = false, "home_plain_dark")
 
+    @Test
+    fun `with tonight's read`() =
+        home(ThemeChoice.DARK, picture = false, "home_tonight_dark", tonight = HomeFixture.tonight)
+
     private fun home(
         theme: ThemeChoice,
         picture: Boolean,
         name: String,
+        tonight: TonightsNote? = null,
     ) {
         val bitmap = if (picture) HomeFixture.picture() else null
         compose.setContent {
@@ -66,6 +72,7 @@ class HomeScreenshotTest {
                         now = HomeFixture.now,
                         onOpenNote = { _, _ -> },
                         onSearch = {},
+                        tonight = tonight,
                         modifier = Modifier.size(411.dp, 891.dp),
                     )
                 }
