@@ -39,6 +39,10 @@ interface NoteDao {
     @Query("SELECT id, path FROM notes WHERE vaultId = :vaultId")
     suspend fun allIds(vaultId: Long): List<NoteRef>
 
+    /** The paths of one vault's notes, shown ones only: what tonight's read is picked from. */
+    @Query("SELECT path FROM notes WHERE vaultId = :vaultId AND hidden = 0")
+    suspend fun shownPaths(vaultId: Long): List<String>
+
     /** The epics of one vault (`type: epic`), shown ones only, as the Epics board lists them. */
     @Query(
         """

@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import me.parham1995.notes.data.TonightsNote
 import me.parham1995.notes.data.database.NoteEntity
 import me.parham1995.notes.obsidian.Beautitab
 import java.time.LocalDateTime
@@ -57,6 +58,9 @@ internal object HomeFixture {
             bookmarks = listOf(HomeBookmark(4, "Weekly review", "Next week")),
             quote = Beautitab.Quote("Read slowly, and read again.", "Someone"),
         )
+
+    val tonight =
+        TonightsNote(noteId = 9, path = "Garden/Soil/Compost.md", title = "Compost", minutes = 7)
 
     /** A sky over a hill, drawn rather than shipped: the repository is public. */
     fun picture(

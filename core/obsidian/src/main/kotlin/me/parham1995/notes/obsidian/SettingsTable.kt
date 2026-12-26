@@ -511,6 +511,14 @@ object SettingsTable {
                 listOf("hide", "places", "drawer"),
                 listed = true,
             ),
+            SettingRow(
+                SettingsPage.HOME,
+                "Home page",
+                "tonight",
+                "Tonight's read",
+                listOf("reading", "habit", "article", "random"),
+                listed = true,
+            ),
             // This Vault › Concepts
             SettingRow(
                 SettingsPage.CONCEPTS,

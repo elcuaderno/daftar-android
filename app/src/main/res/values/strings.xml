@@ -1021,6 +1021,12 @@
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>
     </plurals>
+    <string name="tonight_title">Tonight\'s read</string>
+    <string name="tonight_another">Another one</string>
+    <plurals name="tonight_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
     <plurals name="inbox_items">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
@@ -1075,6 +1081,7 @@
     <string name="settings_section_widgets">Widgets</string>
     <string name="settings_section_notes">Notes</string>
     <string name="settings_section_home_picture">Home picture</string>
+    <string name="settings_section_home_page">Home page</string>
     <string name="settings_section_writing">Writing</string>
     <string name="settings_section_tasks">Tasks</string>
     <string name="settings_section_reminders">Reminders</string>

@@ -252,6 +252,11 @@ object SettingsFromVault {
             PlanSettings.STEP to allowed { it is TomlValue.Whole && it.value in PlanSettings.STEPS },
             CalendarBlocks.BLOCK to flag,
             CalendarBlocks.TITLE to text,
+            // Tonight's read (`tonights-read.md`, section 1).
+            TonightsRead.FOLDERS to texts,
+            TonightsRead.EXCLUDE to texts,
+            TonightsRead.MIN to whole(0..TonightsRead.MOST_WORDS),
+            TonightsRead.MAX to whole(1..TonightsRead.MOST_WORDS),
         )
 
     /** `[areas.<id>]`: an area (`redesign.md`, section 2.1), read from the shared section only. */
@@ -310,6 +315,7 @@ object SettingsFromVault {
             "days" to allowed { true },
             "query" to allowed { true },
             "quiet_days" to allowed { true },
+            "tonight" to allowed { true },
         )
 
     const val ANDROID = "android"

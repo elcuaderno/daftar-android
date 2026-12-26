@@ -61,6 +61,10 @@ class HiddenFileStore
     ) : HiddenRules {
         override suspend fun forVault(vaultId: Long): HiddenFiles = rules(vaultId, settings.current().reading)
 
+        /** [vaultId]'s rules as if hidden files were not shown, which is a setting of this phone alone. */
+        suspend fun whenNotShown(vaultId: Long): HiddenFiles =
+            rules(vaultId, settings.current().reading.copy(showHiddenFiles = false))
+
         /**
          * [vaultId]'s rules, again whenever a setting or the vault's app
          * settings change -- for what the database does not mark, the

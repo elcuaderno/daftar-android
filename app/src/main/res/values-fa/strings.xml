@@ -1012,6 +1012,12 @@
         <item quantity="one">%1$d در انتظار</item>
         <item quantity="other">%1$d در انتظار</item>
     </plurals>
+    <string name="tonight_title">خواندنی امشب</string>
+    <string name="tonight_another">یکی دیگر</string>
+    <plurals name="tonight_minutes">
+        <item quantity="one">%1$d دقیقه</item>
+        <item quantity="other">%1$d دقیقه</item>
+    </plurals>
     <plurals name="inbox_items">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>
@@ -1066,6 +1072,7 @@
     <string name="settings_section_widgets">ابزارک‌ها</string>
     <string name="settings_section_notes">یادداشت‌ها</string>
     <string name="settings_section_home_picture">تصویر خانه</string>
+    <string name="settings_section_home_page">صفحهٔ خانه</string>
     <string name="settings_section_writing">نوشتن</string>
     <string name="settings_section_tasks">کارها</string>
     <string name="settings_section_reminders">یادآورها</string>

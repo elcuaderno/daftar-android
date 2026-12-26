@@ -280,6 +280,14 @@ The settings are kept in the repository: the vault's `.daftar.toml` is read over
 - **Every vault's rules, not only the one being read** (`NotificationRules`, core/data), and none on a device that does not follow its vaults' settings. Each is periodic work of its own, `notification-rule.<vaultId>.<id>`, armed outright at its next `at` by `SyncScheduler.scheduleRules` on launch and whenever the settings are read again (`NotesApplication.scheduleNotificationRules`); a rule no file says any more is cancelled by its tag.
 - **`NotificationRuleWorker`** syncs first when background sync may run now (a minute at most), reads the note from disk, posts on its own channel with the tag `rule.<id>` and the vault id as the number, and arms its own next run, since a daily period drifts. The day each rule was checked is kept on the phone, so it rings once a day, and arming it within ten minutes after its time on a day not yet checked runs it now instead of skipping the day.
 
+## Tonight's read
+
+`tonights-read.md` in daftar-linux's `docs/specs/`, which `daftar-cli tonight` follows too: `[tonight]` in a vault's `.daftar.toml` names folders, and each night one note of them, of a length that fits, is on the home page (`TonightCard`) and in the alert of a rule with `tonight = true`.
+
+- **`TonightsRead` (core/obsidian) is the pure rule**: the night (it turns over at 04:00), the order of the night, the words and the minutes. The order is a ring of FNV-1a hashes, not a random number, so every device names the same note with nothing synced; the hashes and the orders in `TonightsReadTest` are the spec's own, and a change that moves them breaks the agreement with `daftar-cli`.
+- **`TonightsReads` (core/data) reads the notes in that order until one fits**, a few files a night and never the folder. A note that cannot be read or is not UTF-8 is passed over, as `daftar-cli` does, and an open home page picks again when the night turns over. How many times "Another one" was asked for is kept on the phone, per vault and night, so the card and the alert name the same note.
+- The app does not say that a note was read: an open note is not a read one.
+
 ## Work items
 
 Epics, IDs, dependencies and waiting: `work-items.md` in daftar-linux's `docs/specs/`, sections 1 to 7 and 12, which Daftar for Linux and the Mac follow too; change a rule here and theirs have to follow. Sections 8 to 11 (the CLI, the MCP server, the archive and the audit) are `daftar-cli`'s and not on the phone.

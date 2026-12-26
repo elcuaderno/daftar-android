@@ -11,6 +11,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import me.parham1995.notes.R
+import me.parham1995.notes.data.TonightsNote
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.ignoringFailure
@@ -243,6 +245,52 @@ private fun CountsLine(
     )
 }
 
+/**
+ * Tonight's read (`tonights-read.md` in daftar-linux's `docs/specs/`, section
+ * 4): the note's title, its folder and the minutes it takes; a tap opens it,
+ * and the button names another in its place.
+ */
+@Composable
+internal fun TonightCard(
+    read: TonightsNote,
+    onOpen: () -> Unit,
+    onAnother: () -> Unit,
+) {
+    HomeCard(onOpen, TONIGHT_CARD_TAG) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LucideGlyph(name = "book-open", size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.tonight_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        AutoDirection(read.title) {
+            Text(
+                read.title.inPersianFont(),
+                style = MaterialTheme.typography.titleMedium.inScript(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOf(
+                    read.folder,
+                    pluralStringResource(R.plurals.tonight_minutes, read.minutes, read.minutes),
+                ).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onAnother) { Text(stringResource(R.string.tonight_another)) }
+        }
+    }
+}
+
 @Composable
 private fun HomeCard(
     onOpen: () -> Unit,
@@ -266,5 +314,6 @@ private fun HomeCard(
 private const val HOME_ROWS = 3
 
 const val INBOX_CARD_TAG = "inbox-card"
+const val TONIGHT_CARD_TAG = "tonight-card"
 const val TODAY_CARD_TAG = "today-card"
 const val TODAY_COUNTS_TAG = "today-counts"
