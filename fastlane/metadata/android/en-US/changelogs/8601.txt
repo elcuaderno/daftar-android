@@ -1,0 +1,1 @@
+A library update that prevents a rare crash at the start of the app. Nothing else changed.
