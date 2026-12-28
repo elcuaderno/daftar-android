@@ -1,0 +1,5 @@
+Review late tasks: give one answer for each late task, then see the week ahead and choose up to three priorities.
+Trackers log a day (weight, exercise) in a note, from Home, Today or a widget. Set them in the [trackers] sections of .daftar.toml.
+Dates ahead lists the expiry days and birthdays you mark in your notes.
+The shopping list shows one note with large rows and keeps the screen on.
+Notifications can ring for trackers and dates ahead.

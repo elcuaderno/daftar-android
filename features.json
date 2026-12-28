@@ -284,7 +284,8 @@
         ]
       },
       "guided-review": {
-        "state": "unreleased",
+        "state": "released",
+        "version": "0.87.0",
         "note": "From Today's Slipped head and the drawer; the phone has no Review place. Finish's words are a toast.",
         "evidence": [
           "core/markdown/src/main/kotlin/me/parham1995/notes/markdown/GuidedReview.kt#GuidedReview",
@@ -292,7 +293,8 @@
         ]
       },
       "trackers": {
-        "state": "unreleased",
+        "state": "released",
+        "version": "0.87.0",
         "note": "The card on Home and Today, the page, the widget and the `tracker` rule.",
         "evidence": [
           "core/obsidian/src/main/kotlin/me/parham1995/notes/obsidian/Trackers.kt#Tracker",
@@ -301,7 +303,8 @@
         ]
       },
       "dates-ahead": {
-        "state": "unreleased",
+        "state": "released",
+        "version": "0.87.0",
         "note": "The page, Today's line, the reading view's mark and the `ahead` rule. A note opens at the field's heading, not at its line.",
         "evidence": [
           "core/markdown/src/main/kotlin/me/parham1995/notes/markdown/DatesAhead.kt#DatesAhead",
@@ -310,7 +313,8 @@
         ]
       },
       "shopping-list": {
-        "state": "unreleased",
+        "state": "released",
+        "version": "0.87.0",
         "note": "The drawer's row and the launcher shortcut are there only when the vault sets `shopping.note`.",
         "evidence": [
           "core/markdown/src/main/kotlin/me/parham1995/notes/markdown/ShoppingList.kt#ShoppingList",
