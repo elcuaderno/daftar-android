@@ -62,6 +62,11 @@ data class EditUndo(
         /** The time at the start of a task taken off (`day-planning.md` §3.7). */
         data object ClearTime : What
 
+        /** A day logged for the tracker called [tracker] (`trackers.md` §2.2). */
+        data class Logged(
+            val tracker: String,
+        ) : What
+
         /** An epic's card moved to [status]: its note titled [epic]. */
         data class EpicMove(
             val epic: String,
@@ -147,6 +152,7 @@ data class EditUndo(
             when (what) {
                 is What.Added -> return "Added the task to ${what.note}." to "Add Task"
                 is What.Sorted -> return "Sorted the tasks of ${what.note}." to "Sort Tasks"
+                is What.Logged -> return "Logged ${what.tracker}." to "Log"
                 is What.EpicMove -> return "Moved ${what.epic} to ${title(what.status)}." to "Move Epic"
                 else -> Unit
             }

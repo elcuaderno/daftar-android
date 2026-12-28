@@ -46,7 +46,7 @@ import me.parham1995.notes.ui.inScript
  * Inline maths cannot be a text span, so each formula is rendered to a bitmap
  * and placed through [InlineTextContent]. Placeholders are sized from the
  * rendered bitmap once it exists, which is why the map is state-backed rather
- * than computed once.
+ * than computed once. A marked day ([MdInline.DateMark]) is placed the same way.
  */
 @Composable
 fun RichText(
@@ -63,7 +63,7 @@ fun RichText(
     // keystroke in the find bar, a snackbar -- reuses the string.
     val colors = MaterialTheme.colorScheme
     val persianFont = LocalReading.current.persianFont
-    val (annotated, formulas) =
+    val (annotated, placed) =
         remember(inlines, actions, brokenLinks, colors, persianFont) {
             annotate(inlines, colors, actions, brokenLinks, persianFont)
         }
@@ -86,21 +86,26 @@ fun RichText(
     val density = LocalDensity.current
     val sizePx = with(density) { style.fontSize.takeIf { it.isSpecified() }?.toPx() ?: DEFAULT_SIZE_PX }
 
+    // The formulas of the text, by their place among what is drawn in it.
+    val formulas =
+        remember(placed) {
+            placed.withIndex().mapNotNull { (index, node) -> (node as? MdInline.InlineMath)?.let { index to it.latex } }
+        }
     val rendered = remember(formulas, color, sizePx) { mutableStateMapOf<Int, ImageBitmap>() }
 
     LaunchedEffect(formulas, color, sizePx) {
-        formulas.forEachIndexed { index, latex ->
+        formulas.forEach { (index, latex) ->
             MathRender.render(latex, sizePx, color.toArgb())?.let { rendered[index] = it }
         }
     }
 
     val inlineContent =
         formulas
-            .mapIndexed { index, latex ->
+            .map { (index, latex) ->
                 val bitmap = rendered[index]
                 val widthEm = bitmap?.let { it.width.toFloat() / sizePx } ?: (latex.length * FALLBACK_EM_PER_CHAR)
                 val heightEm = bitmap?.let { it.height.toFloat() / sizePx } ?: 1.2f
-                MATH_TAG_PREFIX + index to
+                PLACED_TAG_PREFIX + index to
                     InlineTextContent(
                         Placeholder(
                             width = TextUnit(widthEm, TextUnitType.Em),
@@ -123,7 +128,10 @@ fun RichText(
                             }
                         }
                     }
-            }.toMap()
+            }.toMap() +
+            placed.withIndex().mapNotNull { (index, node) ->
+                (node as? MdInline.DateMark)?.let { PLACED_TAG_PREFIX + index to dateMarkContent(it) }
+            }
 
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val onDefine = actions.onDefine.takeIf { LocalReading.current.holdToDefine }

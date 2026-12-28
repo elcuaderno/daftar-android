@@ -250,6 +250,7 @@ class AreasTest {
                 "inbox",
                 "today",
                 "upcoming",
+                "dates-ahead",
                 "tasks",
                 "epics",
                 "job-search",
@@ -274,13 +275,25 @@ class AreasTest {
     }
 
     @Test
+    fun whatTheVaultOffersHasARow() {
+        val offered = setOf("trackers", "shopping", DrawerPlaces.REVIEW_LATE)
+        val groups = DrawerPlaces.groups(emptyList(), offered = offered)
+        assertThat(groups.first { it.section == DrawerSection.NOW }.rows)
+            .containsExactly("inbox", "today", "upcoming", "trackers", "dates-ahead", "shopping")
+            .inOrder()
+        assertThat(groups.first { it.section == DrawerSection.WORK }.rows)
+            .containsExactly("tasks", "epics", "job-search", "review-late")
+            .inOrder()
+    }
+
+    @Test
     fun aHiddenRowStaysHiddenAndAnEmptySectionGoes() {
         fun sidebar(text: String) = SidebarConfig.of(SettingsFromVault.resolved(text))
 
         val upcoming = sidebar("[sidebar]\nhidden = [\"upcoming\", \"nope\"]\n")
         assertThat(
             DrawerPlaces.groups(emptyList(), upcoming.hidden).first().rows,
-        ).containsExactly("inbox", "today").inOrder()
+        ).containsExactly("inbox", "today", "dates-ahead").inOrder()
         val notes = sidebar("[sidebar]\nhidden = [\"bookmarks\", \"recent\", \"files\"]\n")
         assertThat(
             DrawerPlaces.groups(emptyList(), notes.hidden).map { it.section },

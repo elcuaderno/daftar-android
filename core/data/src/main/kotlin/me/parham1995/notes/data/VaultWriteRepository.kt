@@ -19,8 +19,10 @@ import me.parham1995.notes.markdown.NoteChanged
 import me.parham1995.notes.markdown.NoteExists
 import me.parham1995.notes.markdown.Okf
 import me.parham1995.notes.markdown.OkfFailure
+import me.parham1995.notes.markdown.OpenCodeBlock
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertyFailure
+import me.parham1995.notes.markdown.RepeatNeedsDay
 import me.parham1995.notes.markdown.SelfBlock
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskFields
@@ -33,6 +35,9 @@ import me.parham1995.notes.markdown.VaultEdits
 import me.parham1995.notes.obsidian.DaftarToml
 import me.parham1995.notes.obsidian.SettingsFromVault
 import me.parham1995.notes.obsidian.TomlValue
+import me.parham1995.notes.obsidian.Tracker
+import me.parham1995.notes.obsidian.TrackerFailure
+import me.parham1995.notes.obsidian.TrackerKind
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.BlobKind
 import me.parham1995.notes.sync.LocalState
@@ -188,6 +193,32 @@ enum class EditKind {
      * or nothing to take the time off.
      */
     SET_TIME,
+
+    /**
+     * Set the day that made a task late, and no other, or take its days off
+     * (`guided-review.md` §2). The anchor is the task as the index read it,
+     * and the text its recorded line and its late day as it was read, then
+     * the new day, or nothing for none.
+     */
+    SET_LATE_DAY,
+
+    /**
+     * Give a task a priority. The anchor is the task as the index read it,
+     * and the text its recorded line, then the priority after a space, or
+     * nothing to take it off.
+     */
+    SET_PRIORITY,
+
+    /**
+     * Log a day of a tracker (`trackers.md` §2.2). The anchor is what the
+     * settings said of the tracker when it was logged, a [PART] between each:
+     * its kind, its name, its heading and its line; the text is the day and
+     * the value.
+     */
+    LOG_TRACKER,
+
+    /** Put an item on the shopping list (`shopping-list.md` §2). No anchor; the text is the day and the item. */
+    ADD_TO_BUY,
     ;
 
     companion object {
@@ -546,6 +577,100 @@ class VaultWriteRepository
         /** Clear Time on [task] (`day-planning.md` §3.7): [setTaskTime] with no range. */
         suspend fun clearTaskTime(task: TaskRow): WriteResult =
             setTaskTime(TaskAt(task.vaultId, task.notePath, task.line, task.text), null)
+
+        /**
+         * Sets the day that made [task] late, [from] as it was read, to
+         * [date] and changes no other, or with [date] null takes its days
+         * off: the guided review's answers ([VaultEdits.setLateDay]).
+         */
+        suspend fun setLateDay(
+            task: TaskAt,
+            from: String,
+            date: String?,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_LATE_DAY,
+                anchor = task.text,
+                replacement = listOfNotNull("${task.line}", from, date).joinToString(" "),
+                summary =
+                    if (date == null) {
+                        "docs(tasks): undate \"${task.text.take(SUBJECT)}\""
+                    } else {
+                        "docs(tasks): move \"${task.text.take(SUBJECT)}\" to $date"
+                    },
+                what = EditUndo.What.Move(date),
+            )
+        }
+
+        /** Gives the task at [task] the [priority], or none ([VaultEdits.setPriority]): the star of the week ahead. */
+        suspend fun setPriority(
+            task: TaskAt,
+            priority: String?,
+        ): WriteResult {
+            val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
+            return apply(
+                vault = vault,
+                path = task.notePath,
+                kind = EditKind.SET_PRIORITY,
+                anchor = task.text,
+                replacement = "${task.line}" + priority?.let { " $it" }.orEmpty(),
+                summary = "docs(tasks): set the priority of \"${task.text.take(SUBJECT)}\"",
+                what = EditUndo.What.Form,
+            )
+        }
+
+        /**
+         * Logs [value] on [day] in the note of [tracker] in [vaultId]
+         * ([Tracker.logged]). The queue keeps the tracker as the settings
+         * have it now, so a log made with no signal is written as it was
+         * meant.
+         */
+        suspend fun logTracker(
+            vaultId: Long,
+            tracker: Tracker,
+            day: LocalDate,
+            value: String,
+        ): WriteResult {
+            val vault = writableVault(vaultId) ?: return refusal(vaultId)
+            return apply(
+                vault = vault,
+                path = tracker.note,
+                kind = EditKind.LOG_TRACKER,
+                anchor =
+                    listOf(tracker.kind.name, tracker.name, tracker.heading.orEmpty(), tracker.line)
+                        .joinToString(EditKind.PART.toString()),
+                replacement = "$day $value",
+                summary = "docs: log ${tracker.name.take(SUBJECT)} for $day",
+                what = EditUndo.What.Logged(tracker.name),
+            )
+        }
+
+        /**
+         * Puts [item] on the shopping list at [path] in [vaultId]
+         * ([VaultEdits.addToBuy]), making the note when it is not there.
+         * [WriteResult.Unchanged] when it is to buy already.
+         */
+        suspend fun addToBuy(
+            vaultId: Long,
+            path: String,
+            item: String,
+        ): WriteResult {
+            val vault = writableVault(vaultId) ?: return refusal(vaultId)
+            val said = item.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+            if (said.isEmpty()) return WriteResult.Unchanged
+            return apply(
+                vault = vault,
+                path = path,
+                kind = EditKind.ADD_TO_BUY,
+                anchor = "",
+                replacement = "${today()} $said",
+                summary = "docs(shopping): add \"${said.take(SUBJECT)}\"",
+                what = EditUndo.What.Added(path.substringAfterLast('/').removeSuffix(".md")),
+            )
+        }
 
         /** Gives [task] the ID [id] (`work-items.md`, section 3.2); one it has already stays. */
         suspend fun addTaskId(
@@ -1200,6 +1325,12 @@ class VaultWriteRepository
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
                     } catch (refused: SelfBlock) {
                         return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (refused: RepeatNeedsDay) {
+                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (refused: TrackerFailure) {
+                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                    } catch (refused: OpenCodeBlock) {
+                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
                     } catch (moved: TextMoved) {
                         undos.dropNote(vault.id, path)
                         return@tryWithVault WriteResult.Refused(moved.message.orEmpty())
@@ -1357,6 +1488,29 @@ class VaultWriteRepository
                 EditKind.SET_TIME -> {
                     val line = edit.text.substringBefore(' ')
                     VaultEdits.setTime(line.toInt(), edit.anchor, edit.text.substringAfter(' ', "").ifEmpty { null })
+                }
+                EditKind.SET_LATE_DAY -> {
+                    val parts = edit.text.split(' ')
+                    VaultEdits.setLateDay(parts[0].toInt(), edit.anchor, parts[1], parts.getOrNull(2), statuses)
+                }
+                EditKind.SET_PRIORITY -> {
+                    val parts = edit.text.split(' ')
+                    VaultEdits.setPriority(parts[0].toInt(), edit.anchor, parts.getOrNull(1), statuses)
+                }
+                EditKind.LOG_TRACKER -> {
+                    val (kind, name, heading, line) = edit.anchor.split(EditKind.PART)
+                    val (day, value) = edit.text.split(' ', limit = 2)
+                    Tracker(
+                        id = name,
+                        note = edit.path,
+                        kind = TrackerKind.valueOf(kind),
+                        line = line,
+                        heading = heading.ifEmpty { null },
+                    ).logged(LocalDate.parse(day), value)
+                }
+                EditKind.ADD_TO_BUY -> {
+                    val (day, item) = edit.text.split(' ', limit = 2)
+                    VaultEdits.addToBuy(item, day, edit.path, statuses)
                 }
                 EditKind.REPLACE_FILE -> VaultEdits.replaceFile(edit.text)
                 EditKind.CREATE_FILE -> VaultEdits.createFile(edit.text)

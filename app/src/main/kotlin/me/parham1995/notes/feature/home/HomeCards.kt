@@ -292,7 +292,7 @@ internal fun TonightCard(
 }
 
 @Composable
-private fun HomeCard(
+internal fun HomeCard(
     onOpen: () -> Unit,
     tag: String,
     content: @Composable () -> Unit,

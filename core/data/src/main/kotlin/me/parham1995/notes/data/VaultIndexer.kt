@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.database.AliasDao
 import me.parham1995.notes.data.database.AliasEntity
+import me.parham1995.notes.data.database.DateEntity
 import me.parham1995.notes.data.database.HeadingDao
 import me.parham1995.notes.data.database.HeadingEntity
 import me.parham1995.notes.data.database.IndexDao
@@ -19,6 +20,8 @@ import me.parham1995.notes.data.database.TagEntity
 import me.parham1995.notes.data.database.TaskDao
 import me.parham1995.notes.data.database.TaskEntity
 import me.parham1995.notes.data.database.byPath
+import me.parham1995.notes.markdown.DateField
+import me.parham1995.notes.markdown.DateFields
 import me.parham1995.notes.markdown.Epics
 import me.parham1995.notes.markdown.LinkKind
 import me.parham1995.notes.markdown.LinkResolver
@@ -177,6 +180,8 @@ class VaultIndexer
             val note: ParsedNote,
             /** Whether the note is a deprecated concept of the Open Knowledge Format. */
             val deprecated: Boolean,
+            /** The days it marks. */
+            val dates: List<DateField>,
         ) {
             /** A front-matter value by its key in any case, the first of a list. */
             fun property(key: String): String? =
@@ -217,7 +222,8 @@ class VaultIndexer
                             }
                             val parsed = MarkdownParser.parseNote(text)
                             val deprecated = Okf.conceptOf(text, entry.path)?.deprecated == true
-                            Indexed(entry.path, entry.sha, text.length.toLong(), parsed, deprecated)
+                            val dates = DateFields.read(text, entry.path.substringAfterLast('/').removeSuffix(MD))
+                            Indexed(entry.path, entry.sha, text.length.toLong(), parsed, deprecated, dates)
                         }
                     }.awaitAll()
                     .filterNotNull()
@@ -346,6 +352,17 @@ class VaultIndexer
                             indexed.note.aliases.map { alias ->
                                 AliasEntity(noteId = 0, alias = alias, folded = Slugs.fold(alias))
                             },
+                        dates =
+                            indexed.dates.map {
+                                DateEntity(
+                                    noteId = 0,
+                                    kind = it.kind.name,
+                                    day = it.day.toString(),
+                                    label = it.label,
+                                    line = it.line,
+                                    section = it.section,
+                                )
+                            },
                         ownWrite = ownWrite,
                     )
                 }
@@ -450,8 +467,9 @@ class VaultIndexer
              * 18: a note's job search properties (`job_stage`, `job_next`,
              *    `job_next_step`), for Today's job part and the areas.
              * 19: a task in a quote or a callout has no parent outside it.
+             * 20: the days a note marks (`[expires:: …]`, `[yearly:: …]`).
              */
-            const val VERSION = 19
+            const val VERSION = 20
 
             /**
              * Large enough that commits are rare, small enough that a failure

@@ -339,6 +339,32 @@ data class AliasEntity(
 )
 
 /**
+ * A day a note marks with `[expires:: …]`, `[yearly:: …]` or a property
+ * (`dates-ahead.md` in daftar-linux's `docs/specs/`).
+ *
+ * Scoped like a tag, through its note. Stored because the page and the
+ * reminder ask for every one in a vault, and only a few notes have any.
+ */
+@Entity(
+    tableName = "dates",
+    indices = [Index("noteId")],
+)
+data class DateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val noteId: Long,
+    /** [me.parham1995.notes.markdown.DateKind]'s name. */
+    val kind: String,
+    /** As written: `2030-02-10`. */
+    val day: String,
+    /** What the day is called; never the text of its line. */
+    val label: String,
+    /** The zero-based line it is on; 0 for a property. */
+    val line: Int,
+    /** The heading it is under; empty for none. */
+    val section: String,
+)
+
+/**
  * One task, lifted out of a note at index time.
  *
  * Stored rather than parsed on demand because the question a task list asks --

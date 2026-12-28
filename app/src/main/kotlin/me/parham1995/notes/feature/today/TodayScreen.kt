@@ -3,6 +3,7 @@ package me.parham1995.notes.feature.today
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AssistChip
@@ -33,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLocale
@@ -45,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.feature.dates.DatesAheadViewModel
+import me.parham1995.notes.feature.dates.SoonLine
 import me.parham1995.notes.feature.tasks.HeldTask
 import me.parham1995.notes.feature.tasks.SwipeableTask
 import me.parham1995.notes.feature.tasks.TaskMenuWork
@@ -52,6 +57,11 @@ import me.parham1995.notes.feature.tasks.TaskRowView
 import me.parham1995.notes.feature.tasks.TodayCard
 import me.parham1995.notes.feature.tasks.TodayCounts
 import me.parham1995.notes.feature.tasks.TodayTimeline
+import me.parham1995.notes.feature.trackers.TrackersCard
+import me.parham1995.notes.feature.trackers.TrackersUiState
+import me.parham1995.notes.feature.trackers.TrackersViewModel
+import me.parham1995.notes.markdown.DateAhead
+import me.parham1995.notes.markdown.DatesAhead
 import me.parham1995.notes.markdown.DoTodayKind
 import me.parham1995.notes.markdown.EmptyAction
 import me.parham1995.notes.markdown.EmptyStates
@@ -59,6 +69,9 @@ import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.markdown.TodayChip
 import me.parham1995.notes.markdown.TodaySection
+import me.parham1995.notes.obsidian.DrawerPlaces
+import me.parham1995.notes.obsidian.Place
+import me.parham1995.notes.obsidian.Tracker
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.reminder.rememberReminderSaid
@@ -90,14 +103,21 @@ fun TodayScreen(
     onOpenUpcoming: () -> Unit,
     /** The job search's part, tapped: the Job Search place. */
     onOpenJobSearch: () -> Unit = {},
+    /** Trackers, Dates Ahead or the review of the late tasks, by its row's id. */
+    onOpenPlace: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
+    trackersModel: TrackersViewModel = hiltViewModel(),
+    datesModel: DatesAheadViewModel = hiltViewModel(),
     // A reminder is kept on the phone and needs no write, as it was on the Tasks tab's Today.
     reminders: ReminderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val plan by viewModel.plan.collectAsStateWithLifecycle()
+    val trackers by trackersModel.state.collectAsStateWithLifecycle()
+    val dates by datesModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    SaidEffect(trackers.said, snackbar, onUndo = trackersModel::undo, onShown = trackersModel::dismiss)
     val reminderSaid = rememberReminderSaid(snackbar)
     SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismiss)
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -152,6 +172,10 @@ fun TodayScreen(
             onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
             onOpenUpcoming = onOpenUpcoming,
             onOpenJobSearch = onOpenJobSearch,
+            soon = remember(dates) { DatesAhead.soon(dates.dates.ahead) },
+            trackers = trackers,
+            onLogTracker = { tracker, value -> trackersModel.log(tracker, trackers.today, value) },
+            onOpenPlace = onOpenPlace,
             onOpenPath = { viewModel.openPath(it, onOpenNote) },
             onFocus = viewModel::setFocus,
             onSwitchVault = viewModel::switchTo,
@@ -188,6 +212,13 @@ internal fun TodayPage(
     onRemind: (TaskRow, LocalDateTime) -> Unit = { _, _ -> },
     /** The job search's part, tapped: the Job Search place. */
     onOpenJobSearch: () -> Unit = {},
+    /** The marked days that are near, a line each (`dates-ahead.md`, section 3). */
+    soon: List<DateAhead> = emptyList(),
+    /** The trackers asked for today, as a card (`trackers.md`, section 3). */
+    trackers: TrackersUiState = TrackersUiState(),
+    onLogTracker: (Tracker, String) -> Unit = { _, _ -> },
+    /** Trackers, Dates Ahead or the review of the late tasks, by its row's id. */
+    onOpenPlace: (String) -> Unit = {},
     /** The day the page is of: today, but a test's picture is of one day. */
     today: LocalDate = LocalDate.now(),
 ) {
@@ -227,8 +258,23 @@ internal fun TodayPage(
                 }
             }
         }
+        itemsIndexed(soon, key = { i, _ -> "soon-$i" }) { _, date ->
+            SoonLine(date, today, onOpen = { onOpenPlace(Place.DATES_AHEAD.id) })
+        }
+        // After the day's own parts, before what was left behind: the first of these the layout has.
+        val before = state.sections.firstOrNull { it in AFTER_TRACKERS }
+
+        fun trackersCard() {
+            if (trackers.asked.isEmpty()) return
+            item(key = "trackers") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    TrackersCard(trackers, onOpen = { onOpenPlace(Place.TRACKERS.id) }, onLog = onLogTracker)
+                }
+            }
+        }
         val counts = TodayCounts.of(state.lists)
         state.sections.forEach { section ->
+            if (section == before) trackersCard()
             when (section) {
                 TodaySection.TIMELINE ->
                     item(key = "timeline") {
@@ -284,10 +330,17 @@ internal fun TodayPage(
                     val slipped = section != TodaySection.WAITING
                     val waiting = section != TodaySection.SLIPPED
                     if (slipped && state.slipped.isNotEmpty()) {
-                        folded("slipped", slippedTitle, state.slipped, state, today, onComplete, onOpen, onReschedule) {
-                            held =
-                                it
-                        }
+                        folded(
+                            "slipped",
+                            slippedTitle,
+                            state.slipped,
+                            state,
+                            today,
+                            onComplete,
+                            onOpen,
+                            onReschedule,
+                            onReview = { onOpenPlace(DrawerPlaces.REVIEW_LATE) }.takeIf { state.canWrite },
+                        ) { held = it }
                     }
                     if (waiting) {
                         state.waiting.forEach { group ->
@@ -374,6 +427,7 @@ internal fun TodayPage(
                 TodaySection.HOLIDAYS -> Unit
             }
         }
+        if (before == null) trackersCard()
     }
 }
 
@@ -421,12 +475,21 @@ private fun LazyListScope.folded(
     onComplete: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
     onReschedule: (TaskRow, LocalDate) -> Unit,
+    /** The guided review of the late tasks, on Slipped's head; null for no button. */
+    onReview: (() -> Unit)? = null,
     onHold: (TaskRow) -> Unit,
 ) {
     item(key = "$key-group") {
         var all by rememberSaveable(key) { mutableStateOf(false) }
         Column {
-            SectionHeader(title, count = rows.size)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionHeader(title, Modifier.weight(1f), count = rows.size)
+                onReview?.let { review ->
+                    TextButton(onClick = review, modifier = Modifier.padding(end = 8.dp)) {
+                        Text(stringResource(R.string.review_late_title))
+                    }
+                }
+            }
             (if (all) rows else rows.take(SHOWN)).forEach { row ->
                 SwipeableTask(
                     enabled = state.canWrite,
@@ -512,6 +575,18 @@ private fun chipText(
         TodayChip.WAITING -> pluralStringResource(R.plurals.today_waiting, count, count)
         TodayChip.CARDS_DUE -> count.toString()
     }
+
+/** The parts the trackers' card stands before. */
+private val AFTER_TRACKERS =
+    setOf(
+        TodaySection.JOBS,
+        TodaySection.SLIPPED_WAITING,
+        TodaySection.SLIPPED,
+        TodaySection.WAITING,
+        TodaySection.UPCOMING,
+        TodaySection.LINKS,
+        TodaySection.REVIEW,
+    )
 
 /** How many rows of a Slipped and waiting group show before Show all. */
 private const val SHOWN = 5

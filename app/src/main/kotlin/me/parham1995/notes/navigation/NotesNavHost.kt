@@ -54,13 +54,16 @@ import me.parham1995.notes.feature.board.BoardScreen
 import me.parham1995.notes.feature.browser.BrowserScreen
 import me.parham1995.notes.feature.calendar.CalendarScreen
 import me.parham1995.notes.feature.capture.CaptureActivity
+import me.parham1995.notes.feature.dates.DatesAheadScreen
 import me.parham1995.notes.feature.graph.GraphScreen
 import me.parham1995.notes.feature.home.HomeActions
 import me.parham1995.notes.feature.home.HomeScreen
 import me.parham1995.notes.feature.inbox.InboxScreen
 import me.parham1995.notes.feature.jobs.JobSearchScreen
 import me.parham1995.notes.feature.note.NoteScreen
+import me.parham1995.notes.feature.review.GuidedReviewScreen
 import me.parham1995.notes.feature.search.SearchScreen
+import me.parham1995.notes.feature.shopping.ShoppingScreen
 import me.parham1995.notes.feature.ssh.SshScreen
 import me.parham1995.notes.feature.sync.SettingsHomeScreen
 import me.parham1995.notes.feature.sync.SettingsPageScreen
@@ -72,7 +75,9 @@ import me.parham1995.notes.feature.tasks.TasksSegments
 import me.parham1995.notes.feature.tasks.TasksViewModel
 import me.parham1995.notes.feature.tasks.UpcomingScreen
 import me.parham1995.notes.feature.today.TodayScreen
+import me.parham1995.notes.feature.trackers.TrackersScreen
 import me.parham1995.notes.feature.work.EpicsScreen
+import me.parham1995.notes.obsidian.DrawerPlaces
 import me.parham1995.notes.obsidian.Period
 import me.parham1995.notes.obsidian.Place
 import me.parham1995.notes.obsidian.PlaceLink
@@ -140,6 +145,24 @@ object EpicsRoute
 /** The job search by stage (`job-board.md`), from the drawer, Today and `daftar://open?path=job-search`. */
 @Serializable
 object JobSearchRoute
+
+/** The trackers (`trackers.md`), at [tracker]'s field when a widget's row asked for one. */
+@Serializable
+data class TrackersRoute(
+    val tracker: String? = null,
+)
+
+/** The days the notes mark (`dates-ahead.md`), from the drawer, Today and `daftar://open?path=dates-ahead`. */
+@Serializable
+object DatesAheadRoute
+
+/** The shopping list (`shopping-list.md`), from the drawer, its launcher shortcut and `daftar://open?path=shopping`. */
+@Serializable
+object ShoppingRoute
+
+/** The late tasks one at a time, then the week ahead (`guided-review.md`), from the drawer and Today. */
+@Serializable
+object GuidedReviewRoute
 
 @Serializable
 object CalendarRoute
@@ -412,6 +435,12 @@ fun NotesNavHost(
             (openScreen as? MutableStateFlow)?.value = null
             return@LaunchedEffect
         }
+        if (asked != null && asked.startsWith(TRACKER_PREFIX)) {
+            resumed = true
+            navController.navigate(TrackersRoute(asked.removePrefix(TRACKER_PREFIX))) { launchSingleTop = true }
+            (openScreen as? MutableStateFlow)?.value = null
+            return@LaunchedEffect
+        }
         if (requested == SCREEN_TODAY) {
             resumed = true
             openToday()
@@ -517,7 +546,9 @@ fun NotesNavHost(
     // and offers a way out of the reader that back already is.
     val showBar =
         destination?.hasRoute(NoteRoute::class) != true &&
-            destination?.hasRoute(GraphRoute::class) != true
+            destination?.hasRoute(GraphRoute::class) != true &&
+            // Its answers are at the bottom, under the thumb, where the bar would be.
+            destination?.hasRoute(GuidedReviewRoute::class) != true
 
     // Keyed on the entry on screen so it is asked again after every move. Null
     // until the NavHost below has set its graph: reading the graph before that
@@ -733,6 +764,9 @@ private fun openPlace(
                 Place.TODAY -> navController.navigate(TodayRoute) { launchSingleTop = true }
                 Place.INBOX -> navController.navigate(InboxRoute) { launchSingleTop = true }
                 Place.JOB_SEARCH -> navController.navigate(JobSearchRoute) { launchSingleTop = true }
+                Place.TRACKERS -> navController.navigate(TrackersRoute()) { launchSingleTop = true }
+                Place.DATES_AHEAD -> navController.navigate(DatesAheadRoute) { launchSingleTop = true }
+                Place.SHOPPING -> navController.navigate(ShoppingRoute) { launchSingleTop = true }
                 Place.READY, Place.WAITING, Place.BOARD, Place.EPICS ->
                     navController.switchTab(
                         TasksRoute(link.place.id),
@@ -798,6 +832,10 @@ private fun NavController.openPlaceRow(id: String) {
         Place.TODAY.id -> navigate(TodayRoute) { launchSingleTop = true }
         Place.UPCOMING.id -> navigate(UpcomingRoute) { launchSingleTop = true }
         Place.JOB_SEARCH.id -> navigate(JobSearchRoute) { launchSingleTop = true }
+        Place.TRACKERS.id -> navigate(TrackersRoute()) { launchSingleTop = true }
+        Place.DATES_AHEAD.id -> navigate(DatesAheadRoute) { launchSingleTop = true }
+        Place.SHOPPING.id -> navigate(ShoppingRoute) { launchSingleTop = true }
+        DrawerPlaces.REVIEW_LATE -> navigate(GuidedReviewRoute) { launchSingleTop = true }
         else -> switchTab(TasksRoute(), restore = false)
     }
 }
@@ -819,6 +857,9 @@ private fun Place.label(): Int =
         Place.WAITING -> R.string.tasks_view_waiting
         Place.BOARD -> R.string.board_title
         Place.EPICS -> R.string.epics_title
+        Place.TRACKERS -> R.string.place_trackers
+        Place.DATES_AHEAD -> R.string.place_dates_ahead
+        Place.SHOPPING -> R.string.place_shopping
     }
 
 /**
@@ -894,12 +935,33 @@ private fun NavGraphBuilder.graph(
         )
     }
     screen<TasksRoute> { TasksTab(navController, open) }
+    screen<TrackersRoute> { entry ->
+        TrackersScreen(
+            onBack = { navController.popBackStack() },
+            onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+            asked = entry.toRoute<TrackersRoute>().tracker,
+        )
+    }
+    screen<DatesAheadRoute> {
+        DatesAheadScreen(
+            onBack = { navController.popBackStack() },
+            onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+        )
+    }
+    screen<ShoppingRoute> { ShoppingScreen(onBack = { navController.popBackStack() }) }
+    screen<GuidedReviewRoute> {
+        GuidedReviewScreen(
+            onBack = { navController.popBackStack() },
+            onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
+        )
+    }
     screen<TodayRoute> {
         TodayScreen(
             onBack = { navController.popBackStack() },
             onOpenHeading = { id, heading -> open.note(id, fresh = true, heading = heading) },
             onOpenNote = { open.note(it, fresh = true) },
             onOpenUpcoming = { navController.navigate(UpcomingRoute) { launchSingleTop = true } },
+            onOpenPlace = { navController.openPlaceRow(it) },
             onOpenJobSearch = { navController.navigate(JobSearchRoute) { launchSingleTop = true } },
         )
     }

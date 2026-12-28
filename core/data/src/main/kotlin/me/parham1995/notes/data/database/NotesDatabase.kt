@@ -20,8 +20,9 @@ import androidx.sqlite.execSQL
         PendingEditEntity::class,
         TagEntity::class,
         AliasEntity::class,
+        DateEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -51,6 +52,8 @@ abstract class NotesDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
 
     abstract fun aliasDao(): AliasDao
+
+    abstract fun dateDao(): DateDao
 
     companion object {
         const val NAME = "notes.db"
@@ -627,6 +630,24 @@ abstract class NotesDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * 22 -> 23: the days marked in notes. Empty until the indexer has
+         * read the notes again, which the move of
+         * [me.parham1995.notes.data.VaultIndexer.VERSION] asks for.
+         */
+        val MIGRATION_22_23 =
+            object : Migration(22, 23) {
+                override fun migrate(connection: SQLiteConnection) {
+                    connection.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `dates` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`noteId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `day` TEXT NOT NULL, " +
+                            "`label` TEXT NOT NULL, `line` INTEGER NOT NULL, `section` TEXT NOT NULL)",
+                    )
+                    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_dates_noteId` ON `dates` (`noteId`)")
+                }
+            }
+
         /** The tables derived from a note, exactly as the entities declare them. */
         private fun createNotes(connection: SQLiteConnection) {
             connection.execSQL(
@@ -723,6 +744,7 @@ abstract class NotesDatabase : RoomDatabase() {
                 MIGRATION_19_20,
                 MIGRATION_20_21,
                 MIGRATION_21_22,
+                MIGRATION_22_23,
             )
     }
 }

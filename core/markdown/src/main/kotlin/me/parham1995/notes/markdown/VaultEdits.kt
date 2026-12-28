@@ -397,6 +397,80 @@ object VaultEdits {
         }
 
     /**
+     * Sets the day that made the task on [line] -- reading [task] -- late to
+     * [date], or with [date] null takes its due and scheduled days off
+     * ("Someday"): the guided review's answers (`guided-review.md` in
+     * daftar-linux's `docs/specs/`, section 2). Only that day changes
+     * ([TaskLine.withLateDay]).
+     *
+     * The task is the one reading [task] whose late day is still [from], on
+     * its line or elsewhere; one whose day was changed since, or that is not
+     * there, throws [TaskNotFound]. Null when it says so already, which is
+     * this same edit having landed once. A repeating task is never left
+     * without a day: that throws [RepeatNeedsDay].
+     */
+    fun setLateDay(
+        line: Int,
+        task: String,
+        from: String,
+        date: String?,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? {
+        date?.let { require(DATE.matches(it)) { "not a date: $it" } }
+        return { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+
+            fun find(day: String?): Int? {
+                fun isIt(raw: String) =
+                    TaskLine.isOpen(raw, statuses) &&
+                        TaskLine.lateDay(raw) == day &&
+                        TaskLine.indexedText(raw) == task
+                if (lines.getOrNull(line)?.let(::isIt) == true) return line
+                return lines.indexOfFirst(::isIt).takeIf { it >= 0 }
+            }
+            val at = find(from)
+            when {
+                at != null -> {
+                    val raw = lines[at]
+                    if (date == null && TaskLine.isRecurring(raw)) throw RepeatNeedsDay()
+                    val moved = if (date == null) TaskLine.undate(raw) else TaskLine.withLateDay(raw, date)
+                    moved?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+                }
+                find(date) != null -> null
+                else -> throw TaskNotFound(task)
+            }
+        }
+    }
+
+    /**
+     * Gives the task on [line] -- reading [task] -- the [priority], or with
+     * null none ([TaskLine.withPriority]): the star of the week ahead. Found
+     * as [setStatus] finds it, and a task that is not there throws
+     * [TaskNotFound]. Null when it says so already.
+     */
+    fun setPriority(
+        line: Int,
+        task: String,
+        priority: String?,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            val lines = current?.lines() ?: throw TaskNotFound(task)
+            val at = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            TaskLine
+                .withPriority(lines[at], priority)
+                ?.let { lines.toMutableList().apply { set(at, it) }.joinToString(lineEnding(current)) }
+        }
+
+    /** Puts [item] on the shopping list [note] on [today] ([ShoppingList.added]), making it when it is not there. */
+    fun addToBuy(
+        item: String,
+        today: String,
+        note: String,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? = { current -> ShoppingList.added(current.orEmpty(), item, today, note, statuses) }
+
+    /**
      * Sets the inline fields of the task written on [line] -- reading [task]
      * to the index -- by their keys ([TaskLine.withFields]: `reason`,
      * `waiting`, `epic`, a blank value taking one off); the status and every
@@ -550,7 +624,7 @@ object VaultEdits {
      * and joins with this, so a note written on Windows is changed on the lines
      * the edit is about rather than rewritten whole.
      */
-    private fun lineEnding(text: String?): String =
+    internal fun lineEnding(text: String?): String =
         if (text != null && text.substringBefore('\n', "").endsWith('\r')) "\r\n" else "\n"
 
     private fun String.isListItem(): Boolean {
@@ -622,6 +696,9 @@ class TaskNotFound(
 class IdTaken(
     val written: String,
 ) : IllegalStateException("that task has the ID \"$written\" already")
+
+/** A repeating task asked to have no day. */
+class RepeatNeedsDay : IllegalStateException("a repeating task needs a day to repeat from")
 
 /** A task asked to wait on itself. */
 class SelfBlock : IllegalStateException("a task cannot wait on itself")

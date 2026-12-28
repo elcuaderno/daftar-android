@@ -1221,4 +1221,134 @@
     <string name="welcome_demo_help">یادداشت‌های ساختگی از یک مخزن عمومی GitHub، برای آشنایی با برنامه. حساب کاربری لازم نیست. هر وقت خواستید از تنظیمات، بخش دفترها، پاکشان کنید.</string>
     <string name="welcome_connect">وصل کردن دفتر خودتان</string>
     <string name="welcome_connect_help">مخزنی که یادداشت‌هایتان در آن است. مخزن خصوصی به توکن یا کلید SSH نیاز دارد.</string>
+
+    <string name="place_trackers">ردیاب‌ها</string>
+    <string name="place_dates_ahead">روزهای پیش رو</string>
+    <string name="place_shopping">فهرست خرید</string>
+    <string name="setting_ahead">روزهای پیش رو</string>
+    <string name="setting_shopping">فهرست خرید</string>
+    <string name="command_go_trackers">رفتن به ردیاب‌ها</string>
+    <string name="command_go_dates_ahead">رفتن به روزهای پیش رو</string>
+    <string name="command_go_shopping_list">رفتن به فهرست خرید</string>
+    <string name="command_file_review_late">مرور کارهای عقب‌افتاده…</string>
+    <string name="date_mark_expires">انقضا در %1$s</string>
+    <string name="date_mark_yearly">هر سال از %1$s</string>
+    <string name="dates_expired">منقضی‌شده</string>
+    <string name="dates_empty">روزی پیش رو نیست</string>
+    <string name="dates_empty_line" tools:ignore="TypographyDashes">در هر یادداشتی [expires:: 2030-02-10 Passport] یا [yearly:: 1990-05-04 Birthday] بنویسید.</string>
+    <string name="dates_today">امروز</string>
+    <string name="dates_tomorrow">فردا</string>
+    <string name="dates_expires">%1$s: انقضا %2$s</string>
+    <string name="dates_comes">%1$s، %2$s</string>
+    <plurals name="dates_days_ago">
+        <item quantity="one">%1$d روز پیش</item>
+        <item quantity="other">%1$d روز پیش</item>
+    </plurals>
+    <plurals name="dates_in_days">
+        <item quantity="one">%1$d روز دیگر</item>
+        <item quantity="other">%1$d روز دیگر</item>
+    </plurals>
+    <plurals name="dates_in_months">
+        <item quantity="one">%1$d ماه دیگر</item>
+        <item quantity="other">%1$d ماه دیگر</item>
+    </plurals>
+    <plurals name="dates_years">
+        <item quantity="one">%1$d سال</item>
+        <item quantity="other">%1$d سال</item>
+    </plurals>
+    <string name="trackers_empty">ردیابی نیست</string>
+    <string name="trackers_empty_line">هر ردیاب یک جدول [trackers.&lt;name&gt;] در .daftar.toml دفتر است.</string>
+    <string name="tracker_logged">ثبت شد</string>
+    <string name="tracker_not_logged">ثبت نشده</string>
+    <string name="tracker_change">تغییر %1$s</string>
+    <string name="tracker_other">چیز دیگر…</string>
+    <string name="tracker_log">ثبت %1$s</string>
+    <string name="tracker_open_note">باز کردن یادداشت %1$s</string>
+    <plurals name="tracker_no_entry">
+        <item quantity="one">در %1$d روز گذشته چیزی ثبت نشده</item>
+        <item quantity="other">در %1$d روز گذشته چیزی ثبت نشده</item>
+    </plurals>
+    <plurals name="tracker_change_over">
+        <item quantity="one">%1$s در %2$d روز</item>
+        <item quantity="other">%1$s در %2$d روز</item>
+    </plurals>
+    <plurals name="tracker_line">
+        <item quantity="one">%1$s: %2$d ثبت، از %3$s تا %4$s</item>
+        <item quantity="other">%1$s: %2$d ثبت، از %3$s تا %4$s</item>
+    </plurals>
+    <plurals name="tracker_kept">
+        <item quantity="one">%1$d از %2$d روز گذشته</item>
+        <item quantity="other">%1$d از %2$d روز گذشته</item>
+    </plurals>
+    <plurals name="tracker_kept_asked">
+        <item quantity="one">%1$d از %2$d روز گذشته‌ای که پرسیده می‌شود</item>
+        <item quantity="other">%1$d از %2$d روز گذشته‌ای که پرسیده می‌شود</item>
+    </plurals>
+    <string name="widget_trackers_description">ردیاب‌های امروز، ثبت با یک ضربه</string>
+    <string name="widget_trackers_none_today">امروز ردیابی نیست</string>
+    <string name="widget_tracker_failed">ثبت نشد</string>
+    <string name="shopping_add">افزودن قلم</string>
+    <string name="shopping_add_again">افزودن به فهرست</string>
+    <string name="shopping_already">%1$s از پیش در فهرست است</string>
+    <string name="shopping_before">پیش‌تر خریده‌شده</string>
+    <string name="shopping_empty">چیزی برای خرید نیست</string>
+    <string name="shopping_empty_line">آنچه می‌افزایید یک کار در یادداشت فهرست است.</string>
+    <string name="shopping_none">فهرست خریدی نیست</string>
+    <string name="shopping_none_line">یادداشت آن را با shopping.note در .daftar.toml دفتر نام ببرید.</string>
+    <plurals name="shopping_to_buy">
+        <item quantity="one">%1$d قلم برای خرید</item>
+        <item quantity="other">%1$d قلم برای خرید</item>
+    </plurals>
+    <string name="review_late_title">مرور کارهای عقب‌افتاده</string>
+    <string name="review_week_title">هفتهٔ پیش رو</string>
+    <string name="review_progress">%1$d از %2$d</string>
+    <string name="review_go_to_week">رفتن به هفته</string>
+    <string name="review_finish">پایان</string>
+    <string name="review_done">انجام شد</string>
+    <string name="review_this_week">این هفته</string>
+    <string name="review_pick_day">انتخاب روز…</string>
+    <string name="review_someday">روزی</string>
+    <string name="review_cancel">لغو کار…</string>
+    <string name="review_skip">رد شدن</string>
+    <string name="review_open_note">باز کردن یادداشت</string>
+    <string name="review_was_due">سررسید: %1$s</string>
+    <string name="review_was_planned">برنامه‌ریزی‌شده برای %1$s</string>
+    <plurals name="review_long_late">
+        <item quantity="one">%1$d روز است که عقب افتاده</item>
+        <item quantity="other">%1$d روز است که عقب افتاده</item>
+    </plurals>
+    <plurals name="review_days_late">
+        <item quantity="one">%1$d روز دیر</item>
+        <item quantity="other">%1$d روز دیر</item>
+    </plurals>
+    <plurals name="review_week_tasks">
+        <item quantity="one">%1$d کار</item>
+        <item quantity="other">%1$d کار</item>
+    </plurals>
+    <plurals name="review_week_meetings">
+        <item quantity="one">%1$d جلسه، %2$s</item>
+        <item quantity="other">%1$d جلسه، %2$s</item>
+    </plurals>
+    <string name="review_priorities_hint">تا سه کار را به‌عنوان اولویت‌های هفته ستاره بزنید.</string>
+    <string name="review_star">اولویت شود</string>
+    <string name="review_star_off">برداشتن اولویت</string>
+    <string name="review_star_full">سه اولویت انتخاب شده است</string>
+    <string name="review_nothing_changed">چیزی تغییر نکرد</string>
+    <plurals name="review_moved">
+        <item quantity="one">%1$d منتقل شد</item>
+        <item quantity="other">%1$d منتقل شد</item>
+    </plurals>
+    <plurals name="review_did">
+        <item quantity="one">%1$d انجام شد</item>
+        <item quantity="other">%1$d انجام شد</item>
+    </plurals>
+    <plurals name="review_dropped">
+        <item quantity="one">%1$d کنار گذاشته شد</item>
+        <item quantity="other">%1$d کنار گذاشته شد</item>
+    </plurals>
+    <plurals name="review_somedays">
+        <item quantity="one">%1$d برای روزی</item>
+        <item quantity="other">%1$d برای روزی</item>
+    </plurals>
+    <string name="review_separator">"، "</string>
 </resources>

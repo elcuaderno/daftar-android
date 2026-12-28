@@ -713,6 +713,7 @@ class BlockFlattener(
      * through, `<code>` and `<kbd>` code. commonmark hands each tag over as a
      * sibling of the text it wraps, so a tag is paired with its closing tag
      * among the siblings; one left unclosed is dropped, as every other tag is.
+     * A date's field becomes its mark ([DateFields.marked]).
      */
     private fun inlinesOf(nodes: List<Node>): List<MdInline> {
         val out = mutableListOf<MdInline>()
@@ -745,7 +746,7 @@ class BlockFlattener(
                 at++
             }
         }
-        return out
+        return DateFields.marked(out)
     }
 
     /** Where the tag [name] opened at [open] closes among [nodes], counting the same tag nested inside it. */

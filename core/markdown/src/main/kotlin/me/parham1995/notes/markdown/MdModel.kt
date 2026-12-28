@@ -1,5 +1,7 @@
 package me.parham1995.notes.markdown
 
+import java.time.LocalDate
+
 /**
  * The render model: a document reduced to a flat list of blocks, each carrying
  * its own inline content.
@@ -86,6 +88,19 @@ sealed interface MdInline {
     data class FootnoteRef(
         val label: String,
         val number: Int,
+    ) : MdInline
+
+    /**
+     * `[expires:: 2030-02-10 Residence card]` or `[yearly:: …]` ([DateFields]):
+     * drawn as a small calendar mark, never as the text it was written as.
+     */
+    data class DateMark(
+        val kind: DateKind,
+        val day: LocalDate,
+        /** What the field calls the day; empty when it says nothing. */
+        val label: String,
+        /** The field as it was written, brackets and all: a task's text keeps it. */
+        val source: String,
     ) : MdInline
 
     /** A hard break: two trailing spaces, a backslash, or a prose `<br>`. */

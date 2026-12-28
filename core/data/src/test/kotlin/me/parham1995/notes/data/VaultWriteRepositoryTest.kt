@@ -12,6 +12,8 @@ import me.parham1995.notes.markdown.OkfTier
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertySheet
 import me.parham1995.notes.markdown.PropertyValue
+import me.parham1995.notes.obsidian.Tracker
+import me.parham1995.notes.obsidian.TrackerKind
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.TextEdit
 import me.parham1995.notes.sync.VaultWriter
@@ -25,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.time.LocalDate
 
 /**
  * Writing, without a network.
@@ -195,6 +198,73 @@ class VaultWriteRepositoryTest {
             assertThat(lines.single { "second" in it }).startsWith("- [ ] second line ➕ 2026-10-28 ⏳ ")
             assertThat(lines.single { "third" in it }).doesNotContain("➕")
             assertThat(lines.single { "third" in it }).contains("⏳ ")
+        }
+
+    /** The guided review's answers, one after another on one note, each through the queue's own form of the edit. */
+    @Test
+    fun `a late day is moved, taken off and starred, and undo puts it back`() =
+        runTest {
+            val path = "Tasks/Work.md"
+            val note = "- [ ] Call ⏳ 2026-12-06 📅 2026-12-10\n- [ ] Water 🔁 every week ⏳ 2026-12-06\n"
+            files.write(vaultId, path, note.toByteArray())
+            transport.content = note
+            val call = TaskAt(vaultId, path, 0, "Call")
+
+            assertThat(writes.setLateDay(call, "2026-12-10", "2026-12-30")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).contains("- [ ] Call ⏳ 2026-12-06 📅 2026-12-30\n")
+            // The day it was asked about is gone: refused, and nothing queued.
+            assertThat(writes.setLateDay(call, "2026-12-10", "2026-12-31"))
+                .isInstanceOf(WriteResult.Refused::class.java)
+            assertThat(writes.setLateDay(TaskAt(vaultId, path, 1, "Water"), "2026-12-06", null))
+                .isInstanceOf(WriteResult.Refused::class.java)
+            assertThat(database.pendingEditDao().all()).isEmpty()
+
+            assertThat(writes.setPriority(call, "⏫")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).contains("- [ ] Call ⏫ ⏳ 2026-12-06 📅 2026-12-30\n")
+            assertThat(writes.setPriority(call, null)).isEqualTo(WriteResult.Pushed)
+            assertThat(writes.setLateDay(call, "2026-12-30", null)).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).contains("- [ ] Call\n")
+            assertThat(writes.undo(vaultId)?.failed).isFalse()
+            assertThat(transport.content).contains("- [ ] Call ⏳ 2026-12-06 📅 2026-12-30\n")
+        }
+
+    @Test
+    fun `a day is logged in the tracker's own note, and refused by name when that is not there`() =
+        runTest {
+            val tracker =
+                Tracker(
+                    id = "weight",
+                    note = "Body/Weight.md",
+                    kind = TrackerKind.NUMBER,
+                    line = "- {date:YYYY-MM-DD}: {value} Kg",
+                    name = "Weight",
+                    heading = "Log",
+                )
+            val day = LocalDate.of(2026, 12, 27)
+
+            assertThat((writes.logTracker(vaultId, tracker, day, "80") as WriteResult.Refused).why)
+                .isEqualTo("No note Body/Weight.md")
+
+            files.write(vaultId, tracker.note, "## Log\n".toByteArray())
+            transport.content = "## Log\n"
+            assertThat(writes.logTracker(vaultId, tracker, day, "۸۰٫۵")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).isEqualTo("## Log\n\n- 2026-12-27: 80.5 Kg\n")
+            assertThat(writes.logTracker(vaultId, tracker, day, "80.5")).isEqualTo(WriteResult.Unchanged)
+            assertThat(writes.undo(vaultId)?.failed).isFalse()
+            assertThat(transport.content).isEqualTo("## Log\n")
+        }
+
+    @Test
+    fun `an item goes on the shopping list once, and makes the note`() =
+        runTest {
+            transport.content = null
+            assertThat(writes.addToBuy(vaultId, "Shopping.md", " olive  oil ")).isEqualTo(WriteResult.Pushed)
+            assertThat(transport.content).isEqualTo("- [ ] olive oil ➕ ${LocalDate.now()}\n")
+            assertThat(writes.addToBuy(vaultId, "Shopping.md", "Olive oil")).isEqualTo(WriteResult.Unchanged)
+            files.write(vaultId, "Shopping.md", "```text\n".toByteArray())
+            transport.content = "```text\n"
+            assertThat((writes.addToBuy(vaultId, "Shopping.md", "Eggs") as WriteResult.Refused).why)
+                .isEqualTo("A code block in Shopping.md is not closed")
         }
 
     /**

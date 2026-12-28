@@ -11,7 +11,8 @@ import me.parham1995.notes.widget.RecentNotesWidget
 data class LaunchRequest(
     /**
      * A screen by name: `tasks`, `search`, or `today` for today's daily note;
-     * or a place a `daftar://open?path=<id>` link names, as `place:<id>`.
+     * or a place a `daftar://open?path=<id>` link names, as `place:<id>`,
+     * or a tracker of the widget's, as `tracker:<id>`.
      */
     val screen: String? = null,
     /** A note id, from a widget row. */
@@ -91,6 +92,9 @@ private const val SCREEN_TASKS = "tasks"
 
 /** What a place named by a `daftar://` link is asked for by: `place:upcoming`. */
 const val PLACE_PREFIX = "place:"
+
+/** A tracker's field on its page, from a row of the trackers widget: `tracker:<id>`. */
+const val TRACKER_PREFIX = "tracker:"
 
 /** Today's daily note, from the launcher shortcut of that name. */
 const val SCREEN_TODAY = "today"

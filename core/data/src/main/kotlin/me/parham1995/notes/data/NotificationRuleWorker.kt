@@ -17,8 +17,10 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.withTimeoutOrNull
 import me.parham1995.notes.data.database.TaskDao
 import me.parham1995.notes.data.database.toQueryTask
+import me.parham1995.notes.markdown.DatesAhead
 import me.parham1995.notes.markdown.TasksQuery
 import me.parham1995.notes.obsidian.NotificationRule
+import me.parham1995.notes.obsidian.Place
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -54,6 +56,7 @@ class NotificationRuleWorker
         private val statuses: TaskStatusRules,
         private val work: WorkRepository,
         private val reads: TonightsReads,
+        private val life: LifeRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val vaultId = inputData.getLong(KEY_VAULT, 0L)
@@ -79,19 +82,42 @@ class NotificationRuleWorker
             return Result.success()
         }
 
-        /** What an alert says, and the note a tap on it opens. */
+        /** What an alert says, and what a tap on it opens: a note, or a page of the app. */
         private class Said(
+            val title: String,
             val body: String,
-            val note: String,
+            val note: String = "",
+            val place: Place? = null,
         )
 
-        /** The alert of [rule] on [day]: a tonight rule's opens the note it names, another's the rule's own note. */
+        /**
+         * The alert of [rule] on [day]: a tonight rule's opens the note it
+         * names, a tracker's and an ahead rule's their page, another's the
+         * rule's own note.
+         */
         private suspend fun saidOf(
             rule: VaultRule,
             day: LocalDate,
         ): Said? {
-            if (!rule.rule.tonight) return bodyOf(rule, day)?.let { Said(it, rule.rule.note) }
-            return reads.of(rule.vaultId)?.let { Said(rule.rule.tonightBody(it.title, it.minutes), it.path) }
+            val it = rule.rule
+            return when {
+                it.tonight ->
+                    reads.of(rule.vaultId)?.let { note ->
+                        Said(it.alertTitle, it.tonightBody(note.title, note.minutes), note.path)
+                    }
+                it.tracker != null -> {
+                    val tracker = life.settings(rule.vaultId).trackers.firstOrNull { one -> one.id == it.tracker }
+                    val text = tracker?.let { one -> files.readText(rule.vaultId, one.note) }
+                    it.trackerBody(tracker, text, day)?.let { body ->
+                        Said(it.title ?: tracker?.name ?: it.alertTitle, body, place = Place.TRACKERS)
+                    }
+                }
+                it.ahead != null ->
+                    it.aheadBody(DatesAhead.next(life.marked(rule.vaultId), day))?.let { body ->
+                        Said(it.alertTitle, body, place = Place.DATES_AHEAD)
+                    }
+                else -> bodyOf(rule, day)?.let { body -> Said(it.alertTitle, body, it.note) }
+            }
         }
 
         /** What the alert of [rule] says on [day], or null when it has nothing to say: the note is as it should be. */
@@ -167,12 +193,17 @@ class NotificationRuleWorker
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
-            // A query rule opens the tasks, as the digest does; the others their note.
-            val open = if (rule.rule.query != null) openTasks() else vaultName?.let { openNote(rule, said.note, it) }
+            // A query rule opens the tasks, as the digest does; one of a page that page; the others their note.
+            val open =
+                when {
+                    rule.rule.query != null -> openTasks()
+                    said.place != null -> open(rule, "daftar://open?path=${said.place.id}")
+                    else -> vaultName?.let { openNote(rule, said.note, it) }
+                }
             manager.notify(
                 tagOf(rule.rule),
                 rule.vaultId.toInt(),
-                ruleNotification(context, rule.rule, said.body, open),
+                ruleNotification(context, said.title, said.body, open),
             )
         }
 
@@ -185,9 +216,14 @@ class NotificationRuleWorker
             rule: VaultRule,
             note: String,
             vaultName: String,
+        ): PendingIntent? = open(rule, "obsidian://open?vault=${Uri.encode(vaultName)}&file=${Uri.encode(note)}")
+
+        /** Opens [uri], a link the app answers. */
+        private fun open(
+            rule: VaultRule,
+            uri: String,
         ): PendingIntent? {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-            val uri = "obsidian://open?vault=${Uri.encode(vaultName)}&file=${Uri.encode(note)}"
             launch
                 .setAction(Intent.ACTION_VIEW)
                 .setData(uri.toUri())
@@ -230,16 +266,16 @@ class NotificationRuleWorker
         }
     }
 
-/** The alert of [rule]: its title, and [body], what it says. */
+/** The alert of a rule: its [title], and [body], what it says. */
 internal fun ruleNotification(
     context: Context,
-    rule: NotificationRule,
+    title: String,
     body: String,
     open: PendingIntent?,
 ): Notification =
     NotificationCompat
         .Builder(context, NotificationRuleWorker.CHANNEL_ID)
-        .setContentTitle(rule.alertTitle)
+        .setContentTitle(title)
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setSmallIcon(R.drawable.ic_stat_daftar)

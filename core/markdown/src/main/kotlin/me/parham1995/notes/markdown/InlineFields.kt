@@ -236,6 +236,9 @@ object InlineFields {
 
     private fun written(piece: Any): String = if (piece is Char) piece.toString() else source(piece as MdInline)
 
+    /** [nodes] written back as markdown, each as [source] has it. */
+    internal fun source(nodes: List<MdInline>): String = nodes.joinToString("") { source(it) }
+
     /** An inline written back as markdown, near enough to read as the value. */
     private fun source(node: MdInline): String =
         when (node) {
@@ -256,11 +259,12 @@ object InlineFields {
             is MdInline.Tag -> "#" + node.name
             is MdInline.InlineMath -> "$" + node.latex + "$"
             is MdInline.FootnoteRef -> ""
+            is MdInline.DateMark -> node.source
             MdInline.LineBreak, MdInline.SoftBreak -> " "
         }
 
     /** The index of the `]` that closes the `[` at [open], or null. */
-    private fun closing(
+    internal fun closing(
         text: String,
         open: Int,
     ): Int? {

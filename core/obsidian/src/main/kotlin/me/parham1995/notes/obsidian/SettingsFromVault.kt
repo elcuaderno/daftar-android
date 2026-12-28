@@ -1,5 +1,7 @@
 package me.parham1995.notes.obsidian
 
+import me.parham1995.notes.markdown.DatesAhead
+import me.parham1995.notes.markdown.ShoppingList
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskCategory
 import java.io.File
@@ -88,6 +90,9 @@ data class ResolvedSettings(
 object SettingsFromVault {
     const val VAULT_SETTINGS = "vault_settings"
     const val REMOTE_IMAGES = "appearance.remote_images"
+
+    /** How many months of the marked days the Dates Ahead page lists. */
+    const val AHEAD_MONTHS = "ahead.months"
 
     /**
      * The sections of the app's own settings. A key in one of them that is
@@ -257,6 +262,9 @@ object SettingsFromVault {
             TonightsRead.EXCLUDE to texts,
             TonightsRead.MIN to whole(0..TonightsRead.MOST_WORDS),
             TonightsRead.MAX to whole(1..TonightsRead.MOST_WORDS),
+            // The days ahead and the shopping list (`dates-ahead.md` and `shopping-list.md`).
+            AHEAD_MONTHS to whole(DatesAhead.MONTHS_RANGE),
+            ShoppingList.NOTE to path,
         )
 
     /** `[areas.<id>]`: an area (`redesign.md`, section 2.1), read from the shared section only. */
@@ -316,7 +324,13 @@ object SettingsFromVault {
             "query" to allowed { true },
             "quiet_days" to allowed { true },
             "tonight" to allowed { true },
+            "tracker" to allowed { true },
+            "ahead" to allowed { true },
         )
+
+    /** The keys of a tracker, `[trackers.<id>]`. Checked by [Tracker.all], whole, as a rule's are. */
+    private val TRACKER_KEYS =
+        setOf("note", "line", "kind", "name", "heading", "unit", "options", "days", "order")
 
     const val ANDROID = "android"
 
@@ -436,6 +450,7 @@ object SettingsFromVault {
     private fun rule(key: String): Rule? {
         RULES[key]?.let { return it }
         NotificationRule.keyOf(key)?.let { (_, name) -> return RULE_KEYS[name] }
+        Tracker.keyOf(key)?.let { (_, name) -> return if (name in TRACKER_KEYS) allowed { true } else null }
         if (key.startsWith("properties.types.") && key.length > "properties.types.".length) return text
         if (key.startsWith("tasks.statuses.")) {
             val id = key.removePrefix("tasks.statuses.").substringBeforeLast('.', "")
@@ -451,7 +466,7 @@ object SettingsFromVault {
     /**
      * The keys of the fixed allow-list: the shared sections' and this
      * platform's own, as `android.<key>`. The tables of rules (statuses,
-     * folders, areas, notification rules) are not among them.
+     * folders, areas, notification rules, trackers) are not among them.
      */
     val KNOWN: Set<String> get() = RULES.keys + ANDROID_RULES.keys.map { "$ANDROID.$it" }
 
