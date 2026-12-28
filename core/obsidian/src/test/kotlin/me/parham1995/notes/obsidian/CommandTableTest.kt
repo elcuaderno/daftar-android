@@ -175,7 +175,7 @@ class CommandTableTest {
             (
                 "Go Clear Show Open New Capture Reopen Close Clip Save Forget Sync Pull Resolve Edit Bookmark Rename " +
                     "Move Extract Set Copy Export Share Mark Add Pin Find Search Replace Select Paste Format Fix " +
-                    "Translate Read Ask Sort Split Focus Use Check Zoom Merge About Quit Plan"
+                    "Translate Read Ask Sort Split Focus Use Check Zoom Merge About Quit Plan Review"
             ).split(' ').toSet()
 
         /** A macOS key as a combo: its modifiers as a set, then the key. */

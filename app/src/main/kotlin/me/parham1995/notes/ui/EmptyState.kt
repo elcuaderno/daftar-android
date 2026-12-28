@@ -42,6 +42,22 @@ fun EmptyStateView(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
+    EmptyPage(title(state), line(state), modifier, compact) {
+        state.action?.let { action ->
+            label(action)?.let { text -> FilledTonalButton(onClick = { onAction(action) }) { Text(text) } }
+        }
+    }
+}
+
+/** The panda, a [title] and one [line], and an [action] under them: the empty state's drawing, for any words. */
+@Composable
+fun EmptyPage(
+    title: String,
+    line: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    action: @Composable () -> Unit = {},
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -67,21 +83,19 @@ fun EmptyStateView(
                 )
             }
             Text(
-                title(state),
+                title,
                 style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
             Text(
-                line(state),
+                line,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 420.dp),
             )
         }
-        state.action?.let { action ->
-            label(action)?.let { text -> FilledTonalButton(onClick = { onAction(action) }) { Text(text) } }
-        }
+        action()
     }
 }
 

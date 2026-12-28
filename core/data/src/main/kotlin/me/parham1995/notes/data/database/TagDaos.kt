@@ -3,6 +3,10 @@ package me.parham1995.notes.data.database
 import androidx.room.Dao
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import me.parham1995.notes.markdown.DateField
+import me.parham1995.notes.markdown.DateKind
+import me.parham1995.notes.markdown.MarkedDay
+import java.time.LocalDate
 
 /**
  * Tags, always through the note that carries them.
@@ -82,6 +86,36 @@ data class AliasRow(
     val path: String,
     val alias: String,
 )
+
+/** The days marked in a vault's notes, through the note each is in. */
+@Dao
+interface DateDao {
+    /** Every marked day of one vault's shown notes. */
+    @Query(MARKED)
+    fun marked(vaultId: Long): Flow<List<DateRow>>
+
+    /** [marked], once: what a reminder asks. */
+    @Query(MARKED)
+    suspend fun markedNow(vaultId: Long): List<DateRow>
+
+    private companion object {
+        const val MARKED =
+            "SELECT notes.path AS path, dates.kind AS kind, dates.day AS day, dates.label AS label, " +
+                "dates.line AS line, dates.section AS section FROM dates JOIN notes ON notes.id = dates.noteId " +
+                "WHERE notes.vaultId = :vaultId AND notes.hidden = 0 ORDER BY notes.path, dates.line"
+    }
+}
+
+data class DateRow(
+    val path: String,
+    val kind: String,
+    val day: String,
+    val label: String,
+    val line: Int,
+    val section: String,
+) {
+    fun toMarkedDay() = MarkedDay(path, DateField(DateKind.valueOf(kind), LocalDate.parse(day), label, line, section))
+}
 
 /** Aliases keyed by the path of their note, as the link resolver takes them. */
 fun List<AliasRow>.byPath(): Map<String, List<String>> = groupBy({ it.path }, { it.alias })

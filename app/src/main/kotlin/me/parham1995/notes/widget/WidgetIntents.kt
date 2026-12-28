@@ -10,6 +10,10 @@ import androidx.glance.appwidget.action.actionStartActivity
 import me.parham1995.notes.MainActivity
 import me.parham1995.notes.data.TaskDigestWorker
 import me.parham1995.notes.feature.capture.CaptureActivity
+import me.parham1995.notes.navigation.EXTRA_OPEN
+import me.parham1995.notes.navigation.PLACE_PREFIX
+import me.parham1995.notes.navigation.TRACKER_PREFIX
+import me.parham1995.notes.obsidian.Place
 import java.net.URLEncoder
 
 /**
@@ -33,6 +37,21 @@ internal object WidgetIntents {
         launch(context)
             ?.putExtra(TaskDigestWorker.EXTRA_OPEN_TASKS, true)
             ?.setData("daftar://tasks".toUri())
+
+    /** The Trackers page. */
+    fun openTrackers(context: Context): Intent? =
+        launch(context)
+            ?.putExtra(EXTRA_OPEN, PLACE_PREFIX + Place.TRACKERS.id)
+            ?.setData("daftar://trackers".toUri())
+
+    /** The Trackers page at the field of the tracker [id]. */
+    fun openTracker(
+        context: Context,
+        id: String,
+    ): Intent? =
+        launch(context)
+            ?.putExtra(EXTRA_OPEN, TRACKER_PREFIX + id)
+            ?.setData("daftar://trackers/${encode(id)}".toUri())
 
     /** One note by id, inside the vault being read. */
     fun openNote(

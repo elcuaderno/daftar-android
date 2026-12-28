@@ -19,6 +19,8 @@ data class NoteWrite(
     val tags: List<TagEntity> = emptyList(),
     /** `noteId` is assigned during the write. */
     val aliases: List<AliasEntity> = emptyList(),
+    /** `noteId` is assigned during the write. */
+    val dates: List<DateEntity> = emptyList(),
     /**
      * This device wrote the new text itself -- a ticked task, an added one, a
      * capture. The reader already knows what it says, so a note they had read
@@ -99,6 +101,12 @@ abstract class IndexDao {
     @Insert
     abstract suspend fun insertAliases(rows: List<AliasEntity>)
 
+    @Query("DELETE FROM dates WHERE noteId = :noteId")
+    abstract suspend fun deleteDates(noteId: Long)
+
+    @Insert
+    abstract suspend fun insertDates(rows: List<DateEntity>)
+
     @Query("UPDATE links SET targetId = :targetId WHERE id = :id")
     abstract suspend fun setTarget(
         id: Long,
@@ -163,6 +171,9 @@ abstract class IndexDao {
             deleteAliases(id)
             if (write.aliases.isNotEmpty()) insertAliases(write.aliases.map { it.copy(noteId = id) })
 
+            deleteDates(id)
+            if (write.dates.isNotEmpty()) insertDates(write.dates.map { it.copy(noteId = id) })
+
             // What links here is worked out again. A link may have found this
             // note by an alias it no longer has; resolving only revisits
             // links with no target, so detaching is how they are looked at
@@ -198,6 +209,7 @@ abstract class IndexDao {
                 deleteTasks(id)
                 deleteTags(id)
                 deleteAliases(id)
+                deleteDates(id)
                 deleteNote(id)
             }
         }

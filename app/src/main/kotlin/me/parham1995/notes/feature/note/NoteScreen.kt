@@ -2,7 +2,6 @@ package me.parham1995.notes.feature.note
 
 import android.content.ClipData
 import android.content.Intent
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -116,6 +115,7 @@ import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.reminder.rememberReminderSaid
 import me.parham1995.notes.ui.AddTaskDialog
+import me.parham1995.notes.ui.KeepScreenOn
 import me.parham1995.notes.ui.Loading
 import me.parham1995.notes.ui.LocalFullScreen
 import me.parham1995.notes.ui.LocalReaderWork
@@ -204,19 +204,13 @@ fun NoteScreen(
     // The toolbar at the bottom leaves and comes back with the same scroll.
     val toolbar = FloatingToolbarDefaults.exitAlwaysScrollBehavior(exitDirection = FloatingToolbarExitDirection.Bottom)
 
-    // Awake while a note is open, when asked for. The flag is the window's,
-    // so it is taken off again as this screen goes rather than left for the
-    // settings page that follows it.
-    val keepScreenOn = LocalReading.current.keepScreenOn
-    val window = LocalActivity.current?.window
-    DisposableEffect(keepScreenOn, window) {
-        if (keepScreenOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { if (keepScreenOn) window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    }
+    // Awake while a note is open, when asked for.
+    if (LocalReading.current.keepScreenOn) KeepScreenOn()
 
     // A tap on the page takes the bars away and gives them back, on a window
     // roomy enough to read full screen in and while the setting allows it.
     val fullScreen = LocalFullScreen.current
+    val window = LocalActivity.current?.window
     val windowSize = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current.density
     val tapForFullScreen = LocalReading.current.tapForFullScreen && roomyForFullScreen(windowSize, density)

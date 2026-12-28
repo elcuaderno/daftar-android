@@ -79,12 +79,17 @@ import me.parham1995.notes.feature.drawer.FileDrawerSheet
 import me.parham1995.notes.feature.drawer.FileDrawerViewModel
 import me.parham1995.notes.feature.today.TodayUiState
 import me.parham1995.notes.feature.today.TodayViewModel
+import me.parham1995.notes.feature.trackers.TrackersCard
+import me.parham1995.notes.feature.trackers.TrackersUiState
+import me.parham1995.notes.feature.trackers.TrackersViewModel
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.Inbox
 import me.parham1995.notes.markdown.PageHeader
 import me.parham1995.notes.obsidian.Beautitab
 import me.parham1995.notes.obsidian.Home
 import me.parham1995.notes.obsidian.PartOfDay
+import me.parham1995.notes.obsidian.Place
+import me.parham1995.notes.obsidian.Tracker
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.icon.LucideGlyph
@@ -151,6 +156,9 @@ fun HomeScreen(
     val today by todayModel.state.collectAsStateWithLifecycle()
     val calendar by todayModel.calendar.collectAsStateWithLifecycle()
     SaidEffect(today.said, snackbar, onUndo = todayModel::undo, onShown = todayModel::dismiss)
+    val trackersModel: TrackersViewModel = hiltViewModel()
+    val trackers by trackersModel.state.collectAsStateWithLifecycle()
+    SaidEffect(trackers.said, snackbar, onUndo = trackersModel::undo, onShown = trackersModel::dismiss)
 
     fun closeThen(action: () -> Unit) {
         scope.launch { drawer.close() }
@@ -199,6 +207,9 @@ fun HomeScreen(
                         onComplete = todayModel::complete,
                         onFocus = todayModel::setFocus,
                     ),
+                trackers = trackers,
+                onOpenTrackers = { actions.onOpenPlace(Place.TRACKERS.id) },
+                onLogTracker = { tracker, value -> trackersModel.log(tracker, trackers.today, value) },
             )
             CreateActions(
                 state = creating,
@@ -245,6 +256,10 @@ internal fun HomePage(
     /** The note to read tonight; null draws no card. */
     tonight: TonightsNote? = null,
     onAnotherRead: () -> Unit = {},
+    /** The trackers asked for today, a card after Today's; none draws no card. */
+    trackers: TrackersUiState = TrackersUiState(),
+    onOpenTrackers: () -> Unit = {},
+    onLogTracker: (Tracker, String) -> Unit = { _, _ -> },
 ) {
     val settings = state.settings
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag(HOME_TAG)) {
@@ -335,6 +350,7 @@ internal fun HomePage(
                             )
                         }
                     }
+                    TrackersCard(trackers, onOpenTrackers, onLogTracker)
                     state.upcoming?.let { UpcomingCard(it, onOpenUpcoming) }
                     state.quote?.let { QuoteCard(it) }
                 }

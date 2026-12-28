@@ -522,6 +522,39 @@ object TaskLine {
         return parts.head + rest + parts.tail
     }
 
+    /** The day that makes the task late, as written: its due day, else its scheduled one; null for neither. */
+    fun lateDay(raw: String): String? = parts(raw)?.let { parts -> FILED_BY.firstNotNullOfOrNull { parts.value(it) } }
+
+    /**
+     * The line with the day that makes it late ([lateDay]) set to [date] and
+     * nothing else changed, unlike [reschedule], which moves the task's other
+     * days with it (`guided-review.md` in daftar-linux's `docs/specs/`,
+     * section 2). Null when it says so already, or has no such day.
+     */
+    fun withLateDay(
+        raw: String,
+        date: String,
+    ): String? {
+        val parts = parts(raw) ?: return null
+        val (_, at) = FILED_BY.firstNotNullOfOrNull { parts.find(it) } ?: return null
+        val line = parts.head + parts.rest.replaceRange(at.first, at.last + 1, date) + parts.tail
+        return line.takeIf { it != raw }
+    }
+
+    /**
+     * The line with [priority] in place of any it has, or with none when
+     * that is null; null when it says so already, or is not a task.
+     */
+    fun withPriority(
+        raw: String,
+        priority: String?,
+    ): String? {
+        val parts = parts(raw) ?: return null
+        val (written, others) = parts.meta.partition { TaskMetadata.meaningOf(it.emoji) == "priority" }
+        if (written.map { it.emoji } == listOfNotNull(priority)) return null
+        return parts.reordered(others + listOfNotNull(priority?.let { TaskMeta(it, "") }))
+    }
+
     /**
      * [rest] without its [emoji] field, the space before it and its value,
      * or null when it has no such field.

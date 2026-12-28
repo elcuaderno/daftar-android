@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.CalendarSettings
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.VaultFileStore
@@ -35,6 +36,27 @@ data class TodayCalendar(
     /** The working day, `calendar.hours`, which the timeline counts free time in. */
     val hours: WorkingHours = WorkingHours(),
 )
+
+/** The meetings of the week ahead: how many, and how long they are together. */
+data class WeekMeetings(
+    val count: Int,
+    val minutes: Int,
+) {
+    companion object {
+        /** Those of [meetings] with a time, from [today] through the seven days after it. */
+        fun of(
+            meetings: List<WeekMeeting>,
+            today: LocalDate,
+        ): WeekMeetings {
+            val timed = meetings.filter { !it.allDay && it.date in today..today.plusDays(DAYS) }
+            val millis = timed.sumOf { ((it.end ?: 0) - (it.start ?: 0)).coerceAtLeast(0) }
+            return WeekMeetings(timed.size, (millis / MINUTE).toInt())
+        }
+
+        private const val DAYS = 7L
+        private const val MINUTE = 60_000L
+    }
+}
 
 /**
  * Where today's meetings come from: the week notes in `Calendar/`, which this
@@ -76,26 +98,8 @@ class TodayCalendarSource
             val tomorrow = today.plusDays(1)
             val yesterday = today.minusDays(1)
             val mondays = listOf(yesterday, today, tomorrow).map(CalendarWeeks::mondayOf).distinct()
-            val live = calendar.calendars.isNotEmpty() && calendars.permitted()
-            val weeks =
-                if (live) {
-                    val events =
-                        calendars
-                            .events(calendar.calendars, calendar.busyOnly, CalendarWeeks.span(mondays, zone))
-                            .map { it.occurrence }
-                    mondays.map { monday ->
-                        val path = CalendarWeeks.pathFor(CalendarWeeks.DEFAULT_FOLDER, monday)
-                        WeekNotes.parse(CalendarWeeks.render(monday, events, zone, calendar.hours), path, zone)
-                    }
-                } else {
-                    // The vault the notes are written to, else the one being read.
-                    val vault = calendar.exportVaultId.takeIf { it != 0L } ?: activeVault
-                    mondays.map { monday ->
-                        val path = CalendarWeeks.pathFor(CalendarWeeks.DEFAULT_FOLDER, monday)
-                        files.readText(vault, path)?.let { WeekNotes.parse(it, path, zone) }.orEmpty()
-                    }
-                }
-            val days = weeks.flatten()
+            val live = isLive(calendar)
+            val days = days(calendar, activeVault, mondays, live, zone)
             return TodayCalendar(
                 today = days.firstOrNull { it.date == today },
                 tomorrowStarts = days.firstOrNull { it.date == tomorrow }?.meetings?.firstOrNull { !it.allDay },
@@ -103,5 +107,47 @@ class TodayCalendarSource
                 yesterday = days.firstOrNull { it.date == yesterday },
                 hours = calendar.hours,
             )
+        }
+
+        /** The meetings of [today] and the seven days after it; null when no calendar and no week note says any day. */
+        suspend fun week(
+            activeVault: Long,
+            today: LocalDate = LocalDate.now(),
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): WeekMeetings? =
+            withContext(Dispatchers.IO) {
+                val calendar = settings.current().calendar
+                val mondays = listOf(today, today.plusWeeks(1)).map(CalendarWeeks::mondayOf)
+                days(calendar, activeVault, mondays, isLive(calendar), zone)
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { days -> WeekMeetings.of(days.flatMap { it.meetings }, today) }
+            }
+
+        private fun isLive(calendar: CalendarSettings) = calendar.calendars.isNotEmpty() && calendars.permitted()
+
+        /** The days of the weeks of [mondays]: from the phone's calendars when [live], else from the week notes. */
+        private suspend fun days(
+            calendar: CalendarSettings,
+            activeVault: Long,
+            mondays: List<LocalDate>,
+            live: Boolean,
+            zone: ZoneId,
+        ): List<WeekDay> {
+            if (live) {
+                val events =
+                    calendars
+                        .events(calendar.calendars, calendar.busyOnly, CalendarWeeks.span(mondays, zone))
+                        .map { it.occurrence }
+                return mondays.flatMap { monday ->
+                    val path = CalendarWeeks.pathFor(CalendarWeeks.DEFAULT_FOLDER, monday)
+                    WeekNotes.parse(CalendarWeeks.render(monday, events, zone, calendar.hours), path, zone)
+                }
+            }
+            // The vault the notes are written to, else the one being read.
+            val vault = calendar.exportVaultId.takeIf { it != 0L } ?: activeVault
+            return mondays.flatMap { monday ->
+                val path = CalendarWeeks.pathFor(CalendarWeeks.DEFAULT_FOLDER, monday)
+                files.readText(vault, path)?.let { WeekNotes.parse(it, path, zone) }.orEmpty()
+            }
         }
     }

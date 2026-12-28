@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.CrashLog
 import me.parham1995.notes.data.HiddenFileStore
+import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.NotificationRules
 import me.parham1995.notes.data.PinStore
 import me.parham1995.notes.data.SettingsStore
@@ -28,6 +29,7 @@ import me.parham1995.notes.data.SyncWorker
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.calendar.CalendarBlocker
+import me.parham1995.notes.feature.shopping.ShoppingShortcut
 import me.parham1995.notes.reminder.Reminders
 import me.parham1995.notes.ui.image.VaultAnimated
 import me.parham1995.notes.ui.image.VaultSvg
@@ -74,6 +76,9 @@ class NotesApplication :
     @Inject
     lateinit var calendarBlocker: Provider<CalendarBlocker>
 
+    @Inject
+    lateinit var life: Provider<LifeRepository>
+
     /**
      * Startup scheduling runs here, and a failure in it must not be fatal.
      *
@@ -109,6 +114,7 @@ class NotesApplication :
         scheduleNotificationRules()
         watchCalendar()
         keepCalendarBlocks()
+        offerShoppingShortcut()
         SyncWorker.afterSync = ::refreshWidgets
         // A task ticked in the app leaves the home screen a tick behind
         // otherwise, until whenever the next background refresh happens to run.
@@ -286,6 +292,22 @@ class NotesApplication :
      */
     private fun keepCalendarBlocks() {
         scope.launch { calendarBlocker.get().keep() }
+    }
+
+    /**
+     * The shopping list's launcher shortcut, there while the vault being read
+     * names a shopping note: a shortcut of the manifest would be there for
+     * every vault, and open a page that has nothing to show.
+     */
+    private fun offerShoppingShortcut() {
+        scope.launch {
+            life
+                .get()
+                .settings(vaults.get().activeVaultId)
+                .map { it.shoppingNote != null }
+                .distinctUntilChanged()
+                .collect { ShoppingShortcut.offer(this@NotesApplication, it) }
+        }
     }
 
     private companion object {

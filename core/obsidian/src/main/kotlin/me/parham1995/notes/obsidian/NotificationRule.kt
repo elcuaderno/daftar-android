@@ -1,5 +1,7 @@
 package me.parham1995.notes.obsidian
 
+import me.parham1995.notes.markdown.DateAhead
+import me.parham1995.notes.markdown.HowFar
 import me.parham1995.notes.markdown.MarkdownParser
 import java.io.File
 import java.time.DayOfWeek
@@ -28,14 +30,16 @@ import java.util.Locale
  * Two more kinds (`more-vault-settings.md`, section 5): [query], which rings
  * when a Tasks query has open tasks, and [quietDays], which rings when [note]
  * has not changed for that many days. A fourth, [tonight]
- * (`tonights-read.md`), names the note to read tonight. A rule has exactly
- * one of [heading], [query], [quietDays] and [tonight]. [days], when set, are
- * the only days it rings on.
+ * (`tonights-read.md`), names the note to read tonight. [tracker]
+ * (`trackers.md`) rings when a tracker asked for today has no entry, and
+ * [ahead] (`dates-ahead.md`) when a day marked in a note is so many days
+ * away. A rule has exactly one of these. [days], when set, are the only days
+ * it rings on.
  */
 data class NotificationRule(
     /** The section's last name: `diary` of `[notifications.rules.diary]`. */
     val id: String,
-    /** The note's path in the vault; empty for a [query] and a [tonight] rule, which name none. */
+    /** The note's path in the vault; empty for the kinds that name none. */
     val note: String,
     /** A moment.js format of the day's heading; null for the other kinds. */
     val heading: String?,
@@ -53,6 +57,10 @@ data class NotificationRule(
     val quietDays: Int? = null,
     /** It rings with the note to read tonight. */
     val tonight: Boolean = false,
+    /** The id of a tracker: it rings when that is asked for and has no entry. */
+    val tracker: String? = null,
+    /** Numbers of days: it rings when a marked day is exactly one of them away. */
+    val ahead: List<Int>? = null,
 ) {
     /** Whether the rule rings on [day] at all: one of its [days], or any day. */
     fun ringsOn(day: LocalDate): Boolean = days == null || day.dayOfWeek in days
@@ -102,6 +110,40 @@ data class NotificationRule(
     ): String = message ?: "$name · $minutes min"
 
     /**
+     * A tracker rule's body on [day], for the tracker it names (null when
+     * there is none) and [text], the text of that one's note: [message], else
+     * that nothing is logged. Null when it is not asked for today, or logged:
+     * it does not ring.
+     */
+    fun trackerBody(
+        tracker: Tracker?,
+        text: String?,
+        day: LocalDate,
+    ): String? {
+        if (tracker == null || !tracker.asksOn(day) || tracker.value(text, day) != null) return null
+        return message ?: NOT_LOGGED
+    }
+
+    /**
+     * An ahead rule's body for [dates], the vault's days as they come next:
+     * [message], else the first three that are one of [ahead] days away.
+     * Null when none is: it does not ring.
+     */
+    fun aheadBody(dates: List<DateAhead>): String? {
+        val near = dates.filter { it.days in ahead.orEmpty().map(Int::toLong) }
+        if (near.isEmpty()) return null
+        return message ?: near.take(QUERY_LINES).joinToString(", ") { "${it.label} ${away(it.days)}" }
+    }
+
+    /** In days however far, unlike the page: the rule was asked for by the number of them. */
+    private fun away(days: Long): String =
+        when (days) {
+            0L -> HowFar.Today.said
+            1L -> HowFar.Tomorrow.said
+            else -> HowFar.Days(days).said
+        }
+
+    /**
      * Whether [text], the note's text (null when there is no such note), has
      * no heading for [day]: no heading, read as the note parser reads them,
      * whose trimmed text starts with [expected]. A note that is not there has
@@ -116,12 +158,18 @@ data class NotificationRule(
         return MarkdownParser.parseNote(text).headings.none { it.text.trim().startsWith(wanted) }
     }
 
-    /** The alert's title: [title], else the kind's own, else the note's name without `.md`. */
+    /**
+     * The alert's title: [title], else the kind's own, else the note's name
+     * without `.md`. A tracker rule's own is the tracker's name, which the
+     * rule does not know: here it is the id.
+     */
     val alertTitle: String
         get() =
             title ?: when {
                 query != null -> QUERY_TITLE
                 tonight -> TONIGHT_TITLE
+                tracker != null -> tracker
+                ahead != null -> AHEAD_TITLE
                 else -> note.substringAfterLast('/').removeSuffix(".md")
             }
 
@@ -136,7 +184,10 @@ data class NotificationRule(
         private const val QUERY_LINES = 3
         private const val QUERY_TITLE = "Tasks"
         private const val TONIGHT_TITLE = "Tonight's read"
+        private const val AHEAD_TITLE = "Dates ahead"
+        private const val NOT_LOGGED = "Nothing logged today."
         private const val MAX_QUIET_DAYS = 3650L
+        private val KINDS = listOf("heading", "query", "quiet_days", "tonight", "tracker", "ahead")
         private val WEEK =
             mapOf(
                 "mon" to DayOfWeek.MONDAY,
@@ -149,12 +200,21 @@ data class NotificationRule(
             )
         private val TIME = Regex("""([01]\d|2[0-3]):([0-5]\d)""")
 
+        /** Whether [id] can name a rule, or a tracker. */
+        internal fun isId(id: String): Boolean = ID.matches(id)
+
+        /** The days of the week a `days` list names, `mon` to `sun`; null when it names none, or one that is no day. */
+        internal fun week(value: TomlValue?): Set<DayOfWeek>? {
+            val said = (value as? TomlValue.Texts)?.value?.takeIf { it.isNotEmpty() } ?: return null
+            return said.map { WEEK[it.trim().lowercase(Locale.ROOT)] ?: return null }.toSet()
+        }
+
         /** Whether [key] is one a rule names (`notifications.rules.<id>.<key>`), whatever its value. */
         internal fun keyOf(key: String): Pair<String, String>? {
             if (!key.startsWith("$SECTION.")) return null
             val inner = key.removePrefix("$SECTION.")
             val id = inner.substringBeforeLast('.', "")
-            if (!ID.matches(id)) return null
+            if (!isId(id)) return null
             return id to inner.substringAfterLast('.')
         }
 
@@ -189,8 +249,7 @@ data class NotificationRule(
             root: File?,
         ): NotificationRule? {
             // Exactly one kind.
-            val kinds = listOf("heading", "query", "quiet_days", "tonight").count { it in keys }
-            if (kinds != 1) return null
+            if (KINDS.count { it in keys } != 1) return null
             val heading =
                 if ("heading" in keys) line(keys["heading"])?.takeIf { it.isNotBlank() } ?: return null else null
             val query =
@@ -210,21 +269,16 @@ data class NotificationRule(
                 }
             val tonight = "tonight" in keys
             if (tonight && keys["tonight"] != TomlValue.Flag(true)) return null
-            // A note is needed by a heading and a quiet rule, and not read by the other two.
+            val tracker = if ("tracker" in keys) line(keys["tracker"])?.takeIf(::isId) ?: return null else null
+            val ahead = if ("ahead" in keys) daysAhead(keys["ahead"]) ?: return null else null
+            // A note is needed by a heading and a quiet rule, and not read by the others.
             val note =
-                if (query == null && !tonight) {
+                if (heading != null || quiet != null) {
                     line(keys["note"])?.takeIf { it.isNotBlank() && SettingsFromVault.inVault(it, root) } ?: return null
                 } else {
                     ""
                 }
-            val days =
-                if ("days" in keys) {
-                    val said = (keys["days"] as? TomlValue.Texts)?.value ?: return null
-                    if (said.isEmpty()) return null
-                    said.map { WEEK[it.trim().lowercase(Locale.ROOT)] ?: return null }.toSet()
-                } else {
-                    null
-                }
+            val days = if ("days" in keys) week(keys["days"]) ?: return null else null
             val time = TIME.matchEntire(line(keys["at"]) ?: return null) ?: return null
             val (hour, minute) = time.destructured
             // Optional, but a value that is there has to fit, or the rule is left out whole.
@@ -241,7 +295,15 @@ data class NotificationRule(
                 query = query,
                 quietDays = quiet,
                 tonight = tonight,
+                tracker = tracker,
+                ahead = ahead,
             )
+        }
+
+        /** An `ahead` list, each a whole number of days written as a text; null when it is empty, or one does not fit. */
+        private fun daysAhead(value: TomlValue?): List<Int>? {
+            val said = (value as? TomlValue.Texts)?.value?.takeIf { it.isNotEmpty() } ?: return null
+            return said.map { it.trim().toIntOrNull()?.takeIf { days -> days in 0..MAX_QUIET_DAYS } ?: return null }
         }
 
         /** Text of one line, or null. */

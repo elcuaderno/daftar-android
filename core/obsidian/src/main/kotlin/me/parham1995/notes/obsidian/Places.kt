@@ -24,6 +24,9 @@ enum class Place(
     WEEKLY_REVIEW("weekly-review", "Weekly Review"),
     REVIEW_CARDS("review-cards", "Review Cards"),
     UPDATES("updates", "Updates"),
+    TRACKERS("trackers", "Trackers"),
+    DATES_AHEAD("dates-ahead", "Dates Ahead"),
+    SHOPPING("shopping", "Shopping List"),
 }
 
 /** What a `daftar://open?path=<id>` link opens. */
@@ -57,6 +60,9 @@ object Places {
             Place.BOARD,
             Place.EPICS,
             Place.JOB_SEARCH,
+            Place.TRACKERS,
+            Place.DATES_AHEAD,
+            Place.SHOPPING,
         )
 
     /** The old names a link may still use. */
@@ -83,12 +89,15 @@ data class DrawerGroup(
 
 /**
  * The drawer's places on the phone (`redesign.md`, sections 3.1 and 4.3):
- * Now (Inbox, Today, Upcoming), Work (Tasks, Epics; Job Search and Review
- * when the phone has them), the areas in their order and No area, then the
+ * Now (Inbox, Today, Upcoming, Trackers, Dates Ahead, Shopping List), Work
+ * (Tasks, Epics; Job Search and Review when the phone has them, and Review
+ * Late Tasks), the areas in their order and No area, then the
  * notes' parts the drawer had before (Bookmarks, Recent, the files). Rows
  * the vault's `[sidebar] hidden` names are left out, and a section whose
  * rows are all hidden is not drawn. The rows are fixed: none comes or goes
- * with what the vault holds.
+ * with what the vault's notes hold. Three are there only when the vault
+ * offers them, by its settings: Trackers, Shopping List and, in one that can
+ * be written, Review Late Tasks.
  */
 object DrawerPlaces {
     const val AREA = "area:"
@@ -97,14 +106,27 @@ object DrawerPlaces {
     const val RECENT = "recent"
     const val FILES = "files"
 
-    /** The ids of the drawer's rows, by section, for the area ids [areas] in their order. */
+    /** The guided review: a row that opens it, and no place of its own. */
+    const val REVIEW_LATE = "review-late"
+
+    /**
+     * The ids of the drawer's rows, by section, for the area ids [areas] in
+     * their order. [offered] names those of Trackers, Shopping List and
+     * [REVIEW_LATE] that the vault has.
+     */
     fun groups(
         areas: List<String>,
         hidden: Set<String> = emptySet(),
         built: Set<Place> = Places.ANDROID,
+        offered: Set<String> = emptySet(),
     ): List<DrawerGroup> {
-        val now = listOf(Place.INBOX, Place.TODAY, Place.UPCOMING).filter { it in built }.map { it.id }
-        val work = listOf(Place.TASKS, Place.EPICS, Place.JOB_SEARCH, Place.REVIEW).filter { it in built }.map { it.id }
+        val now =
+            listOf(Place.INBOX, Place.TODAY, Place.UPCOMING, Place.TRACKERS, Place.DATES_AHEAD, Place.SHOPPING)
+                .filter { it in built && (it !in BY_SETTING || it.id in offered) }
+                .map { it.id }
+        val work =
+            listOf(Place.TASKS, Place.EPICS, Place.JOB_SEARCH, Place.REVIEW).filter { it in built }.map { it.id } +
+                listOf(REVIEW_LATE).filter { it in offered }
         // With no area there is no Areas section at all (section 2.5).
         val areaRows = if (areas.isEmpty()) emptyList() else areas.map { AREA + it } + NO_AREA
         return listOf(
@@ -115,6 +137,9 @@ object DrawerPlaces {
         ).map { group -> group.copy(rows = group.rows.filter { it !in hidden }) }
             .filter { it.rows.isNotEmpty() }
     }
+
+    /** The places the drawer has only when the vault's settings give them something to show. */
+    private val BY_SETTING = setOf(Place.TRACKERS, Place.SHOPPING)
 
     /** The area id a row names, `none` for No area, or null for a row that is no area. */
     fun areaOf(row: String): String? = row.takeIf { it.startsWith(AREA) }?.removePrefix(AREA)

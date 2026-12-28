@@ -373,7 +373,7 @@ internal fun AddTaskForm(
 ) {
     var picking by remember { mutableStateOf(false) }
     if (picking) {
-        CreatedPicker(
+        DayPicker(
             day = form.created ?: LocalDate.now(),
             onDismiss = { picking = false },
             onChoose = {
@@ -384,7 +384,7 @@ internal fun AddTaskForm(
     }
     var scheduling by remember { mutableStateOf(false) }
     if (scheduling) {
-        CreatedPicker(
+        DayPicker(
             day = form.scheduled ?: LocalDate.now(),
             onDismiss = { scheduling = false },
             onChoose = {
@@ -460,13 +460,14 @@ internal fun AddTaskForm(
     }
 }
 
-/** The picker of a day, created or scheduled, starting on [day]. */
+/** The picker of a day, starting on [day], its button reading [confirm]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreatedPicker(
+internal fun DayPicker(
     day: LocalDate,
     onDismiss: () -> Unit,
     onChoose: (LocalDate) -> Unit,
+    confirm: String = stringResource(R.string.tasks_add_created_set),
 ) {
     val picker =
         rememberDatePickerState(
@@ -484,7 +485,7 @@ private fun CreatedPicker(
                     }
                 },
                 enabled = picker.selectedDateMillis != null,
-            ) { Text(stringResource(R.string.tasks_add_created_set)) }
+            ) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) {

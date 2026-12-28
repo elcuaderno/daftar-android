@@ -1230,4 +1230,135 @@
     <string name="welcome_demo_help">Invented notes from a public repository on GitHub, to look around in. No account needed. Remove them any time in Settings, under Vaults.</string>
     <string name="welcome_connect">Connect your own vault</string>
     <string name="welcome_connect_help">The repository your notes are in. A private one needs an access token or an SSH key.</string>
+
+    <string name="place_trackers">Trackers</string>
+    <string name="place_dates_ahead">Dates Ahead</string>
+    <string name="place_shopping">Shopping List</string>
+    <string name="setting_ahead">Dates ahead</string>
+    <string name="setting_shopping">Shopping list</string>
+    <string name="command_go_trackers">Go to trackers</string>
+    <string name="command_go_dates_ahead">Go to dates ahead</string>
+    <string name="command_go_shopping_list">Go to shopping list</string>
+    <string name="command_file_review_late">Review late tasks…</string>
+    <string name="date_mark_expires">Expires on %1$s</string>
+    <string name="date_mark_yearly">Every year since %1$s</string>
+    <string name="dates_expired">Expired</string>
+    <string name="dates_empty">No dates ahead</string>
+    <string name="dates_empty_line" tools:ignore="TypographyDashes">Write [expires:: 2030-02-10 Passport] or [yearly:: 1990-05-04 Birthday] in any note.</string>
+    <string name="dates_today">today</string>
+    <string name="dates_tomorrow">tomorrow</string>
+    <string name="dates_expires">%1$s expires %2$s</string>
+    <string name="dates_comes">%1$s, %2$s</string>
+    <plurals name="dates_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="dates_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="dates_in_months">
+        <item quantity="one">in %1$d month</item>
+        <item quantity="other">in %1$d months</item>
+    </plurals>
+    <plurals name="dates_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="trackers_empty">No trackers</string>
+    <string name="trackers_empty_line">A tracker is a [trackers.&lt;name&gt;] table in the vault\'s .daftar.toml.</string>
+    <string name="tracker_logged">Logged</string>
+    <string name="tracker_not_logged">Not logged</string>
+    <string name="tracker_change">Change %1$s</string>
+    <string name="tracker_other">Other…</string>
+    <string name="tracker_log">Log %1$s</string>
+    <string name="tracker_open_note">Open the note of %1$s</string>
+    <plurals name="tracker_no_entry">
+        <item quantity="one">No entry in the last %1$d day</item>
+        <item quantity="other">No entry in the last %1$d days</item>
+    </plurals>
+    <plurals name="tracker_change_over">
+        <item quantity="one">%1$s in %2$d day</item>
+        <item quantity="other">%1$s in %2$d days</item>
+    </plurals>
+    <plurals name="tracker_line">
+        <item quantity="one">%1$s: %2$d entry, from %3$s to %4$s</item>
+        <item quantity="other">%1$s: %2$d entries, from %3$s to %4$s</item>
+    </plurals>
+    <plurals name="tracker_kept">
+        <item quantity="one">%1$d of the last %2$d days</item>
+        <item quantity="other">%1$d of the last %2$d days</item>
+    </plurals>
+    <plurals name="tracker_kept_asked">
+        <item quantity="one">%1$d of the last %2$d days it is asked for</item>
+        <item quantity="other">%1$d of the last %2$d days it is asked for</item>
+    </plurals>
+    <string name="widget_trackers_description">The day\'s trackers, logged with a tap</string>
+    <string name="widget_trackers_none_today">No trackers today</string>
+    <string name="widget_tracker_done_glyph" translatable="false">☑</string>
+    <string name="widget_tracker_failed">That could not be logged</string>
+    <string name="shopping_add">Add an item</string>
+    <string name="shopping_add_again">Add to the list</string>
+    <string name="shopping_already">%1$s is to buy already</string>
+    <string name="shopping_before">Bought before</string>
+    <string name="shopping_empty">Nothing to buy</string>
+    <string name="shopping_empty_line">What you add is a task in the list\'s note.</string>
+    <string name="shopping_none">No shopping list</string>
+    <string name="shopping_none_line">Name its note with shopping.note in the vault\'s .daftar.toml.</string>
+    <plurals name="shopping_to_buy">
+        <item quantity="one">%1$d to buy</item>
+        <item quantity="other">%1$d to buy</item>
+    </plurals>
+    <string name="review_late_title">Review late tasks</string>
+    <string name="review_week_title">The week ahead</string>
+    <string name="review_progress">%1$d of %2$d</string>
+    <string name="review_go_to_week">Go to the week</string>
+    <string name="review_finish">Finish</string>
+    <string name="review_done">Done</string>
+    <string name="review_this_week">This week</string>
+    <string name="review_pick_day">Pick a day…</string>
+    <string name="review_someday">Someday</string>
+    <string name="review_cancel">Cancel…</string>
+    <string name="review_skip">Skip</string>
+    <string name="review_open_note">Open the note</string>
+    <string name="review_was_due">Due on %1$s</string>
+    <string name="review_was_planned">Planned for %1$s</string>
+    <plurals name="review_long_late">
+        <item quantity="one">Late for %1$d day</item>
+        <item quantity="other">Late for %1$d days</item>
+    </plurals>
+    <plurals name="review_days_late">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+    <plurals name="review_week_tasks">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <plurals name="review_week_meetings">
+        <item quantity="one">%1$d meeting, %2$s</item>
+        <item quantity="other">%1$d meetings, %2$s</item>
+    </plurals>
+    <string name="review_priorities_hint">Star up to three as the week\'s priorities.</string>
+    <string name="review_star">Make it a priority</string>
+    <string name="review_star_off">Take the priority off</string>
+    <string name="review_star_full">Three priorities are chosen</string>
+    <string name="review_nothing_changed">Nothing changed</string>
+    <plurals name="review_moved">
+        <item quantity="one">%1$d moved</item>
+        <item quantity="other">%1$d moved</item>
+    </plurals>
+    <plurals name="review_did">
+        <item quantity="one">%1$d done</item>
+        <item quantity="other">%1$d done</item>
+    </plurals>
+    <plurals name="review_dropped">
+        <item quantity="one">%1$d dropped</item>
+        <item quantity="other">%1$d dropped</item>
+    </plurals>
+    <plurals name="review_somedays">
+        <item quantity="one">%1$d someday</item>
+        <item quantity="other">%1$d someday</item>
+    </plurals>
+    <string name="review_separator">", "</string>
 </resources>

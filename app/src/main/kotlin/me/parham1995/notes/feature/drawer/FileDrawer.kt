@@ -44,7 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
 import me.parham1995.notes.data.VaultItem
+import me.parham1995.notes.feature.dates.DATES_ICON
 import me.parham1995.notes.feature.note.rememberLinkOpener
+import me.parham1995.notes.feature.review.REVIEW_ICON
+import me.parham1995.notes.feature.shopping.SHOPPING_ICON
+import me.parham1995.notes.feature.trackers.TRACKERS_ICON
 import me.parham1995.notes.markdown.Areas
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.PlaceCounts
@@ -370,6 +374,10 @@ private fun placeTitle(id: String): Int =
         Place.TASKS.id -> R.string.tasks_title
         Place.EPICS.id -> R.string.epics_title
         Place.JOB_SEARCH.id -> R.string.place_job_search
+        Place.TRACKERS.id -> R.string.place_trackers
+        Place.DATES_AHEAD.id -> R.string.place_dates_ahead
+        Place.SHOPPING.id -> R.string.place_shopping
+        DrawerPlaces.REVIEW_LATE -> R.string.review_late_title
         else -> R.string.place_review
     }
 
@@ -382,6 +390,10 @@ private fun placeIcon(id: String): String =
         Place.TASKS.id -> glyphOf("ready")
         Place.EPICS.id -> glyphOf("epics")
         Place.JOB_SEARCH.id -> glyphOf("jobs")
+        Place.TRACKERS.id -> TRACKERS_ICON
+        Place.DATES_AHEAD.id -> DATES_ICON
+        Place.SHOPPING.id -> SHOPPING_ICON
+        DrawerPlaces.REVIEW_LATE -> REVIEW_ICON
         else -> glyphOf("cards")
     }
 

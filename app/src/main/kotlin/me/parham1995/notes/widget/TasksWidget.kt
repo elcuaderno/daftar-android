@@ -30,6 +30,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import me.parham1995.notes.R
+import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.PinnedNotes
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.TaskBucket
@@ -55,6 +56,8 @@ interface WidgetEntryPoint {
     fun settingsStore(): SettingsStore
 
     fun vaultWriteRepository(): VaultWriteRepository
+
+    fun lifeRepository(): LifeRepository
 }
 
 internal fun Context.widgetEntryPoint(): WidgetEntryPoint =

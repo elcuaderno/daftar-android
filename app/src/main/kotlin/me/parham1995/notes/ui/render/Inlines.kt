@@ -76,14 +76,14 @@ data class InlineActions(
  * tapping and text selection can coexist -- a tap handler on the whole block
  * would fight the selection gesture.
  *
- * Maths is the exception: it cannot be a span, so each formula is emitted as an
- * inline placeholder and drawn by [mathInlineContent].
+ * Maths and a marked day are the exceptions: they cannot be a span, so each is
+ * emitted as an inline placeholder and drawn by [RichText].
  */
 @Composable
 fun List<MdInline>.toAnnotated(
     actions: InlineActions = InlineActions(),
     brokenLinks: Set<String> = emptySet(),
-): Pair<AnnotatedString, List<String>> = annotate(this, MaterialTheme.colorScheme, actions, brokenLinks)
+): Pair<AnnotatedString, List<MdInline>> = annotate(this, MaterialTheme.colorScheme, actions, brokenLinks)
 
 /**
  * The same, outside composition, so a caller can remember the result.
@@ -99,14 +99,14 @@ internal fun annotate(
     brokenLinks: Set<String>,
     /** Whether Persian letters are set in Vazirmatn. */
     persianFont: Boolean = true,
-): Pair<AnnotatedString, List<String>> {
-    val formulas = mutableListOf<String>()
+): Pair<AnnotatedString, List<MdInline>> {
+    val placed = mutableListOf<MdInline>()
 
     val text =
         buildAnnotatedString {
-            appendInlines(this, inlines, colors, actions, brokenLinks, formulas, persianFont)
+            appendInlines(this, inlines, colors, actions, brokenLinks, placed, persianFont)
         }
-    return text to formulas
+    return text to placed
 }
 
 /**
@@ -126,7 +126,7 @@ private fun appendInlines(
     colors: ColorScheme,
     actions: InlineActions,
     brokenLinks: Set<String>,
-    formulas: MutableList<String>,
+    placed: MutableList<MdInline>,
     persianFont: Boolean,
     marked: Color? = null,
     coloured: Boolean = false,
@@ -179,7 +179,7 @@ private fun appendInlines(
                         colors,
                         actions,
                         brokenLinks,
-                        formulas,
+                        placed,
                         persianFont,
                         marked,
                         coloured = true,
@@ -195,7 +195,7 @@ private fun appendInlines(
                         colors,
                         actions,
                         brokenLinks,
-                        formulas,
+                        placed,
                         persianFont,
                         marked,
                         coloured = true,
@@ -213,7 +213,7 @@ private fun appendInlines(
                         colors,
                         actions,
                         brokenLinks,
-                        formulas,
+                        placed,
                         persianFont,
                         marked,
                         coloured = true,
@@ -231,7 +231,7 @@ private fun appendInlines(
                         colors,
                         actions,
                         brokenLinks,
-                        formulas,
+                        placed,
                         persianFont,
                         seen,
                         coloured,
@@ -263,7 +263,7 @@ private fun appendInlines(
                         colors,
                         actions,
                         brokenLinks,
-                        formulas,
+                        placed,
                         persianFont,
                         marked,
                         coloured = true,
@@ -335,11 +335,17 @@ private fun appendInlines(
             }
 
             is MdInline.InlineMath -> {
-                val index = formulas.size
-                formulas += node.latex
+                val index = placed.size
+                placed += node
                 // The placeholder is what inlineContent hangs the rendered
                 // formula on; the character itself is never drawn.
-                builder.appendInlineContent(MATH_TAG_PREFIX + index, node.latex)
+                builder.appendInlineContent(PLACED_TAG_PREFIX + index, node.latex)
+            }
+
+            // Not its text: a small mark, whose tooltip says the day (`dates-ahead.md`, section 3).
+            is MdInline.DateMark -> {
+                placed += node
+                builder.appendInlineContent(PLACED_TAG_PREFIX + (placed.size - 1))
             }
 
             MdInline.LineBreak -> builder.append('\n')
@@ -361,7 +367,7 @@ private fun AnnotatedString.Builder.appendWords(
     }
 }
 
-internal const val MATH_TAG_PREFIX = "math:"
+internal const val PLACED_TAG_PREFIX = "placed:"
 
 /** Where a `[[link]]` runs in a block's text, so a hold on it can preview it. */
 internal const val PREVIEW_TAG = "preview"

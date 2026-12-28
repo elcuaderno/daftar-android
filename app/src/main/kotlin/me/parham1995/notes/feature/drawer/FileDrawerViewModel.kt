@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import me.parham1995.notes.data.BaseAnswer
 import me.parham1995.notes.data.BaseRepository
 import me.parham1995.notes.data.IconStore
+import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.VaultBookmarks
@@ -26,6 +27,7 @@ import me.parham1995.notes.data.VaultFileSource
 import me.parham1995.notes.data.VaultIcons
 import me.parham1995.notes.data.VaultPlaces
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.database.NoteEntity
 import me.parham1995.notes.feature.note.NoteTabs
@@ -36,6 +38,7 @@ import me.parham1995.notes.markdown.PlaceCounts
 import me.parham1995.notes.obsidian.DrawerGroup
 import me.parham1995.notes.obsidian.DrawerPlaces
 import me.parham1995.notes.obsidian.DrawerSection
+import me.parham1995.notes.obsidian.Place
 import me.parham1995.notes.ui.VaultRowItem
 import me.parham1995.notes.ui.folderListing
 import java.io.File
@@ -125,7 +128,23 @@ class FileDrawerViewModel
         private val bases: BaseRepository,
         private val placesRepository: PlacesRepository,
         work: WorkRepository,
+        life: LifeRepository,
+        writes: VaultWriteRepository,
     ) : ViewModel() {
+        /** The places a vault has only when it sets them, and the review where the tasks can be written. */
+        private val offered =
+            combine(
+                repository.activeVaultId,
+                life.settings(repository.activeVaultId),
+                writes.writable,
+            ) { vault, said, writable ->
+                buildSet {
+                    if (said.trackers.isNotEmpty()) add(Place.TRACKERS.id)
+                    if (said.shoppingNote != null) add(Place.SHOPPING.id)
+                    if (vault in writable) add(DrawerPlaces.REVIEW_LATE)
+                }
+            }
+
         /**
          * The drawer's places (`redesign.md` in daftar-linux's `docs/specs/`,
          * section 4.3): its rows by section, each with its count, and the
@@ -135,9 +154,15 @@ class FileDrawerViewModel
             combine(
                 placesRepository.places(repository.activeVaultId),
                 work.work(repository.activeVaultId),
-            ) { places, vault ->
+                offered,
+            ) { places, vault, offered ->
                 DrawerPlacesState(
-                    groups = DrawerPlaces.groups(places.areas.areas.map { it.id }, places.layout.sidebar.hidden),
+                    groups =
+                        DrawerPlaces.groups(
+                            places.areas.areas.map { it.id },
+                            places.layout.sidebar.hidden,
+                            offered = offered,
+                        ),
                     counts =
                         PlaceCounts.of(
                             vault.items,

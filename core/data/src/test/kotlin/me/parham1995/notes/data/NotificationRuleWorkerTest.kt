@@ -28,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.time.LocalDate
 
 /** A tonight rule's run, from the vault's file to the alert it leaves; every fixture is made up. */
 @RunWith(RobolectricTestRunner::class)
@@ -185,6 +186,15 @@ class NotificationRuleWorkerTest {
                                 database.blobDao(),
                             ),
                         reads = reads,
+                        life =
+                            LifeRepository(
+                                files,
+                                database.blobDao(),
+                                database.dateDao(),
+                                config,
+                                settings,
+                                statuses,
+                            ),
                     )
             }
         return TestListenableWorkerBuilder<NotificationRuleWorker>(context)
@@ -241,6 +251,70 @@ class NotificationRuleWorkerTest {
             worker.doWork()
 
             assertThat(alerts.activeNotifications).isEmpty()
+        }
+
+    /** A vault with the rule `read` of [kind], any hour of the day, and [notes] by their paths. */
+    private suspend fun ruled(
+        kind: String,
+        vararg notes: Pair<String, String>,
+    ) {
+        val toml =
+            """
+            [trackers.weight]
+            name = "Weight"
+            note = "Body/Weight.md"
+            kind = "number"
+            line = "- {date:YYYY-MM-DD}: {value} Kg"
+
+            [notifications.rules.read]
+            $kind
+            at = "00:00"
+            """.trimIndent()
+        files.write(VAULT, ".daftar.toml", toml.toByteArray())
+        notes.forEach { (path, text) -> files.write(VAULT, path, text.toByteArray()) }
+        indexer.indexAll(VAULT, notes.map { (path, _) -> PathAndSha(path, "sha-$path") })
+    }
+
+    @Test
+    fun `a tracker rule rings under the tracker's name while nothing is logged, and a tap opens Trackers`() =
+        runTest {
+            ruled("tracker = \"weight\"", "Body/Weight.md" to "- 2020-01-01: 80 Kg\n")
+
+            worker.doWork()
+
+            val alert = alerts.activeNotifications.single()
+            val extras = alert.notification.extras
+            assertThat(extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("Weight")
+            assertThat(extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("Nothing logged today.")
+            assertThat(shadowOf(alert.notification.contentIntent).savedIntent.dataString)
+                .isEqualTo("daftar://open?path=trackers")
+        }
+
+    @Test
+    fun `a tracker rule does not ring once the day is logged`() =
+        runTest {
+            ruled("tracker = \"weight\"", "Body/Weight.md" to "- ${LocalDate.now()}: 80 Kg\n")
+
+            worker.doWork()
+
+            assertThat(alerts.activeNotifications).isEmpty()
+        }
+
+    @Test
+    fun `an ahead rule rings with the marked days, and a tap opens Dates Ahead`() =
+        runTest {
+            val day = LocalDate.now().plusDays(400)
+            ruled("ahead = [\"400\"]", "Papers.md" to "Number X123 [expires:: $day Residence card]\n")
+
+            worker.doWork()
+
+            val alert = alerts.activeNotifications.single()
+            val extras = alert.notification.extras
+            assertThat(extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("Dates ahead")
+            assertThat(extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+                .isEqualTo("Residence card in 400 days")
+            assertThat(shadowOf(alert.notification.contentIntent).savedIntent.dataString)
+                .isEqualTo("daftar://open?path=dates-ahead")
         }
 
     private companion object {

@@ -386,6 +386,14 @@ object SettingsTable {
             ),
             SettingRow(
                 SettingsPage.TASKS,
+                "Tasks",
+                "shopping",
+                "Shopping list",
+                listOf("groceries", "to buy", "shop"),
+                listed = true,
+            ),
+            SettingRow(
+                SettingsPage.TASKS,
                 "Today",
                 TodayConfig.LAYOUT,
                 "Today: Show every section",
@@ -517,6 +525,22 @@ object SettingsTable {
                 "tonight",
                 "Tonight's read",
                 listOf("reading", "habit", "article", "random"),
+                listed = true,
+            ),
+            SettingRow(
+                SettingsPage.HOME,
+                "Home page",
+                Tracker.SECTION,
+                "Trackers",
+                listOf("habits", "weight", "exercise", "log"),
+                listed = true,
+            ),
+            SettingRow(
+                SettingsPage.HOME,
+                "Home page",
+                "ahead",
+                "Dates ahead",
+                listOf("expires", "renewals", "birthdays", "documents"),
                 listed = true,
             ),
             // This Vault › Concepts

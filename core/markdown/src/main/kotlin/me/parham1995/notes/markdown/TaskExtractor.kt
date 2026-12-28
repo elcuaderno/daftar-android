@@ -211,6 +211,7 @@ object TaskExtractor {
                 is MdInline.Strikethrough -> node.children.plain()
                 // Kept as written: a task's tags are part of what it says.
                 is MdInline.Tag -> "#" + node.name
+                is MdInline.DateMark -> node.source
                 else -> ""
             }
         }

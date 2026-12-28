@@ -13,6 +13,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import me.parham1995.notes.data.database.AliasDao
 import me.parham1995.notes.data.database.BlobDao
+import me.parham1995.notes.data.database.DateDao
 import me.parham1995.notes.data.database.HeadingDao
 import me.parham1995.notes.data.database.IndexDao
 import me.parham1995.notes.data.database.LinkDao
@@ -111,6 +112,9 @@ object DataModule {
 
     @Provides
     fun aliasDao(database: NotesDatabase): AliasDao = database.aliasDao()
+
+    @Provides
+    fun dateDao(database: NotesDatabase): DateDao = database.dateDao()
 
     @Provides
     @Singleton
