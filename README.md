@@ -404,7 +404,11 @@ F-Droid builds from source and, when its build matches, ships the APK of the Git
 
 ### Google Play
 
-Each release also carries `daftar-X.Y.Z.aab`, the same build as an Android App Bundle, which is what Google Play takes. The workflow refuses a bundle whose certificate differs from the APK's. Play App Signing must have this app's own release key, never a key Google makes, so a Play install and a GitHub or Obtainium APK update each other. After the change of the key, the Play Console needs the new key too (an app signing key upgrade, and a reset of the upload key). The listing's texts are the same `fastlane/metadata/android/en-US/` that F-Droid reads (title at most 30 characters, short description at most 80).
+Each release also carries `daftar-X.Y.Z.aab`, the same build as an Android App Bundle, which is what Google Play takes. The workflow refuses a bundle whose certificate differs from the APK's; for Google Play that certificate is only the upload key. Since 29 December 2026 Google makes and holds the key that signs the Play copies (certificate SHA-256 `fd8b8e05d212811ca78e12bb0d64d6ad2fd884085639ad817e0e259fa5bcdf23`), so a leak of this app's own key cannot reach them.
+
+**A copy from Google Play and a copy from GitHub, Obtainium or F-Droid cannot update each other.** Stay with the source you installed from. To change it, sync first, then uninstall the app, which deletes the vault's copy on the phone, the token and the on-device SSH key.
+
+The listing's texts are the same `fastlane/metadata/android/en-US/` that F-Droid reads (title at most 30 characters, short description at most 80).
 
 ## Setting up over adb
 
