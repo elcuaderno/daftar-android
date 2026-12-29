@@ -176,10 +176,9 @@ jobs:
           fi
 
           # The bundle is what Google Play takes: the same build, the same
-          # certificate. Play App Signing keeps this same key (uploaded, never
-          # one Google makes), so a Play install, a GitHub or Obtainium APK
-          # and an F-Droid APK update each other. A bundle signed with any
-          # other key would split them for good, so it is checked here.
+          # certificate, which is the upload key there. Google holds the key
+          # that signs Play installs, and refuses a bundle that is signed with
+          # any key but the upload key, so it is checked here.
           aab="daftar-$version.aab"
           # jarsigner exits 0 for a file with no signature, and only says so.
           verified=$(jarsigner -verify "$aab")
