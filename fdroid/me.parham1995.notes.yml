@@ -35,10 +35,12 @@ Repo: https://github.com/elcuaderno/daftar-android.git
 # channels could never cross -- the uninstall that costs the synced vault, the
 # token and the on-device SSH key.
 #
-# The fingerprint is the one every GitHub release carries, unchanged since
-# v0.1.0.
+# The fingerprints are the ones the GitHub releases carry: the first key up to
+# v0.87.0, and the key that follows it after that.
 Binaries: https://github.com/elcuaderno/daftar-android/releases/download/v%v/daftar-%v.apk
-AllowedAPKSigningKeys: 84d957e4637c765d7d4245fe2009d21234c74cced46befab737e074aba1bed1c
+AllowedAPKSigningKeys:
+  - 84d957e4637c765d7d4245fe2009d21234c74cced46befab737e074aba1bed1c
+  - 238177be9aea3f7f83dc820aabbfe16c5c24b2fcfaf933169d6e673dafeb5ccd
 
 Builds:
   - versionName: 0.28.0

@@ -125,7 +125,9 @@ git tag -a v0.13.7 -m "v0.13.7" && git push --follow-tags
 
 **The tag must be annotated.** `git push --follow-tags` ignores a lightweight one, so the commit lands, the workflow never fires, and the release goes quietly missing. This has happened.
 
-`versionCode` is derived from the version (`0.13.7` → `1307`) so it cannot go backwards, and the workflow refuses a tag that disagrees with `app/build.gradle.kts`. CI signs; nothing is published by hand. `apksigner` runs with `--alignment-preserved true`: by default it aligns the APK again its own way, and F-Droid's build of the tag then no longer matches the published file, which it needs in order to ship it. Every release carries its certificate fingerprint — an APK signed with a different key cannot update an installed one, and uninstalling takes the synced vault, the token and the on-device SSH key.
+`versionCode` is derived from the version (`0.13.7` → `1307`) so it cannot go backwards, and the workflow refuses a tag that disagrees with `app/build.gradle.kts`. CI signs; nothing is published by hand. `apksigner` runs with `--alignment-preserved true`: by default it aligns the APK again its own way, and F-Droid's build of the tag then no longer matches the published file, which it needs in order to ship it. Every release carries its certificate fingerprint — an APK signed with an unrelated key cannot update an installed one, and uninstalling takes the synced vault, the token and the on-device SSH key.
+
+**The signing key changed after 0.87.0**, because the first one leaked. `signing/daftar.lineage` must go into every APK for as long as an install of 0.87.0 or older may exist, so never drop `--lineage`, never give an old key the rollback capability, and keep scheme v3 alone: v2 would need the leaked key again. The README has both fingerprints.
 
 The release also publishes `daftar-X.Y.Z.aab` for Google Play, and fails when the bundle's certificate differs from the APK's. Play App Signing must keep this app's own release key (upload it; never let Google make one), or Play installs and GitHub, Obtainium and F-Droid installs can no longer update each other.
 
