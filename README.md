@@ -358,7 +358,7 @@ The tag must be **annotated**: `git push --follow-tags` ignores a lightweight on
 
 ### Signing
 
-An app's identity is its signing key. Change it and the only way to update an installed copy is to uninstall it, which takes the synced vault, the access token and the on-device SSH key with it. So the key is generated once and kept:
+An app's identity is its signing key. Sign with an unrelated key and the only way to update an installed copy is to uninstall it, which takes the synced vault, the access token and the on-device SSH key with it. So the key is generated once and kept:
 
 ```bash
 keytool -genkeypair -v -keystore daftar-release.jks \
@@ -376,7 +376,14 @@ keyPassword=…
 
 In CI Gradle builds the files unsigned, and a job of its own, which runs no code of the build, signs them with `apksigner` and `jarsigner`. The same four values come to it from the repository secrets `KEYSTORE_BASE64` (`base64 -w0 daftar-release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. That job refuses to run without `KEYSTORE_BASE64`. **On your own machine, with no `keystore.properties`, the release build falls back to the debug key**, which is what keeps this repository buildable by anyone who clones it.
 
-Every release carries its certificate's SHA-256 fingerprint in the notes. Check it matches the copy you already have before installing an update:
+**The key changed after 0.87.0**, because the first one leaked in December 2026. `signing/daftar.lineage` is a statement, signed by the first key, that names the new key as its successor. Each release carries it, so an update over an older release keeps the app's data, and after that update Android refuses an APK signed only with the first key. Update to a newer release, and do not install an APK that anyone sends you. The file is public; the sign job reads it from the tagged commit, signs with scheme v3 alone and refuses to publish another certificate.
+
+| Releases | Certificate SHA-256 |
+| --- | --- |
+| up to 0.87.0 | `84d957e4637c765d7d4245fe2009d21234c74cced46befab737e074aba1bed1c` (leaked) |
+| after 0.87.0 | `238177be9aea3f7f83dc820aabbfe16c5c24b2fcfaf933169d6e673dafeb5ccd` |
+
+Every release carries its certificate's SHA-256 fingerprint in the notes. Check it against the table before installing an update:
 
 ```bash
 apksigner verify --print-certs daftar-0.2.0.apk
@@ -397,7 +404,7 @@ F-Droid builds from source and, when its build matches, ships the APK of the Git
 
 ### Google Play
 
-Each release also carries `daftar-X.Y.Z.aab`, the same build as an Android App Bundle, which is what Google Play takes. The workflow refuses a bundle whose certificate differs from the APK's. Play App Signing is set up with this app's own release key, never a key Google makes, so a Play install, a GitHub or Obtainium APK and an F-Droid APK all update each other. The listing's texts are the same `fastlane/metadata/android/en-US/` that F-Droid reads (title at most 30 characters, short description at most 80).
+Each release also carries `daftar-X.Y.Z.aab`, the same build as an Android App Bundle, which is what Google Play takes. The workflow refuses a bundle whose certificate differs from the APK's. Play App Signing must have this app's own release key, never a key Google makes, so a Play install and a GitHub or Obtainium APK update each other. After the change of the key, the Play Console needs the new key too (an app signing key upgrade, and a reset of the upload key). The listing's texts are the same `fastlane/metadata/android/en-US/` that F-Droid reads (title at most 30 characters, short description at most 80).
 
 ## Setting up over adb
 

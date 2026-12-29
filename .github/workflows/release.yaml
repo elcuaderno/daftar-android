@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # The certificate of the key made on 2026-12-29, after the first key leaked.
+  # signing/daftar.lineage is the first key's statement that this one follows
+  # it: Android takes the update in place, and then refuses the first key.
+  CERTIFICATE_SHA256: 238177be9aea3f7f83dc820aabbfe16c5c24b2fcfaf933169d6e673dafeb5ccd
+
 # Three jobs, so the signing key and the token that publishes never share a
 # machine with Gradle: a build runs the code of every plugin and dependency.
 jobs:
@@ -115,12 +121,19 @@ jobs:
           # aligns it again its own way unless told not to, and then F-Droid's
           # build of the tag is no longer the file this signature is for.
           cp "unsigned/$apk" "$apk"
-          # Scheme v2 alone, as Gradle signed the releases before.
+          # Public, so it needs no token; this job has no checkout. apksigner
+          # refuses one that does not end at the key it signs with.
+          lineage="$RUNNER_TEMP/daftar.lineage"
+          curl -fsSL --retry 5 --retry-all-errors -o "$lineage" \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/signing/daftar.lineage"
+          # Scheme v3 alone, which every Android since minSdk reads: v2 has no
+          # place for the lineage and would need the first, leaked key again.
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --lineage "$lineage" --rotation-min-sdk-version 28 \
             --alignment-preserved true \
-            --v1-signing-enabled false --v2-signing-enabled true \
-            --v3-signing-enabled false --v4-signing-enabled false "$apk"
+            --v1-signing-enabled false --v2-signing-enabled false \
+            --v3-signing-enabled true --v4-signing-enabled false "$apk"
           # A bundle is signed as a jar; apksigner takes only an APK.
           jarsigner -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
             -digestalg SHA-256 -sigalg SHA256withRSA -signedjar "$aab" "unsigned/$aab" "$KEY_ALIAS"
@@ -133,7 +146,7 @@ jobs:
           tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)")
           "$tools/zipalign" -c -P 16 4 "$apk"
           signature=$("$tools/apksigner" verify --verbose --print-certs "$apk")
-          grep -qF '(APK Signature Scheme v2): true' <<<"$signature"
+          grep -qF '(APK Signature Scheme v3): true' <<<"$signature"
           fingerprint=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$signature" | head -1)
 
           # A debug-signed release is the one mistake that cannot be undone
@@ -141,6 +154,24 @@ jobs:
           # after the fact rather than assumed from the build succeeding.
           if [ -z "$fingerprint" ]; then
             echo "::error::could not read a signing certificate from $apk"
+            exit 1
+          fi
+          if [ "$fingerprint" != "$CERTIFICATE_SHA256" ]; then
+            echo "::error::$apk is signed with '$fingerprint', not this app's key."
+            exit 1
+          fi
+          # The first key hands over the data and the permissions the app
+          # declares: without the second, Android refuses the update with
+          # INSTALL_FAILED_DUPLICATE_PERMISSION. With the rollback capability,
+          # whoever has the first key could take the app back.
+          lineage=$("$tools/apksigner" lineage --in "$apk" --print-certs -v)
+          test "$(grep -c 'certificate SHA-256 digest' <<<"$lineage")" -eq 2
+          if grep -qE 'rollback capability *: true' <<<"$lineage"; then
+            echo "::error::the lineage of $apk lets an old key replace the app."
+            exit 1
+          fi
+          if grep -qE 'permission capability *: false' <<<"$lineage"; then
+            echo "::error::Android would refuse $apk as an update: no permission capability."
             exit 1
           fi
 
@@ -215,8 +246,10 @@ jobs:
           first time.
 
           An update only installs over an existing copy if it was signed with
-          the same key, so check the fingerprint matches the one on the release
-          you installed last:
+          the same key, or with the key that follows it. Releases up to 0.87.0
+          have the first key, \`84d957e4…\`, which leaked in December 2026.
+          Since then the fingerprint is this one, and an update over an older
+          release keeps the app's data:
 
           \`\`\`text
           $FINGERPRINT

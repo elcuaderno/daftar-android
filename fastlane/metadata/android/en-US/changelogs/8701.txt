@@ -1,0 +1,2 @@
+This version has a new signing key, because the old one leaked. Your notes, token and SSH key stay as they are.
+Update to this version as soon as you can. After that, Android refuses an app signed with the old key.
