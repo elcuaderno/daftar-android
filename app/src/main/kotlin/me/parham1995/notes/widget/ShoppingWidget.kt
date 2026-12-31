@@ -323,7 +323,7 @@ class ToggleBought : ActionCallback {
             // A second tap before the widget was drawn again has nothing left to do.
             if (item == null) return to.any { it.line == line && it.text == parameters[TEXT] }
             val row = item.row(list)
-            val result = if (bought) writes.setTaskStatus(row, TO_DO) else writes.completeTask(row)
+            val result = if (bought) writes.setTaskStatus(row, TO_DO, closed = item.done) else writes.completeTask(row)
             return result !is WriteResult.Refused
         }
 

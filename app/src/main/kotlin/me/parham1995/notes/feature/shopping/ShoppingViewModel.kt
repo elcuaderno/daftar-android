@@ -102,7 +102,8 @@ class ShoppingViewModel
                 val list = state.value.list ?: return@launch
                 val row = item.task.row(list)
                 if (item.bought) {
-                    val back = writes.undoable({ it.describe() }) { writes.setTaskStatus(row, TO_DO) }
+                    val day = item.task.done
+                    val back = writes.undoable({ it.describe() }) { writes.setTaskStatus(row, TO_DO, closed = day) }
                     // What Undo gives back is the row as it was: said only when it failed.
                     said.value = back.takeIf { it.failure }
                     if (!back.failure) ticked.update { all -> all.filterNot { it.isSame(item.task) } }

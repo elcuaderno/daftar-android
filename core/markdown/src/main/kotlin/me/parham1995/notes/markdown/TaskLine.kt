@@ -435,9 +435,10 @@ object TaskLine {
      * recorded line can hold an old one that says [status] already. So a
      * change that closes a task is of an open one, the nearest to [line], and
      * was made already only when none is left or when the recorded line was
-     * closed on [day]. One that opens a task and is not on its line takes the
-     * nearest that is under way, then one closed on [day], which is a tick
-     * taken back; then an open one, and a closed one last.
+     * closed on [day]. For one that opens a task, [day] is the day the task
+     * was closed ([closedOn]): a recorded line closed on another one can be an
+     * older copy, so the nearest that is under way is taken, then one closed on
+     * [day], which is a tick taken back; then an open one, and a closed one last.
      */
     fun locateForStatus(
         lines: List<String>,
@@ -457,7 +458,8 @@ object TaskLine {
         }
 
         val at = lines.getOrNull(line)?.takeIf { indexedText(it) == text }
-        if (at != null && (!type.isClosed || !says(at) || closedThen(at))) return line
+        val isIt = at != null && if (type.isClosed) !says(at) || closedThen(at) else closedOn(at) in setOf(null, day)
+        if (isIt) return line
         val named = lines.indices.filter { indexedText(lines[it]) == text }.sortedBy { abs(it - line) }
         val wanted: List<(String) -> Boolean> =
             if (type.isClosed) {
@@ -467,6 +469,9 @@ object TaskLine {
             }
         return wanted.firstNotNullOfOrNull { fits -> named.firstOrNull { fits(lines[it]) } }
     }
+
+    /** The day [raw] was done or cancelled on, as written; null for an open task, and for one that does not say. */
+    fun closedOn(raw: String): String? = parts(raw)?.run { CLOSED_BY.values.firstNotNullOfOrNull(::value) }
 
     /** A task moved to another day, and what it said before. */
     data class Rescheduled(

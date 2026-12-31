@@ -479,22 +479,35 @@ class VaultWriteRepository
          * Found the way a tick finds it and queued the same way, as the task
          * and the status rather than the line to write, so a move made
          * offline still lands on the task after the note changed around it.
+         * A closed task that is opened again is known by the day it was
+         * closed, too, since a shopping list keeps older copies of an item:
+         * [closed] is that day as the person saw it, else its line says it.
          */
         suspend fun setTaskStatus(
             task: TaskRow,
             status: Char,
             reason: String? = null,
             waiting: String? = null,
+            closed: String? = null,
         ): WriteResult {
             val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
             val text =
                 current(vault.id, task.notePath)
                     ?: return WriteResult.Refused("${task.notePath} is not on the device")
             val statuses = statusRules.forVault(vault.id)
-            val day = today()
+            val lines = text.lines()
+            val opens = !statuses.of(status).type.isClosed
+            val seen =
+                closed ?: lines
+                    .getOrNull(task.line)
+                    ?.takeIf { TaskLine.indexedText(it) == task.text }
+                    ?.let(TaskLine::closedOn)
+            val asked = seen.takeIf { opens } ?: today()
             val at =
-                TaskLine.locateForStatus(text.lines(), task.line, task.text, status, day, statuses)
+                TaskLine.locateForStatus(lines, task.line, task.text, status, asked, statuses)
                     ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
+            // What the queue looks for later is the task found here.
+            val day = TaskLine.closedOn(lines[at])?.takeIf { opens && DAY.matches(it) } ?: today()
             val verb =
                 when (statuses.of(status).type) {
                     StatusType.DONE -> "complete"
@@ -1876,6 +1889,8 @@ class VaultWriteRepository
         private fun today(plusDays: Long = 0): String = LocalDate.now().plusDays(plusDays).toString()
 
         companion object {
+            private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
+
             /**
              * Run after every edit, for anything outside the app that shows
              * the vault: when it is written on the phone, sent or not, and

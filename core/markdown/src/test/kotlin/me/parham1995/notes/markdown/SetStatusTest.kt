@@ -148,6 +148,22 @@ class SetStatusTest {
         assertThat(edit("- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n- [ ] Milk")).isNull()
     }
 
+    /** The recorded line holds an older copy when a line was taken away, or added, above. */
+    @Test
+    fun `a tick taken back is not of an older copy on its line`() {
+        val older = "- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n- [x] Milk ✅ $today\n"
+        assertThat(VaultEdits.setStatus(0, "Milk", ' ', today)(older))
+            .isEqualTo("- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n- [ ] Milk\n")
+        // The older one, when that is the one it was asked about.
+        assertThat(VaultEdits.setStatus(2, "Milk", ' ', "2026-10-14")(older))
+            .isEqualTo("- [ ] Milk\n- [ ] Tea\n- [x] Milk ✅ $today\n")
+        // One that does not say when is taken at its line.
+        assertThat(VaultEdits.setStatus(0, "Milk", ' ', today)("- [x] Milk\n- [x] Milk ✅ $today"))
+            .isEqualTo("- [ ] Milk\n- [x] Milk ✅ $today")
+        // Taken back already.
+        assertThat(VaultEdits.setStatus(0, "Milk", ' ', today)("- [x] Milk ✅ 2026-10-14\n- [ ] Milk")).isNull()
+    }
+
     @Test
     fun `a task under way is found before the copy of it that was finished`() {
         val note = "# Home\n\n- [ ] Water 🔁 every week 📅 2026-11-01\n- [x] Water 🔁 every week 📅 2026-10-25 ✅ $today"

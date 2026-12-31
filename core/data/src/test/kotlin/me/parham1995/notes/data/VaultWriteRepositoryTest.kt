@@ -631,6 +631,37 @@ class VaultWriteRepositoryTest {
         }
 
     @Test
+    fun `a tick is taken back below an older copy that moved to its line`() =
+        runTest {
+            val day = LocalDate.now().toString()
+            val rows = seedShopping("- [ ] Tea\n- [ ] Rice\n- [ ] Milk\n")
+            val milk = rows.getValue("Milk")
+            writes.completeTask(milk)
+            // At the desk a line went in above, and an older Milk is now where the ticked one was.
+            transport.content = "- [ ] Tea\n- [ ] Rice\n- [x] Milk ✅ 2026-12-01\n- [x] Milk ✅ $day\n"
+
+            assertThat(writes.setTaskStatus(milk, ' ', closed = day)).isEqualTo(WriteResult.Pushed)
+
+            assertThat(transport.content).isEqualTo("- [ ] Tea\n- [ ] Rice\n- [x] Milk ✅ 2026-12-01\n- [ ] Milk\n")
+        }
+
+    @Test
+    fun `an older copy is opened again where it stands, queued or not`() =
+        runTest {
+            val day = LocalDate.now().toString()
+            val note = "- [x] Milk ✅ 2026-12-01\n- [x] Milk ✅ $day\n"
+            val older = seedShopping("$note- [ ] Rice\n").getValue("Rice").copy(text = "Milk", line = 0)
+            transport.offline = true
+            assertThat(writes.setTaskStatus(older, ' ')).isInstanceOf(WriteResult.Queued::class.java)
+            transport.offline = false
+            // A line added above at the desk, so its own line is found by its day.
+            transport.content = "- [ ] Tea\n$note"
+            writes.flush()
+
+            assertThat(transport.content).isEqualTo("- [ ] Tea\n- [ ] Milk\n- [x] Milk ✅ $day\n")
+        }
+
+    @Test
     fun `an edit queued during a push that is stopped is in its file`() =
         runTest {
             val rows = seedShopping("- [ ] Eggs\n- [ ] Bread\n")
