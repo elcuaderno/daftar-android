@@ -1,0 +1,1 @@
+Fixed: unticking an item of the Shopping List could put an older copy of it back on the list, when the note had changed on another device.
