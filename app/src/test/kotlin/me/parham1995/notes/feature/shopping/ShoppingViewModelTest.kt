@@ -101,7 +101,8 @@ class ShoppingViewModelTest {
             model.state.first { it.items.isNotEmpty() }
             val written = vault.note()
             model.add("eggs").join()
-            val said = model.state.first { it.said?.action == null && it.said != null }.said
+            // What the first add said offers Undo, and can still be there.
+            val said = model.state.first { it.said?.undo == false }.said
             assertThat(said?.text).isEqualTo(UiText.Resource(R.string.shopping_already_under, listOf("Eggs", "Food")))
             assertThat(vault.note()).isEqualTo(written)
         }
