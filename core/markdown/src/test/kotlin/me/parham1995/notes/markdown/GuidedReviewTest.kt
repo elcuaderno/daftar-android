@@ -81,6 +81,9 @@ class GuidedReviewTest {
         val work = work("- [ ] Bread ⏳ 2026-12-01", path = "Tasks/Shopping.md")
         assertThat(GuidedReview.late(work, today)).hasSize(1)
         assertThat(GuidedReview.late(work, today, shopping = "Tasks/Shopping.md")).isEmpty()
+        // The vault's own tasks know which note it is.
+        val named = WorkItems(work.tasks, emptyList(), statuses, shopping = "Tasks/Shopping.md")
+        assertThat(GuidedReview.late(named, today)).isEmpty()
     }
 
     @Test

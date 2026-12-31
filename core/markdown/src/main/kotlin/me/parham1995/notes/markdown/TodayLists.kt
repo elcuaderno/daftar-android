@@ -63,7 +63,7 @@ data class TodayLists(
             fun day(text: String?) = text?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
             val open =
                 tasks.indices.filter { i ->
-                    items.isOpen(i) && items.status(i).type != StatusType.NON_TASK && keep(tasks[i])
+                    items.isListed(i) && items.status(i).type != StatusType.NON_TASK && keep(tasks[i])
                 }
             val order =
                 compareBy<Int>({ WorkItems.dayOf(tasks[it]) ?: LocalDate.MAX }, { TaskBoard.rank(tasks[it].priority) })

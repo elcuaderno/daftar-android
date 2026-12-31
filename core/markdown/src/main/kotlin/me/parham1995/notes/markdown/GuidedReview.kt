@@ -52,7 +52,7 @@ object GuidedReview {
     fun late(
         work: WorkItems,
         today: LocalDate,
-        shopping: String? = null,
+        shopping: String? = work.shopping,
         shown: (WorkTask) -> Boolean = { true },
     ): List<LateTask> =
         work.tasks.indices
@@ -81,7 +81,8 @@ object GuidedReview {
 
     /**
      * The lightest of the six days after [today]: the one that is the day of
-     * the fewest open tasks of [work], the earliest of those that are equal.
+     * the fewest open tasks of [work], less the shopping list's, the earliest
+     * of those that are equal.
      */
     fun lightest(
         work: WorkItems,
@@ -89,7 +90,7 @@ object GuidedReview {
     ): LocalDate {
         val held =
             work.tasks.indices
-                .filter(work::isOpen)
+                .filter(work::isListed)
                 .mapNotNull { WorkItems.dayOf(work.tasks[it]) }
                 .groupingBy { it }
                 .eachCount()

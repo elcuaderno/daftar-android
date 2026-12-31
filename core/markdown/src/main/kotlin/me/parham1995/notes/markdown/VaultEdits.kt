@@ -468,7 +468,38 @@ object VaultEdits {
         today: String,
         note: String,
         statuses: TaskStatuses = TaskStatuses.DEFAULT,
-    ): (String?) -> String? = { current -> ShoppingList.added(current.orEmpty(), item, today, note, statuses) }
+    ): (String?) -> String? = addToBuy(listOf(item), today, note, section = null, move = false, statuses)
+
+    /**
+     * Puts [items] on the shopping list [note] on [today] in one write, in
+     * [section] when one is chosen; with [move] those to buy under another
+     * heading are brought there ([ShoppingList.added]).
+     */
+    fun addToBuy(
+        items: List<String>,
+        today: String,
+        note: String,
+        section: String?,
+        move: Boolean,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current -> ShoppingList.added(current.orEmpty(), items, today, note, section, move, statuses) }
+
+    /**
+     * Moves the item on [line] of the shopping list [note] -- reading [item]
+     * -- to [section] ([ShoppingList.moved]). Null when it is there already;
+     * one that is not there any more, or is bought, throws [TaskNotFound].
+     */
+    fun moveToBuy(
+        line: Int,
+        item: String,
+        section: String,
+        note: String,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): (String?) -> String? =
+        { current ->
+            ShoppingList.moved(current ?: throw TaskNotFound(item), line, item, section, note, statuses)
+        }
 
     /**
      * Sets the inline fields of the task written on [line] -- reading [task]

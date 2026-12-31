@@ -288,7 +288,7 @@ object DayPlanner {
         val date = day.toString()
         val timed =
             items.tasks.indices
-                .filter { items.isOpen(it) && WorkItems.dayOf(items.tasks[it])?.toString() == date }
+                .filter { items.isListed(it) && WorkItems.dayOf(items.tasks[it])?.toString() == date }
                 .map { TimelineTask(items.tasks[it].key, items.tasks[it].text, date, path = items.tasks[it].path) }
         val timeline = Timeline.build(day, meetings, timed, zone)
         val workEnd = working.maxOf { it.end }

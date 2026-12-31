@@ -179,6 +179,10 @@ data class BlockedMark(
  *
  * [resolve] finds the path a wikilink's target goes to from the note at a
  * path, as every wikilink resolves.
+ *
+ * [shopping] is the shopping list's note, whose tasks are in none of the
+ * lists and none of their counts (`shopping-list.md`, section 1). They are
+ * still tasks: an ID, a `⛔` and an epic's progress read them.
  */
 class WorkItems(
     tasks: List<WorkTask>,
@@ -186,6 +190,7 @@ class WorkItems(
     val statuses: TaskStatuses = TaskStatuses.DEFAULT,
     val settings: WorkSettings = WorkSettings(),
     private val resolve: (target: String, from: String) -> String? = { _, _ -> null },
+    val shopping: String? = null,
 ) {
     /** Every task, in the vault's order: by path, then line. */
     val tasks: List<WorkTask> = tasks.sortedWith(compareBy<WorkTask> { it.path }.thenBy { it.line })
@@ -236,6 +241,12 @@ class WorkItems(
     fun status(i: Int): TaskStatus = statuses.of(tasks[i].status)
 
     fun isOpen(i: Int): Boolean = status(i).isOpen
+
+    /** Whether [i] is an item of the shopping list. */
+    fun isShopping(i: Int): Boolean = shopping != null && tasks[i].path == shopping
+
+    /** Whether [i] is open and one of those the task lists are made from. */
+    fun isListed(i: Int): Boolean = isOpen(i) && !isShopping(i)
 
     /** The task on [line] of [path]. */
     fun find(
@@ -355,7 +366,7 @@ class WorkItems(
         val picked =
             tasks.indices.filter { i ->
                 val task = tasks[i]
-                isOpen(i) &&
+                isListed(i) &&
                     status(i).type != StatusType.ON_HOLD &&
                     !isBlocked(i) &&
                     due(task.start) &&
@@ -390,7 +401,7 @@ class WorkItems(
         val last = today.plusDays(AHEAD_DAYS)
         val byDay =
             tasks.indices
-                .filter(::isOpen)
+                .filter(::isListed)
                 .mapNotNull { i -> dayOf(tasks[i])?.takeIf { it.isAfter(today) && !it.isAfter(last) }?.let { it to i } }
                 .groupBy({ it.first }, { it.second })
         return byDay.keys.sorted().map { day ->
@@ -411,7 +422,7 @@ class WorkItems(
      */
     fun nextStart(today: LocalDate): LocalDate? =
         tasks.indices
-            .filter { isOpen(it) && status(it).type != StatusType.ON_HOLD }
+            .filter { isListed(it) && status(it).type != StatusType.ON_HOLD }
             .flatMap { listOfNotNull(tasks[it].start, tasks[it].scheduled) }
             .mapNotNull { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
             .filter { it.isAfter(today) }
@@ -426,7 +437,7 @@ class WorkItems(
     fun waiting(): List<WaitingGroup> {
         val waiting =
             tasks.indices.filter { i ->
-                isOpen(i) && (status(i).type == StatusType.ON_HOLD || tasks[i].waiting != null)
+                isListed(i) && (status(i).type == StatusType.ON_HOLD || tasks[i].waiting != null)
             }
         val byWho = waiting.groupBy { tasks[it].waiting?.let(::waitingName)?.lowercase(Locale.ROOT) }
         return byWho.entries

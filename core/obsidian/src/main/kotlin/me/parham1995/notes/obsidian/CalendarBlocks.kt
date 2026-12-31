@@ -135,7 +135,7 @@ object CalendarBlocks {
         val calendars = writable.associateBy { it.trim().lowercase(Locale.ROOT) }
         return items.tasks.indices
             .asSequence()
-            .filter { items.isOpen(it) && items.status(it).type != StatusType.NON_TASK }
+            .filter { items.isListed(it) && items.status(it).type != StatusType.NON_TASK }
             .mapNotNull { i ->
                 val task = items.tasks[i]
                 val time = TaskTime.parse(task.text) ?: return@mapNotNull null

@@ -67,6 +67,23 @@ data class EditUndo(
             val tracker: String,
         ) : What
 
+        /**
+         * [items] items put on the shopping list titled [note], [first] the
+         * first of them, in [section] when one was chosen (`shopping-list.md` §2).
+         */
+        data class ToBuy(
+            val note: String,
+            val items: Int,
+            val first: String,
+            val section: String?,
+        ) : What
+
+        /** [item] of the shopping list moved to [section]. */
+        data class MovedToBuy(
+            val item: String,
+            val section: String,
+        ) : What
+
         /** An epic's card moved to [status]: its note titled [epic]. */
         data class EpicMove(
             val epic: String,
@@ -153,6 +170,11 @@ data class EditUndo(
                 is What.Added -> return "Added the task to ${what.note}." to "Add Task"
                 is What.Sorted -> return "Sorted the tasks of ${what.note}." to "Sort Tasks"
                 is What.Logged -> return "Logged ${what.tracker}." to "Log"
+                is What.ToBuy -> {
+                    val items = if (what.items == 1) short(what.first) else "${what.items} items"
+                    return "Added $items to ${what.section ?: what.note}." to "Add Items"
+                }
+                is What.MovedToBuy -> return "Moved ${short(what.item)} to ${what.section}." to "Move Item"
                 is What.EpicMove -> return "Moved ${what.epic} to ${title(what.status)}." to "Move Epic"
                 else -> Unit
             }

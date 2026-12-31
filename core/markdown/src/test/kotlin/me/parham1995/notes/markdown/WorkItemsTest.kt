@@ -476,6 +476,59 @@ class WorkItemsTest {
         assertThat(WorkItems.waitingName("[[People/Amir]]")).isEqualTo("Amir")
     }
 
+    /** `shopping-list.md`, section 4: the shopping list's note is in none of the lists and none of their counts. */
+    @Test
+    fun theListsLeaveItOut() {
+        val on = LocalDate.of(2026, 12, 27)
+        val list =
+            "- [ ] Lamp ⏳ 2026-12-01\n- [ ] Rope 📅 2026-12-27\n- [/] Paint\n- [ ] Soap ⏳ 2026-12-29\n"
+
+        fun items(
+            shopping: String?,
+            more: String = "",
+        ) = WorkItems(
+            tasksOf("Tasks/Shopping.md", list + more) + tasksOf("Tasks/Home.md", "- [ ] Call Sara ⏳ 2026-12-27\n"),
+            emptyList(),
+            statuses,
+            shopping = shopping,
+        )
+        val named = items("Tasks/Shopping.md", more = "- [w] Tea\n")
+        val today = TodayLists.of(named, on)
+        assertThat(named.texts(today.doToday.map { it.task })).containsExactly("Call Sara")
+        assertThat(today.hasSlippedOrWaiting).isFalse()
+        assertThat(named.waiting()).isEmpty()
+        assertThat(named.upcoming(on)).isEmpty()
+        assertThat(named.nextStart(on)).isNull()
+        assertThat(named.ready(on).flatMap { named.texts(it.tasks) }).containsExactly("Call Sara")
+        assertThat(GuidedReview.late(named, on)).isEmpty()
+        assertThat(
+            PlaceCounts.of(named, AreaMap(listOf(Area(id = "home", name = "Home", folders = listOf("Tasks")))), on),
+        ).isEqualTo(PlaceCounts(today = 1, tasks = 1, areas = mapOf("home" to 1, Areas.NONE to 0)))
+        val two = "- [ ] Tea ⏳ 2026-12-28\n- [ ] Rice ⏳ 2026-12-28\n"
+        assertThat(GuidedReview.lightest(items("Tasks/Shopping.md", two), on)).isEqualTo(on.plusDays(1))
+
+        // With no setting all five are listed.
+        val all = items(null)
+        val lists = TodayLists.of(all, on)
+        assertThat(
+            all.texts(lists.doToday.map { it.task } + lists.slipped + all.upcoming(on).flatMap { it.tasks }),
+        ).containsExactly("Call Sara", "Rope", "Paint", "Lamp", "Soap")
+        assertThat(GuidedReview.lightest(items(null, two), on)).isEqualTo(on.plusDays(3))
+    }
+
+    @Test
+    fun anItemToBuyStillHoldsATask() {
+        val items =
+            WorkItems(
+                tasksOf("Tasks/Shopping.md", "- [ ] Paint 🆔 p1\n") +
+                    tasksOf("Tasks/Home.md", "- [ ] Paint the door ⛔ p1\n"),
+                emptyList(),
+                shopping = "Tasks/Shopping.md",
+            )
+        assertThat(items.texts(items.blockers(items.named("Paint the door")))).containsExactly("Paint")
+        assertThat(items.ready(today)).isEmpty()
+    }
+
     @Test
     fun queriesForTheNewFields() {
         val notes = listOf(WorkNote("E1.md", "E1", type = "epic"), WorkNote("E2.md", "E2", type = "epic"))

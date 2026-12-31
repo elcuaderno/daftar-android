@@ -134,6 +134,23 @@ class CalendarBlocksTest {
     }
 
     @Test
+    fun anItemToBuyGetsNoBlock() {
+        val task = items("- [ ] 17:00-17:30 Paint 📅 $today\n").tasks
+
+        fun wanted(shopping: String?) =
+            CalendarBlocks.wanted(
+                WorkItems(task, emptyList(), shopping = shopping),
+                areas,
+                "Busy",
+                setOf("parham@avee.health"),
+                today,
+                utc,
+            )
+        assertThat(wanted(null)).hasSize(1)
+        assertThat(wanted(path)).isEmpty()
+    }
+
+    @Test
     fun weekNotesLeaveBlocksOut() {
         val monday = CalendarWeeks.mondayOf(today)
         val block =

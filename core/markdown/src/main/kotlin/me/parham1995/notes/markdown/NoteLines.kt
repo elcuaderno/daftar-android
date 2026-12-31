@@ -39,19 +39,22 @@ object NoteLines {
 
     /**
      * The last line of the list item on [at] of [lines], before [end]: what is
-     * indented under it is its own, and the rest of a code block that starts there.
+     * indented under it is its own, and the rest of a code block that starts
+     * there. For an item under another, [indent] is how far it is indented
+     * itself, and only what is further in is its own.
      */
     fun endOfItem(
         lines: List<String>,
         at: Int,
         end: Int,
         prose: List<Boolean> = prose(lines),
+        indent: Int = 0,
     ): Int {
         var last = at
         for (next in at + 1 until end) {
             if (lines[next].isBlank()) continue
             val inCode = last > at && (last..next).none { prose[it] }
-            if (!lines[next].first().isWhitespace() && !inCode) break
+            if (lines[next].indexOfFirst { !it.isWhitespace() } <= indent && !inCode) break
             last = next
         }
         return last

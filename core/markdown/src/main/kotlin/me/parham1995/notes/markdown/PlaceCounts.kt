@@ -33,7 +33,7 @@ data class PlaceCounts(
             val tasks = items.tasks
 
             fun shown(i: Int) = map.shows(focus, tasks[i].path)
-            val open = tasks.indices.filter { items.isOpen(it) && items.status(it).type != StatusType.NON_TASK }
+            val open = tasks.indices.filter { items.isListed(it) && items.status(it).type != StatusType.NON_TASK }
             val byArea = open.groupingBy { map.idOf(tasks[it].path) }.eachCount()
             return PlaceCounts(
                 inbox = inbox?.let { Inbox.items(it).size } ?: 0,

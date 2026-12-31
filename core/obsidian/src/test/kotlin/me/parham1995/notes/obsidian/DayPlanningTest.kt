@@ -289,6 +289,19 @@ class DayPlanningTest {
     }
 
     @Test
+    fun theShoppingListIsNotPlanned() {
+        val tasks =
+            tasksOf("Tasks/Shopping.md", "- [ ] 09:00-17:30 Paint 📅 $day\n- [ ] Rope 📅 $day\n") +
+                tasksOf("Tasks/Home.md", "- [ ] Call Sara 📅 $day\n")
+
+        fun planned(shopping: String?) = plan(WorkItems(tasks, emptyList(), statuses, shopping = shopping)).spans()
+        // Its items are neither placed nor in the way of what is.
+        val free = plan(items(tasksOf("Tasks/Home.md", "- [ ] Call Sara 📅 $day\n"))).spans()
+        assertThat(planned("Tasks/Shopping.md")).isEqualTo(free)
+        assertThat(planned(null)["Call Sara"]).isNotEqualTo(free["Call Sara"])
+    }
+
+    @Test
     fun applyRefusesALineThatMoved() {
         val note = "- [ ] First 📅 2026-12-09\n- [ ] Second 📅 2026-12-09\n"
         val plan = listOf(Triple(0, "First", "09:00-09:30"), Triple(1, "Second", "09:30-10:00"))
