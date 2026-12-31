@@ -297,7 +297,7 @@ object VaultEdits {
      * column; the rule is [TaskLine.withStatus]. To done from open is the
      * tick a tap makes, the next occurrence of a repeat and all.
      *
-     * Found by [TaskLine.locate], and a task that is not there throws
+     * Found by [TaskLine.locateForStatus], and a task that is not there throws
      * [TaskNotFound], as [reschedule] does. A repeat whose rule the app does
      * not work out is ticked with no next occurrence, as
      * `jalali-recurrence.md` in daftar-linux's `docs/specs/` has it.
@@ -324,7 +324,7 @@ object VaultEdits {
         require(DATE.matches(today)) { "not a date: $today" }
         return { current ->
             val lines = current?.lines() ?: throw TaskNotFound(task)
-            val at = TaskLine.locate(lines, line, task, statuses) ?: throw TaskNotFound(task)
+            val at = TaskLine.locateForStatus(lines, line, task, status, today, statuses) ?: throw TaskNotFound(task)
             val raw = lines[at]
             val repeat =
                 statuses.of(status).type == StatusType.DONE &&
@@ -355,7 +355,7 @@ object VaultEdits {
     /**
      * Sets the reason of the task written on [line] -- reading [task] to the
      * index -- to [reason], or takes it off when that is blank; the status and
-     * every date stay. Found as [setStatus] finds it, and a task that is not
+     * every date stay. Found as [reschedule] finds it, and a task that is not
      * there throws [TaskNotFound]. Null when it already says so.
      */
     fun setReason(
@@ -505,7 +505,7 @@ object VaultEdits {
      * Sets the inline fields of the task written on [line] -- reading [task]
      * to the index -- by their keys ([TaskLine.withFields]: `reason`,
      * `waiting`, `epic`, a blank value taking one off); the status and every
-     * date stay. Found as [setStatus] finds it, and a task that is not there
+     * date stay. Found as [reschedule] finds it, and a task that is not there
      * throws [TaskNotFound]. Null when it already says so.
      */
     fun setFields(

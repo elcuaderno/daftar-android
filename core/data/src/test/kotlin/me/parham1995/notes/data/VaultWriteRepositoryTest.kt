@@ -2,6 +2,7 @@ package me.parham1995.notes.data
 
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.data.database.NotesDatabase
@@ -467,7 +468,7 @@ class VaultWriteRepositoryTest {
             transport.offline = true
             writes.completeTask(rows.getValue("Eggs"))
             transport.offline = false
-            // The signal is there for one push and gone for the next.
+            // The signal is there for one push, the older tick's, and gone for the next.
             var seen: String? = null
             transport.during = {
                 transport.during = {
@@ -476,16 +477,183 @@ class VaultWriteRepositoryTest {
                 }
             }
 
-            assertThat(writes.completeTask(rows.getValue("Bread"))).isEqualTo(WriteResult.Pushed)
+            assertThat(writes.completeTask(rows.getValue("Bread"))).isInstanceOf(WriteResult.Queued::class.java)
 
             val day = LocalDate.now()
             val both = "- [x] Eggs ✅ $day\n- [x] Bread ✅ $day\n"
             assertThat(seen).isEqualTo(both)
             assertThat(files.readText(vaultId, SHOPPING)).isEqualTo(both)
-            assertThat(transport.content).isEqualTo("- [ ] Eggs\n- [x] Bread ✅ $day\n")
+            assertThat(transport.content).isEqualTo("- [x] Eggs ✅ $day\n- [ ] Bread\n")
             transport.offline = false
             writes.flush()
             assertThat(transport.content).isEqualTo(both)
+        }
+
+    /** The note and the repository read [text], and nothing is queued. */
+    private suspend fun assertSettled(text: String) {
+        assertThat(files.readText(vaultId, SHOPPING)).isEqualTo(text)
+        assertThat(transport.content).isEqualTo(text)
+        assertThat(database.pendingEditDao().all()).isEmpty()
+    }
+
+    @Test
+    fun `a tick made offline is taken back once there is signal`() =
+        runTest {
+            val eggs = seedShopping("- [ ] Eggs\n").getValue("Eggs")
+            transport.offline = true
+            writes.completeTask(eggs)
+            transport.offline = false
+
+            assertThat(writes.setTaskStatus(eggs, ' ')).isEqualTo(WriteResult.Pushed)
+
+            assertSettled("- [ ] Eggs\n")
+        }
+
+    @Test
+    fun `an item ticked offline is to buy again once there is signal`() =
+        runTest {
+            val eggs = seedShopping("- [ ] Eggs\n").getValue("Eggs")
+            transport.offline = true
+            writes.completeTask(eggs)
+            transport.offline = false
+
+            assertThat(writes.addToBuy(vaultId, SHOPPING, listOf("Eggs", "Rice"))).isEqualTo(WriteResult.Pushed)
+
+            val day = LocalDate.now()
+            assertSettled("- [x] Eggs ✅ $day\n- [ ] Eggs ➕ $day\n- [ ] Rice ➕ $day\n")
+        }
+
+    @Test
+    fun `a tick is of the line it was made on, below one moved offline`() =
+        runTest {
+            val milk =
+                seedShopping(
+                    "## Food\n\n- [ ] Lamp\n- [x] Milk ✅ 2026-12-01\n- [ ] Milk\n\n## House\n\n- [ ] Soap\n",
+                ).getValue("Milk")
+            transport.offline = true
+            writes.moveToBuy(vaultId, SHOPPING, ShoppingList.toBuy(transport.content!!).first(), "House")
+            transport.offline = false
+
+            assertThat(writes.completeTask(milk.copy(line = 3))).isEqualTo(WriteResult.Pushed)
+
+            assertSettled(
+                "## Food\n\n- [x] Milk ✅ 2026-12-01\n- [x] Milk ✅ ${LocalDate.now()}\n\n" +
+                    "## House\n\n- [ ] Soap\n- [ ] Lamp\n",
+            )
+        }
+
+    @Test
+    fun `what was typed offline is sent before a tick made on it`() =
+        runTest {
+            val note = "- [ ] Eggs\n"
+            val eggs = seedShopping(note).getValue("Eggs")
+            transport.offline = true
+            writes.edit(vaultId, SHOPPING, note, note + "\nAsk first.\n")
+            transport.offline = false
+
+            assertThat(writes.completeTask(eggs)).isEqualTo(WriteResult.Pushed)
+
+            assertSettled("- [x] Eggs ✅ ${LocalDate.now()}\n\nAsk first.\n")
+        }
+
+    @Test
+    fun `an edit that cannot go up holds the later ones of its file, also when the queue is sent`() =
+        runTest {
+            val eggs = seedShopping("- [ ] Eggs\n").getValue("Eggs")
+            transport.offline = true
+            writes.completeTask(eggs)
+            writes.setTaskStatus(eggs, ' ')
+            // No signal for the first of them, and signal right after it.
+            transport.during = { transport.during = { transport.offline = false } }
+            transport.offline = true
+            assertThat(writes.flush()).isEqualTo(0)
+            assertThat(database.pendingEditDao().all()).hasSize(2)
+
+            transport.during = null
+            transport.offline = false
+            assertThat(writes.flush()).isEqualTo(2)
+            assertSettled("- [ ] Eggs\n")
+        }
+
+    @Test
+    fun `an edit given up on goes up before a later one of its file`() =
+        runTest {
+            val eggs = seedShopping("- [ ] Eggs\n").getValue("Eggs")
+            transport.offline = true
+            writes.completeTask(eggs)
+            repeat(5) { writes.drain() }
+            writes.setTaskStatus(eggs, ' ')
+            transport.offline = false
+
+            assertThat(writes.drain()).isEqualTo(2)
+
+            assertSettled("- [ ] Eggs\n")
+        }
+
+    @Test
+    fun `an edit that no longer fits holds nothing back`() =
+        runTest {
+            val rows = seedShopping("- [ ] Eggs\n- [ ] Bread\n")
+            transport.offline = true
+            writes.completeTask(rows.getValue("Eggs"))
+            transport.offline = false
+            // Eggs were taken off at the desk.
+            transport.content = "- [ ] Bread\n"
+
+            assertThat(writes.completeTask(rows.getValue("Bread"))).isEqualTo(WriteResult.Pushed)
+
+            assertThat(transport.content).isEqualTo("- [x] Bread ✅ ${LocalDate.now()}\n")
+            assertThat(
+                database
+                    .pendingEditDao()
+                    .all()
+                    .single()
+                    .anchor,
+            ).isEqualTo("Eggs")
+        }
+
+    @Test
+    fun `a tick and its taking back land after someone added a line above`() =
+        runTest {
+            val milk =
+                seedShopping("- [ ] Rice\n- [x] Milk ✅ 2026-12-01\n- [ ] Milk\n").getValue("Milk")
+            transport.content = "- [ ] Tea\n" + transport.content
+            assertThat(writes.completeTask(milk)).isEqualTo(WriteResult.Pushed)
+            assertSettled(
+                "- [ ] Tea\n- [ ] Rice\n- [x] Milk ✅ 2026-12-01\n- [x] Milk ✅ ${LocalDate.now()}\n",
+            )
+
+            val rice = seedShopping("- [ ] Rice\n").getValue("Rice")
+            writes.completeTask(rice)
+            transport.content = "- [ ] Tea\n" + transport.content
+            assertThat(writes.setTaskStatus(rice, ' ')).isEqualTo(WriteResult.Pushed)
+            assertSettled("- [ ] Tea\n- [ ] Rice\n")
+        }
+
+    @Test
+    fun `an edit queued during a push that is stopped is in its file`() =
+        runTest {
+            val rows = seedShopping("- [ ] Eggs\n- [ ] Bread\n")
+            val day = LocalDate.now()
+            val both = "- [x] Eggs ✅ $day\n- [x] Bread ✅ $day\n"
+            transport.during = {
+                writes.completeTask(rows.getValue("Bread"))
+                throw CancellationException("the page was closed")
+            }
+            assertThat(runCatching { writes.completeTask(rows.getValue("Eggs")) }.exceptionOrNull())
+                .isInstanceOf(CancellationException::class.java)
+            assertThat(files.readText(vaultId, SHOPPING)).isEqualTo(both)
+            assertThat(unwritten.all()).isEmpty()
+
+            // And during a sync's push of what was queued.
+            transport.during = {
+                writes.setTaskStatus(rows.getValue("Bread"), ' ')
+                throw CancellationException("the network went away")
+            }
+            assertThat(runCatching { writes.flush() }.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+            assertThat(files.readText(vaultId, SHOPPING)).isEqualTo("- [x] Eggs ✅ $day\n- [ ] Bread\n")
+            assertThat(unwritten.all()).isEmpty()
+            assertThat(database.pendingEditDao().all()).hasSize(3)
         }
 
     @Test

@@ -30,10 +30,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import me.parham1995.notes.R
 import me.parham1995.notes.data.LifeRepository
@@ -145,6 +147,9 @@ class ShoppingWidgetTest {
             onNode(hasContentDescription(context.getString(R.string.shopping_add))).assertDoesNotExist()
             onNode(hasText(context.getString(R.string.widget_task_box_glyph))).assertDoesNotExist()
             onNode(hasContentDescription(tick("Bread"))).assertDoesNotExist()
+            onNode(hasContentDescription(context.getString(R.string.widget_shopping_bought, "Milk"))).assertExists()
+            onNode(hasContentDescription(context.getString(R.string.widget_shopping_bought, "Bread")))
+                .assertDoesNotExist()
             // The head and the three rows.
             onAllNodes(hasStartActivityClickAction(checkNotNull(WidgetIntents.openShopping(context))))
                 .assertCountEquals(4)
@@ -348,6 +353,28 @@ class ShoppingWidgetTest {
             runBlocking { vault.close() }
         }
     }
+
+    @Test
+    fun `the widgets hear of another vault, and of what the plus depends on`() =
+        runTest {
+            val vault = ShoppingVault()
+            try {
+                vault.add(1, note)
+                vault.add(2, null)
+                vault.add(3, note, canWrite = false)
+                val active = MutableStateFlow(1L)
+                val seen = Channel<WidgetVault>(Channel.UNLIMITED)
+                val reading = launch { WidgetVault.of(active, vault.life, vault.writes).collect { seen.send(it) } }
+                assertThat(seen.receive()).isEqualTo(WidgetVault(1, ShoppingVault.NOTE, writable = true))
+                active.value = 2
+                assertThat(seen.receive()).isEqualTo(WidgetVault(2, null, writable = true))
+                active.value = 3
+                assertThat(seen.receive()).isEqualTo(WidgetVault(3, ShoppingVault.NOTE, writable = false))
+                reading.cancelAndJoin()
+            } finally {
+                vault.close()
+            }
+        }
 
     private companion object {
         const val WIDTH = 250

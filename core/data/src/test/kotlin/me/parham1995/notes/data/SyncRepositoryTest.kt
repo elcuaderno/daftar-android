@@ -51,6 +51,7 @@ class SyncRepositoryTest {
     private lateinit var indexer: VaultIndexer
     private lateinit var gate: VaultGate
     private lateinit var repository: SyncRepository
+    private lateinit var writes: VaultWriteRepository
 
     /** A transport that has nothing new to say, unless told otherwise. */
     private inner class FakeSync : VaultSync {
@@ -120,7 +121,7 @@ class SyncRepositoryTest {
 
                 override suspend fun reader(vault: VaultEntity): VaultSync = readerFor(vault.id)
             }
-        val writes =
+        writes =
             VaultWriteRepository(
                 settings = settings,
                 vaults = database.vaultDao(),
@@ -380,6 +381,24 @@ class SyncRepositoryTest {
             // row, and the next vault synced as though nothing had happened.
             assertThat(database.vaultDao().byId(first)!!.lastError).isNull()
             assertThat(readerFor(second).plans).isEqualTo(0)
+        }
+
+    @Test
+    fun `an edit made during a sync that is stopped is in its file`() =
+        runTest {
+            val id = syncedVault("first")
+            database.vaultDao().update(database.vaultDao().byId(id)!!.copy(canWrite = true))
+            settings.setAuthor("A Person", "person@example.com")
+            readerFor(id).onPlan = {
+                assertThat(writes.createNote(id, "Eggs.md", "Eggs\n")).isInstanceOf(WriteResult.Queued::class.java)
+                assertThat(files.readText(id, "Eggs.md")).isNull()
+                throw CancellationException("stopped")
+            }
+
+            runCatching { repository.sync() }
+
+            assertThat(files.readText(id, "Eggs.md")).isEqualTo("Eggs\n")
+            assertThat(database.pendingEditDao().all()).hasSize(1)
         }
 
     @Test

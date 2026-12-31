@@ -253,6 +253,21 @@ class TasksWidgetTest {
         }
 
     @Test
+    fun `a task under way with a later day or none has no push, which would bring it forward`() =
+        runGlanceAppWidgetUnitTest {
+            draw(
+                model("Home.md" to "- [/] Paint 📅 2026-10-20\n- [/] Read\n- [/] Sand ⏳ 2026-09-30\n")
+                    .copy(writable = true),
+            )
+
+            listOf("Paint", "Read", "Sand").forEach {
+                onNode(hasContentDescription(context.getString(R.string.widget_task_tick, it))).assertExists()
+            }
+            onAllNodes(hasText(context.getString(R.string.widget_task_push_glyph))).assertCountEquals(1)
+            onNode(hasContentDescription(context.getString(R.string.widget_task_push, "Sand"))).assertExists()
+        }
+
+    @Test
     fun `a vault that cannot be written offers no actions`() =
         runGlanceAppWidgetUnitTest {
             draw(

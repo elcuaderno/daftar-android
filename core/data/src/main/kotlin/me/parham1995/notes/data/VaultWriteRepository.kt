@@ -405,13 +405,13 @@ class VaultWriteRepository
                     ?: return WriteResult.Refused("${task.notePath} is not on the device")
             val statuses = statusRules.forVault(vault.id)
             val lines = text.lines()
+            val day = today()
             val at =
-                TaskLine.locate(lines, task.line, task.text, statuses)
+                TaskLine.locateForStatus(lines, task.line, task.text, DONE, day, statuses)
                     ?: return WriteResult.Refused(
                         "that task is not in ${task.notePath} any more - refresh and try again",
                     )
             if (!TaskLine.isOpen(lines[at], statuses)) return WriteResult.Unchanged
-            val day = today()
             val ticked = TaskLine.withStatus(lines[at], DONE, day, statuses)
             val scheduled = if ((ticked?.size ?: 0) > 1) " and schedule the next" else ""
             return apply(
@@ -490,11 +490,13 @@ class VaultWriteRepository
             val text =
                 current(vault.id, task.notePath)
                     ?: return WriteResult.Refused("${task.notePath} is not on the device")
+            val statuses = statusRules.forVault(vault.id)
+            val day = today()
             val at =
-                TaskLine.locate(text.lines(), task.line, task.text)
+                TaskLine.locateForStatus(text.lines(), task.line, task.text, status, day, statuses)
                     ?: return WriteResult.Refused(TaskNotFound(task.text).message.orEmpty())
             val verb =
-                when (statusRules.forVault(vault.id).of(status).type) {
+                when (statuses.of(status).type) {
                     StatusType.DONE -> "complete"
                     StatusType.CANCELLED -> "cancel"
                     StatusType.IN_PROGRESS -> "start"
@@ -508,7 +510,7 @@ class VaultWriteRepository
                 kind = EditKind.SET_STATUS,
                 anchor = task.text,
                 replacement =
-                    "$at ${today()} $status" +
+                    "$at $day $status" +
                         reason?.let { ":" + said(it) }.orEmpty() +
                         waiting?.let { EditKind.PART + said(it) }.orEmpty(),
                 summary = "docs(tasks): $verb \"${task.text.take(SUBJECT)}\"",
@@ -1337,7 +1339,8 @@ class VaultWriteRepository
          * the button: a scheduled one gives up on an edit that has failed
          * [MAX_ATTEMPTS] times, so a change that can never land stops being
          * retried every six hours for ever. A person asking for it always gets
-         * one more try.
+         * one more try. So does an edit with a later one of its file behind
+         * it, which cannot go up before it does ([sendInOrder]).
          */
         internal suspend fun drain(automatic: Boolean = true): Int {
             val queue = pending.all()
@@ -1345,8 +1348,31 @@ class VaultWriteRepository
             settle()
             if (queue.isEmpty()) return 0
             log.info("${queue.size} edit(s) waiting to go up")
-            var sent = 0
-            queue.forEach { edit ->
+            // Those given up on are left out without a word: the journal is
+            // read to find out what went wrong, and a line repeated hourly
+            // buries whatever else is in it.
+            val alive = queue.filter { !automatic || it.attempts < MAX_ATTEMPTS }.mapTo(HashSet()) { it.file }
+            return try {
+                sendInOrder(queue.filter { it.file in alive }).size
+            } finally {
+                // And what was queued while those were on their way, also when the sync was stopped.
+                settle()
+            }
+        }
+
+        /**
+         * Sends [edits], oldest first, and says which left the queue.
+         *
+         * The edits of one file go up in the order they were made, since each
+         * was made on top of those before it: a tick taken back finds nothing
+         * to take back in a repository that has not had the tick. So one that
+         * cannot go up now holds the later ones of its file, and one that no
+         * longer fits its file holds none.
+         */
+        private suspend fun sendInOrder(edits: List<PendingEditEntity>): Set<Long> {
+            val sent = mutableSetOf<Long>()
+            val held = mutableSetOf<Pair<Long, String>>()
+            edits.forEach { edit ->
                 val vault = vaults.byId(edit.vaultId)
                 if (vault == null) {
                     // Its repository was removed; there is nowhere to send it.
@@ -1357,18 +1383,20 @@ class VaultWriteRepository
                 // was made read-only stays as it is, uncounted, for the day
                 // it is not.
                 if (readOnly.isReadOnly(vault.id)) return@forEach
-                if (automatic && edit.attempts >= MAX_ATTEMPTS) {
-                    // Said once, not on every refresh: the journal is read to
-                    // find out what went wrong, and a line repeated hourly
-                    // buries whatever else is in it.
+                if (edit.file in held) {
+                    note(edit, "waits for an earlier edit of ${edit.path}")
                     return@forEach
                 }
-                if (send(edit, vault)) sent++
+                when (send(edit, vault)) {
+                    Sent.GONE -> sent += edit.id
+                    Sent.HELD -> held += edit.file
+                    Sent.UNFIT -> Unit
+                }
             }
-            // And what was queued while those were on their way.
-            settle()
             return sent
         }
+
+        private val PendingEditEntity.file get() = vaultId to path
 
         /** Throws the queue away, for when an edit can never land. */
         suspend fun discard(id: Long) {
@@ -1384,7 +1412,8 @@ class VaultWriteRepository
          * Locally first so the app tells the truth about what it was asked to
          * do even with no signal, and queued before the attempt so a crash
          * between the two leaves an edit to retry rather than one that
-         * silently never happened.
+         * silently never happened. What is still queued of the same file goes
+         * up before it ([sendInOrder]).
          */
         private suspend fun apply(
             vault: VaultEntity,
@@ -1418,63 +1447,79 @@ class VaultWriteRepository
                 return WriteResult.Refused("$path is a link in the repository; open the note it points to")
             }
             val statuses = statusRules.forVault(vault.id)
-            val result =
+            return try {
                 gate.tryWithVault {
                     settle()
-                    val transform = transformFor(edit, statuses)
-                    val before = files.readText(vault.id, path)
-                    val after =
-                        try {
-                            transform(before)
-                        } catch (gone: TaskNotFound) {
-                            // Said now, while the person is looking, rather than
-                            // queued to fail five times out of sight.
-                            return@tryWithVault WriteResult.Refused(gone.message.orEmpty())
-                        } catch (taken: NoteExists) {
-                            return@tryWithVault WriteResult.Refused(taken.message.orEmpty())
-                        } catch (changed: NoteChanged) {
-                            return@tryWithVault WriteResult.Refused(changed.message.orEmpty(), changed = true)
-                        } catch (refused: PropertyFailure) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: OkfFailure) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: IdTaken) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: SelfBlock) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: RepeatNeedsDay) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: TrackerFailure) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (refused: OpenCodeBlock) {
-                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                        } catch (moved: TextMoved) {
-                            undos.dropNote(vault.id, path)
-                            return@tryWithVault WriteResult.Refused(moved.message.orEmpty())
-                        } ?: return@tryWithVault WriteResult.Unchanged
+                    try {
+                        write(edit, vault, statuses, what)
+                    } finally {
+                        // What was queued while this had the vault, also when whoever asked for it is gone.
+                        settle()
+                    }
+                } ?: queueWhileBusy(edit, statuses)
+            } finally {
+                // One queued after the last look at them, just before the gate was let go.
+                settleIfFree()
+            }
+        }
 
-                    val id = pending.insert(edit)
-                    store(vault.id, path, after)
-                    what
-                        ?.let { EditUndo.receipt(path, before.orEmpty(), after, it, statuses) }
-                        ?.let { undos.push(UndoEntry(vault.id, it, id)) }
+        /** [apply] with the gate held. */
+        private suspend fun write(
+            edit: PendingEditEntity,
+            vault: VaultEntity,
+            statuses: TaskStatuses,
+            what: EditUndo.What?,
+        ): WriteResult {
+            val transform = transformFor(edit, statuses)
+            val before = files.readText(vault.id, edit.path)
+            val after =
+                try {
+                    transform(before)
+                } catch (gone: TaskNotFound) {
+                    // Said now, while the person is looking, rather than
+                    // queued to fail five times out of sight.
+                    return WriteResult.Refused(gone.message.orEmpty())
+                } catch (taken: NoteExists) {
+                    return WriteResult.Refused(taken.message.orEmpty())
+                } catch (changed: NoteChanged) {
+                    return WriteResult.Refused(changed.message.orEmpty(), changed = true)
+                } catch (refused: PropertyFailure) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: OkfFailure) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: IdTaken) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: SelfBlock) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: RepeatNeedsDay) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: TrackerFailure) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (refused: OpenCodeBlock) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                } catch (moved: TextMoved) {
+                    undos.dropNote(vault.id, edit.path)
+                    return WriteResult.Refused(moved.message.orEmpty())
+                } ?: return WriteResult.Unchanged
 
-                    val stored = edit.copy(id = id)
-                    val outcome =
-                        if (send(stored, vault)) {
-                            WriteResult.Pushed
-                        } else {
-                            WriteResult.Queued(stored.lastErrorOr("it will go up with the next sync"))
-                        }
-                    // Anything that queued while this held the gate goes now, which
-                    // is what makes two quick taps behave like two writes rather
-                    // than one write and one thing waiting for a refresh.
-                    if (outcome == WriteResult.Pushed) runCatchingUnlessCancelled { drain() } else settle()
-                    outcome
-                } ?: return queueWhileBusy(edit, statuses)
-            // One queued after the last look at them, just before the gate was let go.
-            settleIfFree()
-            return result
+            // Not to be stopped between the queue and the file.
+            val id =
+                withContext(NonCancellable) {
+                    val row = pending.insert(edit)
+                    store(vault.id, edit.path, after)
+                    row
+                }
+            what
+                ?.let { EditUndo.receipt(edit.path, before.orEmpty(), after, it, statuses) }
+                ?.let { undos.push(UndoEntry(vault.id, it, id)) }
+
+            val upToIt = pending.all().filter { it.file == edit.file && it.id <= id }
+            if (id !in sendInOrder(upToIt)) return WriteResult.Queued("it will go up with the next sync")
+            // Anything that queued while this held the gate goes now, which
+            // is what makes two quick taps behave like two writes rather
+            // than one write and one thing waiting for a refresh.
+            runCatchingUnlessCancelled { drain() }
+            return WriteResult.Pushed
         }
 
         /**
@@ -1497,8 +1542,6 @@ class VaultWriteRepository
             }
             log.info("a refresh has the vault - \"${edit.summary}\" is queued")
             afterWrite?.invoke()
-            // The gate may have been let go since it was asked for.
-            settleIfFree()
             return WriteResult.Queued("a refresh is running; it goes up when that finishes")
         }
 
@@ -1512,7 +1555,7 @@ class VaultWriteRepository
          * does not take: that is not reentrant. One that no longer fits its
          * file is left to the queue, which says why when it is sent.
          */
-        private suspend fun settle() {
+        internal suspend fun settle() {
             // Not to be stopped between a file and the list that says it lacks the edit.
             withContext(NonCancellable) {
                 queueing.withLock {
@@ -1557,26 +1600,42 @@ class VaultWriteRepository
             }
         }
 
-        /** True when [edit] reached the repository and left the queue. */
+        /** What came of sending a queued edit. */
+        private enum class Sent {
+            /** It reached the repository, or was there already, and left the queue. */
+            GONE,
+
+            /** It could not be sent, whatever the file says: no signal, or no right to push. */
+            HELD,
+
+            /** The repository's file is not one it can be made to any more. */
+            UNFIT,
+        }
+
         private suspend fun send(
             edit: PendingEditEntity,
             vault: VaultEntity,
-        ): Boolean {
-            if (readOnly.isReadOnly(vault.id)) return false
+        ): Sent {
             val author = authorFor(vault.id)
             if (!vault.canWrite || !author.isUsable) {
                 note(edit, "waiting: ${vault.label} is read-only or no author is set")
-                return false
+                return Sent.HELD
             }
+            var fits = false
             return try {
                 val statuses = statusRules.forVault(vault.id)
                 val transform = transformFor(edit, statuses)
+                fits = true
                 val outcome =
                     transports.writer(vault).write(
                         path = edit.path,
                         message = edit.summary,
                         author = author,
-                        edit = TextEdit { transform(it) },
+                        edit =
+                            TextEdit {
+                                fits = false
+                                transform(it).also { fits = true }
+                            },
                     )
                 when (outcome) {
                     is WriteOutcome.Written -> {
@@ -1588,7 +1647,7 @@ class VaultWriteRepository
                         log.info("${edit.path} already said what \"${edit.summary}\" wanted - nothing sent")
                 }
                 pending.delete(edit.id)
-                true
+                Sent.GONE
             } catch (cancelled: CancellationException) {
                 // Stopped, not failed: no attempt is counted against it, and
                 // it is still in the queue for the next sync.
@@ -1596,7 +1655,7 @@ class VaultWriteRepository
             } catch (failure: Exception) {
                 note(edit, failure.describeChain())
                 log.warn("could not send \"${edit.summary}\": " + failure.describeChain())
-                false
+                if (fits) Sent.HELD else Sent.UNFIT
             }
         }
 
@@ -1604,8 +1663,6 @@ class VaultWriteRepository
             edit: PendingEditEntity,
             why: String,
         ) = pending.update(edit.copy(attempts = edit.attempts + 1, lastError = why))
-
-        private fun PendingEditEntity.lastErrorOr(fallback: String) = lastError ?: fallback
 
         /** The pure transform this edit stands for. */
         private fun transformFor(

@@ -148,7 +148,7 @@ class LifeRepositoryTest {
 
             val look = checkNotNull(life.look(1L, listOf("Eggs", "lamp", "Bread"), "House"))
             assertThat(look.new).containsExactly("Eggs")
-            assertThat(look.here).containsExactly("lamp")
+            assertThat(look.here).containsExactly("lamp" to "House")
             assertThat(look.elsewhere).containsExactly("Bread" to "Food")
 
             assertThat(life.shopping(2L)).isNull()

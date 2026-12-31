@@ -248,7 +248,16 @@ private fun ShoppingRow(
                     .clickable(actionRunCallback<ToggleBought>(ToggleBought.parametersOf(list, item)))
                     .semantics { contentDescription = context.getString(said, text) }
             } else {
-                GlanceModifier.opens(WidgetIntents.openShopping(context))
+                // No box to say it with, and a screen reader says no strike-through.
+                GlanceModifier.opens(WidgetIntents.openShopping(context)).then(
+                    if (item.bought) {
+                        GlanceModifier.semantics {
+                            contentDescription = context.getString(R.string.widget_shopping_bought, text)
+                        }
+                    } else {
+                        GlanceModifier
+                    },
+                )
             },
         textColor = color,
         size = ITEM_SP,

@@ -60,13 +60,17 @@ object SharedItems {
     private const val BETWEEN = "(?: *[,،] *| +)"
     private const val STAMP = "(?:$DATE$BETWEEN$TIME|$TIME$BETWEEN$DATE)"
 
+    /** A date with no year, which is one only in square brackets with a time: `30/12` alone is as well a share. */
+    private const val SHORT_DATE = "$D{1,2}[/.-]$D{1,2}"
+    private const val BRACKETED = "\\[ *(?:$STAMP|$SHORT_DATE$BETWEEN$TIME|$TIME$BETWEEN$SHORT_DATE) *\\]"
+
     /** The sender after a stamp, up to the first colon, which ends the line or has a space after it. */
     private const val SENDER = "(?:[^:\\s][^:]{0,59}:(?:\\s+|$))?"
 
     private val STARTS =
         listOf(
             Regex("^>+"),
-            Regex("^\\[ *$STAMP *\\]\\s*$SENDER"),
+            Regex("^$BRACKETED\\s*$SENDER"),
             Regex("^$STAMP +[-–](?:\\s+|$)$SENDER"),
             Regex("^(?:[-*+•‣◦·–—]|$D{1,3}[.)])\\s+"),
             Regex("^(?:\\[ \\]|[☐▢]\uFE0F?)"),
@@ -76,6 +80,6 @@ object SharedItems {
     private val TICKED = Regex("^(?:\\[[xX]\\](?:\\s|$)|[☑✅✔])")
 
     /** `Sara, [30/12/2026 11:58]`, which some chats write over a message. */
-    private val SENDER_ABOVE = Regex("^[^:\\[\\]]{1,60}[,،] *\\[ *$STAMP *\\]$")
+    private val SENDER_ABOVE = Regex("^[^:\\[\\]]{1,60}[,،] *$BRACKETED$")
     private val HEADING = Regex("^#{1,6}(?:\\s|$)")
 }

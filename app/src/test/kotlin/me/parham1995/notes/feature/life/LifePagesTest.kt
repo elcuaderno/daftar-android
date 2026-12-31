@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -273,6 +274,28 @@ class LifePagesTest {
     }
 
     @Test
+    fun `turning the phone keeps the row that is held, and one that is gone is let go`() {
+        val restored = StateRestorationTester(compose)
+        val moved = mutableListOf<String>()
+        var state by mutableStateOf(LifeFixture.shopping())
+        restored.setContent {
+            ShoppingPage(state, {}, {}, onMove = { task, section -> moved += "${task.line} ${task.text} to $section" })
+        }
+        val bread = checkNotNull(state.items.find { it.task.text == "Bread" })
+        compose.onNodeWithText("Bread").performTouchInput { longClick() }
+        compose.onNodeWithText("Move to").assertExists()
+        restored.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Move to").assertExists()
+        // The note grew above it meanwhile.
+        val lower = bread.task.copy(line = bread.task.line + 2)
+        state = state.copy(items = state.items.map { if (it == bread) it.copy(task = lower) else it })
+        compose.onNodeWithText("New shop…").assertExists()
+        state = state.copy(items = state.items.filterNot { it.task.text == "Bread" })
+        compose.onNodeWithText("Move to").assertDoesNotExist()
+        assertThat(moved).isEmpty()
+    }
+
+    @Test
     fun `holding a row offers the other sections and moves it, and does not tick it`() {
         val done = mutableListOf<String>()
         shoppingPage(LifeFixture.shopping(), done)
@@ -328,10 +351,10 @@ class LifePagesTest {
     @Test
     fun `at most five of what is there are named, and with no shop chosen nothing is moved`() {
         val there = listOf("Bread", "Eggs", "Milk", "Rice", "Soap", "Tea")
-        shared(LifeFixture.share(section = null).copy(look = ShoppingList.Look(here = there)))
+        shared(LifeFixture.share(section = null).copy(look = ShoppingList.Look(here = there.map { it to "Food" })))
         compose
             .onNodeWithText(
-                there("Bread" to "", "Eggs" to "", "Milk" to "", "Rice" to "", "Soap" to "") + "…",
+                there(*there.take(5).map { it to "Food" }.toTypedArray()) + "…",
             ).assertExists()
         compose.onNodeWithText("No shop chosen").assertExists()
         compose.onNodeWithText("Move them here").assertDoesNotExist()

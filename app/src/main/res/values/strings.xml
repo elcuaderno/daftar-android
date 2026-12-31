@@ -1298,6 +1298,7 @@
     <string name="widget_tracker_done_glyph" translatable="false">☑</string>
     <string name="widget_tracker_failed">That could not be logged</string>
     <string name="widget_shopping_description">What is to buy, ticked with a tap</string>
+    <string name="widget_shopping_bought">%1$s, bought</string>
     <string name="widget_shopping_tick">Mark “%1$s” as bought</string>
     <string name="widget_shopping_untick">Put “%1$s” back on the list</string>
     <string name="widget_shopping_failed">That could not be changed. Open the list to try again.</string>

@@ -16,6 +16,9 @@ class SharedItemsTest {
             "30/12/2026, 11:58 - Sara: Eggs",
             "12/30/26, 11:58\u202FPM - Sara: Eggs",
             "[۱۱:۵۸، ۱۴۰۵/۱۰/۰۹] سارا: Eggs",
+            "[30/12, 11:58] Sara: Eggs",
+            "[12/30, 11:58 AM] Sara: Eggs",
+            "[۱۱:۵۸، ۱۰/۰۹] سارا: Eggs",
             "Sara, [30/12/2026 11:58]\nEggs",
         )
 
@@ -75,6 +78,9 @@ class SharedItemsTest {
     @Test
     fun whatOnlyLooksLikeAPrefixStays() {
         assertThat(SharedItems.of(asTheyAre.joinToString("\n"))).isEqualTo(asTheyAre)
+        // A date with no year is a stamp only in square brackets and with a time.
+        val short = listOf("30/12, 11:58 - Sara: Eggs", "[30/12] party cups", "[1/2] lemon", "[11:58] train ticket")
+        assertThat(SharedItems.of(short.joinToString("\n"))).isEqualTo(short)
         // A task's mark that is all the line says is what it says.
         assertThat(SharedItems.of("🔁 batteries")).containsExactly("🔁 batteries")
     }

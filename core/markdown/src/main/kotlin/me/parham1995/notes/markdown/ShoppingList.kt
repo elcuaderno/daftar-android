@@ -111,9 +111,9 @@ object ShoppingList {
     /** What adding some items to a section finds: those to add, and those that are to buy already. */
     data class Look(
         val new: List<String> = emptyList(),
-        /** To buy in the section already, or anywhere when none is chosen. */
-        val here: List<String> = emptyList(),
-        /** To buy under another heading, each with its text; empty above every heading. */
+        /** To buy in the section already, or anywhere when none is chosen, each with its heading's text. */
+        val here: List<Pair<String, String>> = emptyList(),
+        /** To buy under another heading, each with that one's text, which is empty above every heading. */
         val elsewhere: List<Pair<String, String>> = emptyList(),
     )
 
@@ -128,13 +128,13 @@ object ShoppingList {
         val shop = shopOf(headings, section)
         val open = toBuy(text, statuses)
         val new = mutableListOf<String>()
-        val here = mutableListOf<String>()
+        val here = mutableListOf<Pair<String, String>>()
         val elsewhere = mutableListOf<Pair<String, String>>()
         said(items).forEach { (key, item) ->
             val names = open.filter { key(it.text) == key }.map { headings.over(it)?.let(::nameOf).orEmpty() }
             when {
                 names.isEmpty() -> new += item
-                shop == null || shop.name in names -> here += item
+                shop == null || shop.name in names -> here += item to (shop?.name ?: names.first())
                 else -> elsewhere += item to names.first()
             }
         }

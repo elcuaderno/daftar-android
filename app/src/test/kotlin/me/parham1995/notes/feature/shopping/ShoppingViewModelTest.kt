@@ -93,6 +93,20 @@ class ShoppingViewModelTest {
         }
 
     @Test
+    fun `with no shop chosen an item there already is said with its heading`() =
+        runTest {
+            val model = open("## Food\n\n- [x] Rice ✅ 2026-12-20\n")
+            assertThat(model.state.value.section).isNull()
+            model.add("Eggs").join()
+            model.state.first { it.items.isNotEmpty() }
+            val written = vault.note()
+            model.add("eggs").join()
+            val said = model.state.first { it.said?.action == null && it.said != null }.said
+            assertThat(said?.text).isEqualTo(UiText.Resource(R.string.shopping_already_under, listOf("Eggs", "Food")))
+            assertThat(vault.note()).isEqualTo(written)
+        }
+
+    @Test
     fun `with no shop to offer an item is added all the same, and a new shop is made with its first item`() =
         runTest {
             val model = open("- [ ] Bread\n")

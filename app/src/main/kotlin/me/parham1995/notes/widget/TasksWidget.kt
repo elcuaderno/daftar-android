@@ -34,6 +34,8 @@ import me.parham1995.notes.R
 import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.PinnedNotes
 import me.parham1995.notes.data.SettingsStore
+import me.parham1995.notes.data.TaskBucket
+import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
@@ -72,8 +74,8 @@ internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
  *
  * The same question the Tasks screen answers, without opening the app. When
  * the vault can be written to, each row also has a box that ticks the task
- * and a `+1` that moves it to tomorrow, the two things the task list's swipes
- * do; a read-only vault gets the list alone.
+ * and, when its day has come, a `+1` that moves it to tomorrow, the two things
+ * the task list's swipes do; a read-only vault gets the list alone.
  *
  * A count first and a few lines after it, the day's own tasks before those
  * that slipped. The vault this was built for has 120 tasks whose day passed,
@@ -211,17 +213,19 @@ internal fun TasksContent(model: TasksModel) {
                             .clickable(actionRunCallback<TickTask>(parameters))
                             .semantics { contentDescription = context.getString(R.string.widget_task_tick, task.text) },
                     trailing = {
-                        Text(
-                            text = context.getString(R.string.widget_task_push_glyph),
-                            modifier =
-                                GlanceModifier
-                                    .padding(horizontal = ACTION_PAD_DP.dp)
-                                    .clickable(actionRunCallback<PushTask>(parameters))
-                                    .semantics {
-                                        contentDescription = context.getString(R.string.widget_task_push, task.text)
-                                    },
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = ROW_SP.sp),
-                        )
+                        if (task.canWait(model.today)) {
+                            Text(
+                                text = context.getString(R.string.widget_task_push_glyph),
+                                modifier =
+                                    GlanceModifier
+                                        .padding(horizontal = ACTION_PAD_DP.dp)
+                                        .clickable(actionRunCallback<PushTask>(parameters))
+                                        .semantics {
+                                            contentDescription = context.getString(R.string.widget_task_push, task.text)
+                                        },
+                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = ROW_SP.sp),
+                            )
+                        }
                     },
                 )
             } else {
@@ -230,6 +234,14 @@ internal fun TasksContent(model: TasksModel) {
         }
     }
 }
+
+/**
+ * Whether moving it to tomorrow puts it off: its day is [today] or passed. A
+ * task under way is listed whatever its day, and one due later would be
+ * pulled forward, with nothing here to undo it.
+ */
+private fun TaskRow.canWait(today: LocalDate) =
+    TaskBuckets.of(actionableOn, today).let { it == TaskBucket.OVERDUE || it == TaskBucket.TODAY }
 
 private const val LATE_MARKER = "!"
 internal const val DUE_MARKER = "-"

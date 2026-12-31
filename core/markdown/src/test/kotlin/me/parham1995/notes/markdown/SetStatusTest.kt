@@ -109,6 +109,52 @@ class SetStatusTest {
         assertThat(edit("# Added at the desk\n\n- [ ] Write")).isEqualTo("# Added at the desk\n\n- [/] Write")
     }
 
+    /** A shopping list keeps what was bought: when a line is added above, the recorded one can be an older copy. */
+    @Test
+    fun `a tick is of the open task, not of an older finished copy on its line`() {
+        val edit = VaultEdits.setStatus(2, "Milk", 'x', today)
+        val note = "- [ ] Tea\n- [ ] Rice\n- [x] Milk ✅ 2026-10-14\n- [ ] Milk\n"
+        val once = note.replace("- [ ] Milk", "- [x] Milk ✅ $today")
+        assertThat(edit(note)).isEqualTo(once)
+        // With none left open it was done already, here or by someone else.
+        assertThat(edit(once)).isNull()
+        // Of two, the nearest.
+        assertThat(edit("- [ ] Milk\n\n\n- [ ] Milk\n")).isEqualTo("- [ ] Milk\n\n\n- [x] Milk ✅ $today\n")
+        // A cancelled copy is no tick, and the other way round.
+        assertThrows(TaskNotFound::class.java) { edit("- [-] Milk ❌ 2026-10-14") }
+    }
+
+    @Test
+    fun `a change that landed is not made to the next task that reads the same`() {
+        val note = "- [ ] Follow up\n- [ ] Follow up\n"
+        for (status in listOf('x', '-')) {
+            val edit = VaultEdits.setStatus(0, "Follow up", status, today)
+            assertThat(edit(edit(note))).isNull()
+        }
+        // The line it was asked about, though another is open.
+        assertThat(VaultEdits.setStatus(0, "Follow up", 'x', today)("- [-] Follow up ❌ 2026-10-14\n- [ ] Follow up"))
+            .isEqualTo("- [x] Follow up ✅ $today\n- [ ] Follow up")
+    }
+
+    @Test
+    fun `a tick is taken back after the note grew above it`() {
+        val edit = VaultEdits.setStatus(1, "Milk", ' ', today)
+        assertThat(edit("- [ ] Tea\n- [ ] Rice\n- [x] Milk ✅ $today")).isEqualTo("- [ ] Tea\n- [ ] Rice\n- [ ] Milk")
+        // The one of the day before a nearer one.
+        assertThat(edit("- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n\n- [x] Milk ✅ $today"))
+            .isEqualTo("- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n\n- [ ] Milk")
+        // One ticked the day before is found too, and with one open again there is nothing to do.
+        assertThat(edit("- [x] Milk ✅ 2026-10-24\n- [ ] Tea")).isEqualTo("- [ ] Milk\n- [ ] Tea")
+        assertThat(edit("- [x] Milk ✅ 2026-10-14\n- [ ] Tea\n- [ ] Milk")).isNull()
+    }
+
+    @Test
+    fun `a task under way is found before the copy of it that was finished`() {
+        val note = "# Home\n\n- [ ] Water 🔁 every week 📅 2026-11-01\n- [x] Water 🔁 every week 📅 2026-10-25 ✅ $today"
+        assertThat(VaultEdits.setStatus(0, "Water", '/', today)(note)).isEqualTo(note.replace("- [ ]", "- [/]"))
+        assertThat(VaultEdits.setStatus(0, "Water", ' ', today)(note.replace("- [ ]", "- [/]"))).isEqualTo(note)
+    }
+
     @Test
     fun `a nested task keeps its indentation`() {
         assertThat(set("- [ ] Parent\n    - [ ] Child", 1, '-')).isEqualTo("- [ ] Parent\n    - [-] Child ❌ $today")

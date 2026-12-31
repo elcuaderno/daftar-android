@@ -3,7 +3,7 @@ package me.parham1995.notes.widget
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 
-/** Every placed widget, redrawn: after a sync, a write, or a change of pins. */
+/** Every placed widget, redrawn: after a sync, a write, or a change of pins or of the vault. */
 object Widgets {
     /**
      * Redraws every placed copy of every widget. Cheap when none is placed,

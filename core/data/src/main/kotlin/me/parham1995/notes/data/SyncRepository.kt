@@ -404,7 +404,12 @@ class SyncRepository
             // produce a commit of a half-checked-out tree or an edit lost in
             // the checkout.
             gate.withVault {
-                syncLocked(onProgress)
+                try {
+                    syncLocked(onProgress)
+                } finally {
+                    // One that is stopped does not reach its last flush.
+                    writes.settle()
+                }
             }
 
         private suspend fun syncLocked(onProgress: (done: Int, total: Int) -> Unit): SyncPlan =

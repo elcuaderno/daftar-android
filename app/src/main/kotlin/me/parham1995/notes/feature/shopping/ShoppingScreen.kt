@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,8 +130,11 @@ internal fun ShoppingPage(
     onSection: (String) -> Unit = {},
     onMove: (ParsedTask, String) -> Unit = { _, _ -> },
 ) {
-    var held by remember { mutableStateOf<ParsedTask?>(null) }
-    held?.let { task ->
+    // The held row's line and text, which outlive a turn of the phone with the name typed for a new shop.
+    var held by rememberSaveable { mutableStateOf<Pair<Int, String>?>(null) }
+    val holding = held?.let(state::holding)
+    LaunchedEffect(state.loading, holding) { if (!state.loading && holding == null) held = null }
+    holding?.let { task ->
         MoveSheet(
             item = task.text,
             sections = state.sections - Sections.plain(task.section),
@@ -169,7 +173,7 @@ internal fun ShoppingPage(
                     ItemRow(
                         item,
                         onToggle = { onToggle(item) }.takeIf { state.canWrite },
-                        onHold = { held = item.task }.takeIf { state.canWrite && !item.bought },
+                        onHold = { held = item.task.line to item.task.text }.takeIf { state.canWrite && !item.bought },
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }

@@ -5,31 +5,27 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.text.Html
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.markdown.HtmlMarkdown
 import me.parham1995.notes.markdown.SharedItems
+import me.parham1995.notes.widget.WidgetVault
 
 /** The shopping list in the share sheet (`shopping-list.md`, section 3): when it is there, and what it reads. */
 object ShoppingShare {
     /** Whether the vault [active] names has a shopping list that can be written. */
-    @OptIn(ExperimentalCoroutinesApi::class)
     fun offered(
         active: Flow<Long>,
         life: LifeRepository,
         writes: VaultWriteRepository,
     ): Flow<Boolean> =
-        active
+        WidgetVault
+            .of(active, life, writes)
+            .map { it.shoppingNote != null && it.writable }
             .distinctUntilChanged()
-            .flatMapLatest { id ->
-                combine(life.of(flowOf(id)), writes.canWrite(id)) { note, writable -> note != null && writable }
-            }.distinctUntilChanged()
 
     /**
      * Puts the target in the share sheet when [offered], and takes it away

@@ -25,6 +25,7 @@ import me.parham1995.notes.ui.undoSaid
 import me.parham1995.notes.ui.undoable
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.math.abs
 
 /** A row of the list: something to buy, or something ticked since the page opened. */
 data class ShoppingItem(
@@ -46,6 +47,13 @@ data class ShoppingUiState(
 ) {
     /** The rows under their headings: with one heading that has any, it says nothing and is not drawn. */
     val groups: List<Pair<String, List<ShoppingItem>>> get() = items.groupBy { it.task.section }.toList()
+
+    /** The item to buy that was held on a line with its text, on that line or the nearest to it; null when it is gone. */
+    fun holding(held: Pair<Int, String>): ParsedTask? =
+        items
+            .filter { !it.bought && it.task.text == held.second }
+            .minByOrNull { abs(it.task.line - held.first) }
+            ?.task
 }
 
 /** The shopping list of the vault being read (`shopping-list.md` in daftar-linux's `docs/specs/`). */
@@ -114,19 +122,25 @@ class ShoppingViewModel
                 val list = now.list ?: return@launch
                 if (item.isBlank()) return@launch
                 chosen.compareAndSet(null, Chosen(now.section))
+                val look = life.look(list.vaultId, listOf(item), now.section)
+                // In the section chosen, the chip under the field says already which one it is.
                 val under =
-                    life
-                        .look(list.vaultId, listOf(item), now.section)
-                        ?.elsewhere
-                        ?.firstOrNull()
-                        ?.second
+                    if (now.section == null) {
+                        look
+                            ?.here
+                            ?.firstOrNull()
+                            ?.second
+                            ?.ifEmpty { null }
+                    } else {
+                        look?.elsewhere?.firstOrNull()?.second
+                    }
                 val there = if (under == null) null else life.toBuy(list.vaultId, item)
                 said.value =
-                    if (there != null && now.section != null) {
-                        found = there to now.section
+                    if (there != null) {
+                        found = now.section?.let { there to it }
                         Said(
                             alreadyUnder(there.text, under.orEmpty()),
-                            action = UiText.Resource(R.string.shopping_move_here),
+                            action = found?.let { UiText.Resource(R.string.shopping_move_here) },
                         )
                     } else {
                         writes.undoable({ if (it is WriteResult.Unchanged) already(item.trim()) else it.describe() }) {
@@ -203,7 +217,7 @@ internal fun rows(
         ticked.mapNotNull { was ->
             bought
                 .filter { it.isSame(was) }
-                .minByOrNull { kotlin.math.abs(it.line - was.line) }
+                .minByOrNull { abs(it.line - was.line) }
                 ?.also { bought -= it }
         }
     return (

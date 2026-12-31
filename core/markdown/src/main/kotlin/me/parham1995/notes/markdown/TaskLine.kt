@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * One task as it is actually written in the file.
@@ -426,6 +427,47 @@ object TaskLine {
         return lines.indexOfFirst { isOpen(it, statuses) && indexedText(it) == text }.takeIf { it >= 0 }
     }
 
+    /**
+     * The line a change of status to [status], asked for on [day], is about.
+     *
+     * [locate] is not enough for it: a note keeps finished copies of a task,
+     * a shopping list most of all, so when lines were added above, the
+     * recorded line can hold an old one that says [status] already. So a
+     * change that closes a task is of an open one, the nearest to [line], and
+     * was made already only when none is left or when the recorded line was
+     * closed on [day]. One that opens a task and is not on its line takes the
+     * nearest that is under way, then one closed on [day], which is a tick
+     * taken back; then an open one, and a closed one last.
+     */
+    fun locateForStatus(
+        lines: List<String>,
+        line: Int,
+        text: String,
+        status: Char,
+        day: String,
+        statuses: TaskStatuses = TaskStatuses.DEFAULT,
+    ): Int? {
+        val type = statuses.of(status).type
+
+        fun says(raw: String) = statusOf(raw).let { it == status || (status == 'x' && it == 'X') }
+
+        fun closedThen(raw: String): Boolean {
+            val dates = if (type.isClosed) listOfNotNull(CLOSED_BY[type]) else CLOSED_BY.values
+            return dates.any { parts(raw)?.value(it) == day }
+        }
+
+        val at = lines.getOrNull(line)?.takeIf { indexedText(it) == text }
+        if (at != null && (!type.isClosed || !says(at) || closedThen(at))) return line
+        val named = lines.indices.filter { indexedText(lines[it]) == text }.sortedBy { abs(it - line) }
+        val wanted: List<(String) -> Boolean> =
+            if (type.isClosed) {
+                listOf({ isOpen(it, statuses) }, { raw -> statusOf(raw)?.let { statuses.of(it).type } == type })
+            } else {
+                listOf({ isOpen(it, statuses) && !says(it) }, ::closedThen, { isOpen(it, statuses) }, { true })
+            }
+        return wanted.firstNotNullOfOrNull { fits -> named.firstOrNull { fits(lines[it]) } }
+    }
+
     /** A task moved to another day, and what it said before. */
     data class Rescheduled(
         val line: String,
@@ -716,6 +758,9 @@ object TaskLine {
     private const val BLOCKED = "⛔"
     private const val SCHEDULED = "⏳"
     private const val DUE = "📅"
+
+    /** What a status that closes a task dates it with. */
+    private val CLOSED_BY = mapOf(StatusType.DONE to DONE, StatusType.CANCELLED to CANCELLED)
 
     /** The dates the index files a task by, in the order it prefers them. */
     private val FILED_BY = listOf(DUE, SCHEDULED)

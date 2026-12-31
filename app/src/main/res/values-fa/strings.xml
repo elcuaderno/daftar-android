@@ -1288,6 +1288,7 @@
     <string name="widget_trackers_none_today">امروز ردیابی نیست</string>
     <string name="widget_tracker_failed">ثبت نشد</string>
     <string name="widget_shopping_description">آنچه باید خرید، با یک ضربه تیک می‌خورد</string>
+    <string name="widget_shopping_bought">%1$s، خریده‌شده</string>
     <string name="widget_shopping_tick">«%1$s» خریده شد</string>
     <string name="widget_shopping_untick">«%1$s» به فهرست برگردد</string>
     <string name="widget_shopping_failed">تغییر نکرد. فهرست را باز کنید و دوباره امتحان کنید.</string>

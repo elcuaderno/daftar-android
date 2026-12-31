@@ -122,7 +122,7 @@ class ShoppingShareTest {
             val state = model.until { it.look.new.isNotEmpty() }
             // Where the last item was added.
             assertThat(state.section).isEqualTo("House")
-            assertThat(state.look.here).containsExactly("lamp")
+            assertThat(state.look.here).containsExactly("lamp" to "House")
             assertThat(state.look.elsewhere).containsExactly("bread" to "Food")
             assertThat(state.offersMove).isTrue()
 

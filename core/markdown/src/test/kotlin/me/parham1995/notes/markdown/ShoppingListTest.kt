@@ -238,9 +238,9 @@ class ShoppingListTest {
     fun whatAnAddFindsIsSaid() {
         val items = listOf("Eggs", "bread", "Lamp", "eggs (large)", " ")
         assertThat(ShoppingList.look(note, items, "House"))
-            .isEqualTo(ShoppingList.Look(listOf("Eggs"), listOf("Lamp"), listOf("bread" to "Food")))
+            .isEqualTo(ShoppingList.Look(listOf("Eggs"), listOf("Lamp" to "House"), listOf("bread" to "Food")))
         assertThat(ShoppingList.look(note, items, null))
-            .isEqualTo(ShoppingList.Look(listOf("Eggs"), listOf("bread", "Lamp")))
+            .isEqualTo(ShoppingList.Look(listOf("Eggs"), listOf("bread" to "Food", "Lamp" to "House")))
         assertThat(ShoppingList.look(note, listOf("Lamp"), "Corner shop").elsewhere)
             .containsExactly("Lamp" to "House")
     }

@@ -134,7 +134,7 @@ internal object LifeFixture {
             look =
                 ShoppingList.Look(
                     new = listOf("Eggs", "Soap (jabón)"),
-                    here = listOf("Lamp for the greenhouse"),
+                    here = listOf("Lamp for the greenhouse" to "House"),
                     elsewhere = listOf("Bread" to "Food", "نان سنگک" to "Food"),
                 ),
         )

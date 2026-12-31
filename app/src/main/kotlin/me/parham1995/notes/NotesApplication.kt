@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -34,6 +33,7 @@ import me.parham1995.notes.feature.shopping.ShoppingShortcut
 import me.parham1995.notes.reminder.Reminders
 import me.parham1995.notes.ui.image.VaultAnimated
 import me.parham1995.notes.ui.image.VaultSvg
+import me.parham1995.notes.widget.WidgetVault
 import me.parham1995.notes.widget.Widgets
 import javax.inject.Inject
 import javax.inject.Provider
@@ -125,6 +125,7 @@ class NotesApplication :
         // otherwise, until whenever the next background refresh happens to run.
         VaultWriteRepository.afterWrite = ::refreshWidgets
         refreshPinsWhenTheyChange()
+        redrawWidgetsWhenTheVaultChanges()
         keepHiddenFilesCurrent()
         redrawWidgetsWhenTheyLookDifferent()
         // A force-stop forgets every alarm and leaves no broadcast to say so;
@@ -142,9 +143,8 @@ class NotesApplication :
     }
 
     /**
-     * Redraws the pinned notes widget when a note is pinned or unpinned, or
-     * the vault being read changes -- the two things it shows that a sync
-     * does not move.
+     * Redraws the pinned notes widget when a note is pinned or unpinned,
+     * which no sync does.
      *
      * The first value is the state at launch, which the widget already drew,
      * so it is skipped rather than answered with a redraw every time the
@@ -152,10 +152,26 @@ class NotesApplication :
      */
     private fun refreshPinsWhenTheyChange() {
         scope.launch {
-            combine(pins.get().pins, vaults.get().activeVaultId) { all, active -> all to active }
+            pins
+                .get()
+                .pins
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { Widgets.refreshPinned(this@NotesApplication) }
+        }
+    }
+
+    /**
+     * Redraws every widget when the vault being read changes, or whether it
+     * can be written or its shopping note does ([WidgetVault]). A widget
+     * that still showed the other vault would tick there and add here.
+     */
+    private fun redrawWidgetsWhenTheVaultChanges() {
+        scope.launch {
+            WidgetVault
+                .of(vaults.get().activeVaultId, life.get(), writes.get())
+                .drop(1)
+                .collect { Widgets.refreshAll(this@NotesApplication) }
         }
     }
 

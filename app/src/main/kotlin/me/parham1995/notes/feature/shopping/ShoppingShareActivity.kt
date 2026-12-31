@@ -228,7 +228,7 @@ internal fun ShoppingShareForm(
 /** Which of the items are on the list already, and where. */
 @Composable
 private fun There(state: ShoppingShareUiState) {
-    val there = state.look.elsewhere + state.look.here.map { it to state.section.orEmpty() }
+    val there = state.look.elsewhere + state.look.here
     if (there.isEmpty()) return
     val named =
         there.take(MOST_NAMED).joinToString(stringResource(R.string.review_separator)) { (item, section) ->
