@@ -1,0 +1,6 @@
+Share a list from a chat to the Shopping List: each line becomes an item.
+Choose the shop you add to, and hold an item to move it to another shop.
+A new shopping widget: tap to tick, tap again to undo, + to add.
+Shopping items no longer show up in your task lists.
+The tasks widget shows today first, and Today has a + for a new task.
+Fixed: a tick made offline and taken back later could come back.
