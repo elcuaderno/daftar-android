@@ -92,9 +92,9 @@ class DayPlanningTest {
         val areas =
             listOf(
                 Area(id = "hatchup", name = "HatchUp", titles = listOf("standup")),
-                Area(id = "personal", name = "Personal", calendars = listOf("parham.alvani@gmail.com")),
+                Area(id = "personal", name = "Personal", calendars = listOf("sara@home.example")),
             )
-        val calendar = listOf("parham.alvani@gmail.com")
+        val calendar = listOf("sara@home.example")
         assertThat(MeetingAreas.areaOf(meeting("09:00", "09:15", "Standup Daily", calendar), areas)?.id)
             .isEqualTo("hatchup")
         assertThat(MeetingAreas.areaOf(meeting("13:00", "14:00", "Lunch", calendar), areas)?.id).isEqualTo("personal")
@@ -117,15 +117,15 @@ class DayPlanningTest {
 
     @Test
     fun organizerMeMatchesOnlyByCalendar() {
-        val mine = meeting("10:00", "11:00", calendars = listOf("parham@avee.health"), organizer = WeekMeeting.ME)
-        assertThat(MeetingAreas.areaOf(mine, listOf(Area(id = "avee", organizers = listOf("avee.health"))))).isNull()
+        val mine = meeting("10:00", "11:00", calendars = listOf("sara@clinic.example"), organizer = WeekMeeting.ME)
+        assertThat(MeetingAreas.areaOf(mine, listOf(Area(id = "avee", organizers = listOf("clinic.example"))))).isNull()
         val byCalendar =
-            Area(id = "avee", organizers = listOf("avee.health"), calendars = listOf("Parham@Avee.Health "))
+            Area(id = "avee", organizers = listOf("clinic.example"), calendars = listOf("Sara@Clinic.Example "))
         assertThat(MeetingAreas.areaOf(mine, listOf(byCalendar))?.id).isEqualTo("avee")
         // As the week note writes it.
         val note =
             "# 2026-W50\n\n## Wednesday 9 December\n\nFree: none.\n\n" +
-                "- 10:00–11:00 Review (parham@avee.health)\n    - Organizer: me\n"
+                "- 10:00–11:00 Review (sara@clinic.example)\n    - Organizer: me\n"
         val read =
             WeekNotes
                 .parse(note, "Calendar/2026-W50.md", utc)
@@ -171,11 +171,11 @@ class DayPlanningTest {
     @Test
     fun theFocusCountsFreeTimeInTheAreasHours() {
         val areas =
-            listOf(avee.copy(calendars = listOf("parham@avee.health")), hatchup.copy(titles = listOf("hatchup")))
+            listOf(avee.copy(calendars = listOf("sara@clinic.example")), hatchup.copy(titles = listOf("hatchup")))
         val meetings =
             listOf(
                 meeting("17:30", "17:45", "HatchUp sync"),
-                meeting("19:00", "20:00", "Review", listOf("parham@avee.health")),
+                meeting("19:00", "20:00", "Review", listOf("sara@clinic.example")),
             )
         val timeline = Timeline.build(day, meetings, emptyList(), utc, areas = AreaMap(areas), focus = Focus.On("avee"))
         assertThat(timeline.free.map { it.start to it.end }).containsExactly(1020 to 1050, 1065 to 1140).inOrder()
@@ -187,8 +187,8 @@ class DayPlanningTest {
 
     @Test
     fun theBudgetCountsEachAreaOnce() {
-        val areas = listOf(avee.copy(calendars = listOf("parham@avee.health")))
-        val calendar = listOf("parham@avee.health")
+        val areas = listOf(avee.copy(calendars = listOf("sara@clinic.example")))
+        val calendar = listOf("sara@clinic.example")
         val meetings = listOf(meeting("17:30", "17:45", "A", calendar), meeting("17:40", "18:00", "B", calendar))
         val tasks = listOf(TimelineTask(1, "18:00-18:30 Review", day.toString(), path = "Tasks/Avee.md"))
         val map = AreaMap(areas)

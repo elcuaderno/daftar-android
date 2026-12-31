@@ -24,11 +24,11 @@ class CalendarBlocksTest {
     private val today = LocalDate.of(2026, 12, 9)
     private val utc = ZoneOffset.UTC
     private val path = "Tasks/Avee Health.md"
-    private val areas = AreaMap(listOf(Area(id = "avee", tasks = listOf(path), blockCalendar = "parham@avee.health")))
+    private val areas = AreaMap(listOf(Area(id = "avee", tasks = listOf(path), blockCalendar = "sara@clinic.example")))
 
     /** The phone's calendars, as a list of events. */
     private class FakeStore(
-        private val calendars: Set<String> = setOf("parham@avee.health", "parham.alvani@gmail.com"),
+        private val calendars: Set<String> = setOf("sara@clinic.example", "sara@home.example"),
     ) : BlockStore {
         val events = mutableListOf<BlockEvent>()
         private var next = 1L
@@ -83,7 +83,7 @@ class CalendarBlocksTest {
         val task = "- [ ] 17:00-17:30 Review 🆔 rv1 📅 $today\n"
         assertThat(pass(store, task).made).isEqualTo(1)
         val block = store.events.single()
-        assertThat(block.calendar).isEqualTo("parham@avee.health")
+        assertThat(block.calendar).isEqualTo("sara@clinic.example")
         assertThat(block.title).isEqualTo("Busy")
         assertThat(block.start to block.end).isEqualTo(at("17:00") to at("17:30"))
         assertThat(block.busy).isTrue()
@@ -99,7 +99,7 @@ class CalendarBlocksTest {
         val store = FakeStore()
         val theirs =
             BlockEvent(
-                calendar = "parham@avee.health",
+                calendar = "sara@clinic.example",
                 start = at("17:00"),
                 end = at("18:00"),
                 title = "Planning",
@@ -142,7 +142,7 @@ class CalendarBlocksTest {
                 WorkItems(task, emptyList(), shopping = shopping),
                 areas,
                 "Busy",
-                setOf("parham@avee.health"),
+                setOf("sara@clinic.example"),
                 today,
                 utc,
             )
@@ -161,7 +161,7 @@ class CalendarBlocksTest {
                 allDay = false,
                 title = "Busy",
                 location = null,
-                calendar = "parham@avee.health",
+                calendar = "sara@clinic.example",
                 description = "Planned in Daftar\ndaftar-block: rv1",
             )
         val note = CalendarWeeks.render(monday, listOf(block), utc)
