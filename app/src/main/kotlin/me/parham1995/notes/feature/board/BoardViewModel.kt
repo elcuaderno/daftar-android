@@ -6,17 +6,20 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.parham1995.notes.data.ObsidianConfigStore
 import me.parham1995.notes.data.PlacesRepository
+import me.parham1995.notes.data.ShoppingNotes
 import me.parham1995.notes.data.TaskAt
 import me.parham1995.notes.data.TaskForm
 import me.parham1995.notes.data.TaskMarks
@@ -103,6 +106,7 @@ class BoardViewModel
         config: ObsidianConfigStore,
         workRepository: WorkRepository,
         private val placesRepository: PlacesRepository,
+        shopping: ShoppingNotes,
     ) : ViewModel() {
         private val work: StateFlow<VaultWork> =
             workRepository
@@ -251,10 +255,18 @@ class BoardViewModel
                 message.value = writes.undoSaid(repository.activeVaultId.first())
             }
 
+        /** The vault's tasks but its shopping list's (`shopping-list.md`, section 1). */
+        private val listed: Flow<List<QueryTaskRow>> =
+            repository.activeVaultId.flatMapLatest { id ->
+                combine(repository.queryableTasks(id), shopping.of(flowOf(id))) { rows, note ->
+                    rows.filter { it.notePath != note }
+                }
+            }
+
         val state: StateFlow<BoardUiState> =
             combine(
                 combine(
-                    repository.activeVaultId.flatMapLatest { repository.queryableTasks(it) },
+                    listed,
                     places,
                 ) { rows, places ->
                     rows.filter { places.areas.shows(places.focus, it.notePath) } to places

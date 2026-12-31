@@ -3,6 +3,9 @@ package me.parham1995.notes.widget
 import android.os.Build
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -16,15 +19,39 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.absolutePadding
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import me.parham1995.notes.data.runCatchingUnlessCancelled
+
+/**
+ * What a widget draws from, kept current while its session lives; for inside
+ * `provideContent` only.
+ *
+ * Glance keeps a session for a while after it drew, and an update of a live
+ * one only composes it again: `provideGlance` does not run a second time, so
+ * what it read once stays as it was, and a row ticked just after another
+ * would look unticked. [initial] is the read of [firstOr], so the first frame
+ * does not wait. A source that fails leaves what was drawn.
+ */
+@Composable
+internal fun <T> Flow<T>.live(initial: T): T = remember { catch { } }.collectAsState(initial).value
+
+/** The first read of a widget's data, before [live] follows it; [default] when it cannot be read. */
+internal suspend fun <T> Flow<T>.firstOr(default: T): T = runCatchingUnlessCancelled { first() }.getOrDefault(default)
 
 /**
  * The card every widget is drawn on: the theme's background, the widget's
@@ -114,6 +141,12 @@ internal fun MarkedRow(
     markerModifier: GlanceModifier = GlanceModifier,
     /** Drawn after the line in the order it reads, on the edge across from the marker. */
     trailing: (@Composable () -> Unit)? = null,
+    /** The type size of the marker and the line. */
+    size: Int = ROW_SP,
+    maxLines: Int = 1,
+    /** The least the row is high, for a row that is a tap target; null for as high as its text. */
+    leastHeight: Dp? = null,
+    struck: Boolean = false,
 ) {
     val localeRtl = LocalContext.current.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     val markerFirst = line.rtl == localeRtl
@@ -121,6 +154,8 @@ internal fun MarkedRow(
         modifier = modifier.fillMaxWidth().padding(vertical = ROW_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Glance has a height and no least height: something this tall beside the text is one.
+        leastHeight?.let { Spacer(GlanceModifier.width(1.dp).height(it - (ROW_GAP_DP * 2).dp)) }
         val markerText: @Composable () -> Unit = {
             Text(
                 text = marker,
@@ -130,15 +165,19 @@ internal fun MarkedRow(
                     } else {
                         markerModifier.absolutePadding(right = MARKER_GAP_DP.dp)
                     },
-                style = TextStyle(color = markerColor, fontSize = ROW_SP.sp),
+                style = TextStyle(color = markerColor, fontSize = size.sp),
             )
         }
         val lineText: @Composable () -> Unit = {
             DirectedLine(
                 line,
                 GlanceModifier.defaultWeight(),
-                TextStyle(color = textColor, fontSize = ROW_SP.sp),
-                maxLines = 1,
+                TextStyle(
+                    color = textColor,
+                    fontSize = size.sp,
+                    textDecoration = TextDecoration.LineThrough.takeIf { struck },
+                ),
+                maxLines = maxLines,
             )
         }
         if (markerFirst) {

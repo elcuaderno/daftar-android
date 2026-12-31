@@ -493,6 +493,7 @@
     <string name="widget_tasks_today">برای امروز: %1$d</string>
     <string name="widget_tasks_overdue">عقب‌افتاده: %1$d</string>
     <string name="widget_tasks_both">عقب‌افتاده: %1$d · امروز: %2$d</string>
+    <string name="widget_tasks_slipped">جامانده: %1$d</string>
     <string name="widget_task_tick">«%1$s» انجام شد</string>
     <string name="widget_task_push">«%1$s» به فردا برود</string>
     <string name="widget_task_failed">این کار از اینجا تغییر نکرد. برنامه را باز کنید و دوباره امتحان کنید.</string>
@@ -990,7 +991,6 @@
     <string name="focus_clear">تمرکز را برمی‌دارد</string>
     <string name="inbox_open_scratchpad">باز کردن چرک‌نویس</string>
     <string name="inbox_open_item">باز کردن در ویرایشگر</string>
-    <string name="today_move_to_today">انتقال به امروز</string>
     <string name="today_slipped_title">جامانده</string>
     <string name="today_waiting_title">در انتظار</string>
     <string name="today_do_today">کار امروز</string>
@@ -1287,6 +1287,14 @@
     <string name="widget_trackers_description">ردیاب‌های امروز، ثبت با یک ضربه</string>
     <string name="widget_trackers_none_today">امروز ردیابی نیست</string>
     <string name="widget_tracker_failed">ثبت نشد</string>
+    <string name="widget_shopping_description">آنچه باید خرید، با یک ضربه تیک می‌خورد</string>
+    <string name="widget_shopping_tick">«%1$s» خریده شد</string>
+    <string name="widget_shopping_untick">«%1$s» به فهرست برگردد</string>
+    <string name="widget_shopping_failed">تغییر نکرد. فهرست را باز کنید و دوباره امتحان کنید.</string>
+    <plurals name="widget_shopping_more">
+        <item quantity="one">%1$d قلم دیگر</item>
+        <item quantity="other">%1$d قلم دیگر</item>
+    </plurals>
     <string name="shopping_add">افزودن قلم</string>
     <string name="shopping_add_again">افزودن به فهرست</string>
     <string name="shopping_already">%1$s از پیش در فهرست است</string>

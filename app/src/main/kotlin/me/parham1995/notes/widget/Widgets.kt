@@ -17,6 +17,7 @@ object Widgets {
         NoteAppWidget().updateAll(context)
         QuoteAppWidget().updateAll(context)
         TrackersAppWidget().updateAll(context)
+        ShoppingAppWidget().updateAll(context)
     }
 
     /** The pinned notes widget alone, for a pin added or removed. */

@@ -141,7 +141,6 @@ class WorkScreenshotTest {
                 calendar = TodayCalendar(),
                 onComplete = {},
                 onReschedule = { _, _ -> },
-                onMoveToToday = {},
                 onOpen = {},
                 onOpenUpcoming = {},
                 onOpenPath = {},

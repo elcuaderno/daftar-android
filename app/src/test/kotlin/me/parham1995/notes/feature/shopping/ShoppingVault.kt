@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.shopping
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.SQLiteConnection
@@ -8,6 +9,9 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import me.parham1995.notes.data.HiddenFileStore
 import me.parham1995.notes.data.LifeRepository
+import me.parham1995.notes.data.ObsidianConfigStore
+import me.parham1995.notes.data.PathAndSha
+import me.parham1995.notes.data.PlacesRepository
 import me.parham1995.notes.data.SearchIndex
 import me.parham1995.notes.data.SettingsStore
 import me.parham1995.notes.data.SyncLog
@@ -21,9 +25,16 @@ import me.parham1995.notes.data.VaultIndexer
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultTransports
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.WorkRepository
+import me.parham1995.notes.data.calendar.PhoneCalendars
+import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.NotesDatabase
 import me.parham1995.notes.data.database.VaultEntity
 import me.parham1995.notes.data.git.SshKeyStore
+import me.parham1995.notes.feature.board.BoardViewModel
+import me.parham1995.notes.feature.calendar.CalendarViewModel
+import me.parham1995.notes.feature.tasks.UpcomingViewModel
+import me.parham1995.notes.feature.today.TodayViewModel
 import me.parham1995.notes.sync.Author
 import me.parham1995.notes.sync.TextEdit
 import me.parham1995.notes.sync.VaultWriter
@@ -46,8 +57,21 @@ internal class ShoppingVault {
     private val files = VaultFileStore(context)
     private val log = SyncLog(database.syncLogDao())
     private val unwritten = UnwrittenEdits()
+    private val config = ObsidianConfigStore(files, database.noteDao(), database.syncStateDao(), log)
     val settings = SettingsStore(context)
     val remote = Remote()
+
+    private val indexer =
+        VaultIndexer(
+            files = files,
+            notes = database.noteDao(),
+            links = database.linkDao(),
+            headings = database.headingDao(),
+            tasks = database.taskDao(),
+            index = database.indexDao(),
+            search = SearchIndex(database),
+            aliases = database.aliasDao(),
+        )
 
     val writes =
         VaultWriteRepository(
@@ -56,17 +80,7 @@ internal class ShoppingVault {
             pending = database.pendingEditDao(),
             blobs = database.blobDao(),
             files = files,
-            indexer =
-                VaultIndexer(
-                    files = files,
-                    notes = database.noteDao(),
-                    links = database.linkDao(),
-                    headings = database.headingDao(),
-                    tasks = database.taskDao(),
-                    index = database.indexDao(),
-                    search = SearchIndex(database),
-                    aliases = database.aliasDao(),
-                ),
+            indexer = indexer,
             transports =
                 object : VaultTransports(
                     settings = settings,
@@ -118,7 +132,41 @@ internal class ShoppingVault {
                     blobs = database.blobDao(),
                     log = log,
                 ),
+            shopping = life,
         )
+
+    val work =
+        WorkRepository(
+            tasks = database.taskDao(),
+            notes = database.noteDao(),
+            aliases = database.aliasDao(),
+            config = config,
+            files = files,
+            blobs = database.blobDao(),
+            shopping = life,
+        )
+
+    /** The board of the vault being read. */
+    fun board() = BoardViewModel(repository, writes, SavedStateHandle(), config, work, places(), life)
+
+    fun upcoming() = UpcomingViewModel(repository, writes, work, settings, places())
+
+    fun today() = TodayViewModel(repository, writes, places(), work, calendar())
+
+    fun agenda() = CalendarViewModel(PhoneCalendars(context), settings, repository)
+
+    private fun places() = PlacesRepository(settings, config, database.noteDao(), files, database.syncStateDao())
+
+    private fun calendar() = TodayCalendarSource(settings, PhoneCalendars(context), files, database.syncStateDao())
+
+    /** Writes [others] beside the shopping note of vault [id] and indexes them all, as a sync does. */
+    suspend fun index(
+        id: Long,
+        others: Map<String, String>,
+    ) {
+        others.forEach { (path, text) -> files.write(id, path, text.toByteArray()) }
+        indexer.indexAll(id, (others.keys + NOTE).map { PathAndSha(it, "sha") })
+    }
 
     /** A vault whose shopping note holds [text]; null for one that names none. */
     suspend fun add(

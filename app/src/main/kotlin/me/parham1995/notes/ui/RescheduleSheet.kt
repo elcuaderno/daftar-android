@@ -74,6 +74,8 @@ fun RescheduleSheet(
     onDismiss: () -> Unit,
     /** False where the vault cannot be written: then only a reminder is offered. */
     canMove: Boolean = true,
+    /** Whether today is offered too, before the later days: for a task filed under another day. */
+    offerToday: Boolean = false,
     /** A reminder at a time, kept on the phone; null where there is nothing to remind about. */
     onRemind: ((LocalDateTime) -> Unit)? = null,
     /**
@@ -138,6 +140,7 @@ fun RescheduleSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
+                if (offerToday) Choice(stringResource(R.string.tasks_view_today), today) { onChoose(today) }
                 Choice(stringResource(R.string.reschedule_tomorrow), choices.tomorrow) { onChoose(choices.tomorrow) }
                 Choice(stringResource(R.string.reschedule_weekend), choices.weekend) { onChoose(choices.weekend) }
                 Choice(stringResource(R.string.reschedule_next_week), choices.nextWeek) { onChoose(choices.nextWeek) }

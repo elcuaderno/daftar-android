@@ -28,17 +28,19 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import me.parham1995.notes.R
 import me.parham1995.notes.data.LifeRepository
 import me.parham1995.notes.data.PinnedNotes
 import me.parham1995.notes.data.SettingsStore
-import me.parham1995.notes.data.TaskBucket
-import me.parham1995.notes.data.TaskBuckets
 import me.parham1995.notes.data.VaultRepository
+import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.VaultWriteRepository
+import me.parham1995.notes.data.WorkRepository
 import me.parham1995.notes.data.database.TaskRow
-import me.parham1995.notes.data.runCatchingUnlessCancelled
+import me.parham1995.notes.markdown.DoTodayKind
+import me.parham1995.notes.markdown.TodayLists
 import java.time.LocalDate
 
 /**
@@ -58,6 +60,8 @@ interface WidgetEntryPoint {
     fun vaultWriteRepository(): VaultWriteRepository
 
     fun lifeRepository(): LifeRepository
+
+    fun workRepository(): WorkRepository
 }
 
 internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
@@ -71,9 +75,9 @@ internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
  * and a `+1` that moves it to tomorrow, the two things the task list's swipes
  * do; a read-only vault gets the list alone.
  *
- * A count first and a few lines after it. The vault this was built for has 120
- * overdue tasks, so a widget that tried to list them would be a wall of text
- * that says less than the number does.
+ * A count first and a few lines after it, the day's own tasks before those
+ * that slipped. The vault this was built for has 120 tasks whose day passed,
+ * so a widget that listed those first would never show today's.
  *
  * Composed once per size the host may show it at, so a widget stretched to
  * half the home screen lists more than a small one.
@@ -87,31 +91,21 @@ class TasksAppWidget : GlanceAppWidget() {
     ) {
         val entry = context.widgetEntryPoint()
         val colors = entry.widgetColors()
-        val today = LocalDate.now()
-        val open =
-            runCatchingUnlessCancelled { entry.vaultRepository().openTasks().first() }
-                .getOrDefault(emptyList())
-        // Every open task is in the vault being read, so one answer serves every row.
-        val writable =
-            runCatchingUnlessCancelled {
-                entry.vaultRepository().activeVaultId.first() in entry.vaultWriteRepository().writable.first()
-            }.getOrDefault(false)
-        val model =
-            TasksModel(
-                open.size,
-                open.filter { TaskBuckets.of(it.actionableOn, today) in PRESSING },
-                today,
-                writable,
-            )
+        val models = entry.tasksModels()
+        val first = models.firstOr(TasksModel(today = LocalDate.now()))
         provideContent {
-            GlanceTheme(entry.liveColors(colors)) { TasksContent(model) }
+            GlanceTheme(entry.liveColors(colors)) { TasksContent(models.live(first)) }
         }
     }
-
-    private companion object {
-        val PRESSING = setOf(TaskBucket.OVERDUE, TaskBucket.TODAY)
-    }
 }
+
+/** What the tasks widget draws, of the vault being read, again whenever its tasks or the day change. */
+private fun WidgetEntryPoint.tasksModels(): Flow<TasksModel> =
+    combine(
+        workRepository().work(vaultRepository().activeVaultId),
+        vaultWriteRepository().writable,
+        LifeRepository.days(),
+    ) { work, writable, today -> TasksModel.of(work, today, work.vaultId in writable) }
 
 /**
  * The provider the manifest names. A placed widget is bound to its provider's
@@ -124,24 +118,49 @@ class TasksWidget : GlanceAppWidgetReceiver() {
 
 /** Everything the tasks widget draws from: how many are open, which press, and what day it is. */
 internal data class TasksModel(
-    val openCount: Int,
-    /** Overdue and due today, in the order the task list shows them. */
-    val due: List<TaskRow>,
+    val openCount: Int = 0,
+    /** Today's Do today: overdue, due and in progress, each with why it is there. */
+    val doToday: List<Pair<TaskRow, DoTodayKind>> = emptyList(),
+    /** What was scheduled for a day that passed, after the rest. */
+    val slipped: List<TaskRow> = emptyList(),
     val today: LocalDate,
     /** Whether the rows offer to tick and to push: the credential can push and an author is set. */
     val writable: Boolean = false,
-)
+) {
+    companion object {
+        /** The lists of the Today page ([TodayLists]), so that the widget and the page agree. */
+        fun of(
+            work: VaultWork,
+            today: LocalDate,
+            writable: Boolean,
+        ): TasksModel {
+            val items = work.items
+            val lists = TodayLists.of(items, today)
+
+            fun row(i: Int) = work.row(i)?.toTaskRow()
+            return TasksModel(
+                openCount = items.tasks.indices.count(items::isListed),
+                doToday = lists.doToday.mapNotNull { item -> row(item.task)?.let { it to item.kind } },
+                slipped = lists.slipped.mapNotNull(::row),
+                today = today,
+                writable = writable,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun TasksContent(model: TasksModel) {
     val context = LocalContext.current
     val rows = rowsForSize()
-    val overdue = model.due.count { it.isLate(model.today) }
-    val todayCount = model.due.size - overdue
+    val overdue = model.doToday.count { it.second == DoTodayKind.OVERDUE }
+    val todayCount = model.doToday.size - overdue
     val headline =
         when {
             model.openCount == 0 -> context.getString(R.string.widget_tasks_none)
-            model.due.isEmpty() -> context.getString(R.string.widget_tasks_none_due, model.openCount)
+            model.doToday.isEmpty() && model.slipped.isNotEmpty() ->
+                context.getString(R.string.widget_tasks_slipped, model.slipped.size)
+            model.doToday.isEmpty() -> context.getString(R.string.widget_tasks_none_due, model.openCount)
             overdue == 0 -> context.getString(R.string.widget_tasks_today, todayCount)
             todayCount == 0 -> context.getString(R.string.widget_tasks_overdue, overdue)
             else -> context.getString(R.string.widget_tasks_both, overdue, todayCount)
@@ -169,8 +188,10 @@ internal fun TasksContent(model: TasksModel) {
                 style = TextStyle(color = GlanceTheme.colors.onBackground, fontSize = CAPTURE_SP.sp),
             )
         }
-        Stack(model.due.take(rows), GlanceModifier.padding(top = HEADLINE_GAP_DP.dp)) { task ->
-            val late = task.isLate(model.today)
+        val listed = model.doToday + model.slipped.map { it to null }
+        Stack(listed.take(rows), GlanceModifier.padding(top = HEADLINE_GAP_DP.dp)) { (task, kind) ->
+            // Only a day it was due by makes a task late; one that slipped is only waiting.
+            val late = kind == DoTodayKind.OVERDUE
             val markerColor = if (late) GlanceTheme.colors.error else GlanceTheme.colors.onSurfaceVariant
             // The reason after the text, as a task row draws it; the
             // widget's one line has no room for a second.
@@ -210,10 +231,8 @@ internal fun TasksContent(model: TasksModel) {
     }
 }
 
-private fun TaskRow.isLate(today: LocalDate) = TaskBuckets.of(actionableOn, today) == TaskBucket.OVERDUE
-
 private const val LATE_MARKER = "!"
-private const val DUE_MARKER = "-"
+internal const val DUE_MARKER = "-"
 private const val CAPTURE_SP = 18
 private const val CAPTURE_PAD_START_DP = 10
 private const val CAPTURE_PAD_END_DP = 2

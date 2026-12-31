@@ -26,8 +26,10 @@ import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.calendar.TodayCalendar
 import me.parham1995.notes.data.calendar.TodayCalendarSource
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.feature.tasks.TaskSource
 import me.parham1995.notes.feature.tasks.describe
 import me.parham1995.notes.feature.tasks.describeMove
+import me.parham1995.notes.feature.tasks.taskSources
 import me.parham1995.notes.markdown.DoTodayKind
 import me.parham1995.notes.markdown.Focus
 import me.parham1995.notes.markdown.NextJobEvent
@@ -41,8 +43,10 @@ import me.parham1995.notes.obsidian.DayPlan
 import me.parham1995.notes.obsidian.DayPlanner
 import me.parham1995.notes.obsidian.PlannedTask
 import me.parham1995.notes.obsidian.WorkingDay
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.Said
 import me.parham1995.notes.ui.UiText
+import me.parham1995.notes.ui.addTask
 import me.parham1995.notes.ui.undoSaid
 import me.parham1995.notes.ui.undoable
 import java.time.LocalDate
@@ -89,7 +93,13 @@ data class TodayUiState(
     val elsewhere: List<OtherVault> = emptyList(),
     /** Plan day is offered: the day has a working day and a task to plan (`day-planning.md` §3.6). */
     val canPlan: Boolean = false,
-)
+    /** The files a new task may go in, and the sections of each. */
+    val sources: List<TaskSource> = emptyList(),
+    val sectionsByPath: Map<String, List<String>> = emptyMap(),
+) {
+    /** A new task is offered: the vault can be written and has a task file. */
+    val canAdd: Boolean get() = canWrite && sources.isNotEmpty()
+}
 
 /**
  * Plan day's preview (`day-planning.md` §3.5): the [plan] of [day], the
@@ -149,8 +159,18 @@ class TodayViewModel
             ) { work, places, calendar, writable, said ->
                 build(work, places, calendar, LocalDate.now(), work.vaultId in writable).copy(said = said)
             }.let { base ->
-                combine(base, repository.vaults(), repository.openTaskCounts()) { ui, vaults, counts ->
+                combine(
+                    base,
+                    repository.vaults(),
+                    repository.openTaskCounts(),
+                    repository.openTasks(),
+                ) { ui, vaults, counts, open ->
                     ui.copy(
+                        sources = taskSources(open.groupingBy { it.notePath }.eachCount()),
+                        sectionsByPath =
+                            open.groupBy({ it.notePath }, { it.section }).mapValues { (_, sections) ->
+                                sections.filter { it.isNotBlank() }.distinct()
+                            },
                         elsewhere =
                             vaults
                                 .filter { it.id != ui.places.vaultId }
@@ -172,8 +192,11 @@ class TodayViewModel
             say(writes.undoable({ it.describeMove(date.toString()) }) { writes.rescheduleTask(row, date.toString()) })
         }
 
-        /** A slipped task's Move to Today: its `⏳` set to today (section 7.3). */
-        fun moveToToday(row: TaskRow) = reschedule(row, LocalDate.now())
+        fun addTask(task: NewTask) =
+            viewModelScope.launch {
+                val vaultId = repository.activeVaultId.first()
+                say(writes.undoable({ it.describe() }) { writes.addTask(vaultId, task) })
+            }
 
         fun undo() =
             viewModelScope.launch {
@@ -396,7 +419,7 @@ private fun nextDated(
     keep: (String) -> Boolean,
 ): Pair<String, LocalDate>? =
     items.tasks.indices
-        .filter { items.isOpen(it) && keep(items.tasks[it].path) }
+        .filter { items.isListed(it) && keep(items.tasks[it].path) }
         .mapNotNull { i ->
             WorkItems.dayOf(items.tasks[i])?.takeIf { it.isAfter(today) }?.let {
                 items.tasks[i].text to

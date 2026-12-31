@@ -1,7 +1,9 @@
 package me.parham1995.notes.feature.tasks
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +38,7 @@ class TaskRescheduleTest {
         id: Long,
         text: String,
         line: Int,
+        on: String = "2026-09-01",
     ) = TaskRow(
         id = id,
         noteId = 1,
@@ -44,7 +47,7 @@ class TaskRescheduleTest {
         section = "Home",
         blockIndex = 0,
         line = line,
-        actionableOn = "2026-09-01",
+        actionableOn = on,
         recurring = null,
         notePath = "Tasks/Home.md",
         noteTitle = "Home",
@@ -53,9 +56,9 @@ class TaskRescheduleTest {
 
     private fun show(
         canWrite: Boolean,
+        rows: List<TaskRow> = listOf(row(1, "call the bank", line = 4), row(2, "water the plants", line = 9)),
         onReschedule: (TaskRow, LocalDate) -> Unit,
     ) {
-        val rows = listOf(row(1, "call the bank", line = 4), row(2, "water the plants", line = 9))
         compose.setContent {
             WorkTaskList(
                 groups = listOf(WorkListGroup("Home", "Home", rows = rows)),
@@ -82,6 +85,28 @@ class TaskRescheduleTest {
         assertThat(moved).containsExactly(9 to LocalDate.of(2026, 9, 24))
         // And the sheet is gone once a day is chosen.
         compose.onNodeWithText("Tomorrow").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a task of another day can be moved to today`() {
+        val moved = mutableListOf<Pair<Int, LocalDate>>()
+        show(canWrite = true) { row, date -> moved += row.line to date }
+
+        compose.onNodeWithText("water the plants").performTouchInput { longClick() }
+        compose.onNodeWithText("Today").performClick()
+
+        assertThat(moved).containsExactly(9 to today)
+    }
+
+    @Test
+    fun `a task of today is not offered today`() {
+        show(canWrite = true, rows = listOf(row(1, "call the bank", line = 4, on = "$today"))) { _, _ -> }
+
+        compose.onNodeWithText("call the bank").performTouchInput { longClick() }
+
+        compose.onNodeWithText("Tomorrow").assertExists()
+        // The row's own day, and no choice in the sheet.
+        compose.onAllNodesWithText("Today").assertCountEquals(1)
     }
 
     @Test

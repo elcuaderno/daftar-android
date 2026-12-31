@@ -10,6 +10,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import me.parham1995.notes.MainActivity
 import me.parham1995.notes.data.TaskDigestWorker
 import me.parham1995.notes.feature.capture.CaptureActivity
+import me.parham1995.notes.feature.shopping.ShoppingShareActivity
 import me.parham1995.notes.navigation.EXTRA_OPEN
 import me.parham1995.notes.navigation.PLACE_PREFIX
 import me.parham1995.notes.navigation.TRACKER_PREFIX
@@ -52,6 +53,18 @@ internal object WidgetIntents {
         launch(context)
             ?.putExtra(EXTRA_OPEN, TRACKER_PREFIX + id)
             ?.setData("daftar://trackers/${encode(id)}".toUri())
+
+    /** The Shopping List page. */
+    fun openShopping(context: Context): Intent? =
+        launch(context)
+            ?.putExtra(EXTRA_OPEN, PLACE_PREFIX + Place.SHOPPING.id)
+            ?.setData("daftar://widget/shopping".toUri())
+
+    /** The sheet a shared list is looked over in, with nothing in it yet. */
+    fun addToBuy(context: Context): Intent =
+        Intent(context, ShoppingShareActivity::class.java)
+            .setData("daftar://widget/shopping-add".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** One note by id, inside the vault being read. */
     fun openNote(

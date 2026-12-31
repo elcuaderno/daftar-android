@@ -1,7 +1,6 @@
 package me.parham1995.notes.widget
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -21,9 +20,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.padding
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import me.parham1995.notes.R
 import me.parham1995.notes.data.TrackerLog
 import me.parham1995.notes.data.WriteResult
@@ -160,10 +157,7 @@ class LogCheck : ActionCallback {
                 .firstOrNull { it.id == parameters[TRACKER] }
         val result = tracker?.let { entry.vaultWriteRepository().logTracker(vault, it, LocalDate.now(), "") }
         if (result == null || result is WriteResult.Refused) {
-            // Said as a toast: there is no screen open to say it on.
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, R.string.widget_tracker_failed, Toast.LENGTH_LONG).show()
-            }
+            context.sayFailed(R.string.widget_tracker_failed)
         }
         TrackersAppWidget().updateAll(context)
     }

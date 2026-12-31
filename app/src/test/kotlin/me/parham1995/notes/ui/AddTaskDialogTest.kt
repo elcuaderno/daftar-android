@@ -83,6 +83,15 @@ class AddTaskDialogTest {
     }
 
     @Test
+    fun `a task added on Today is for today, and a day in the line still wins`() {
+        val today = LocalDate.of(2026, 11, 25)
+        val form = AddTaskState("Tasks/Work.md", today = today, scheduledDays = 0, scheduledToday = true)
+        assertThat(line(form)).isEqualTo("- [ ] Call ➕ 2026-11-25 ⏳ 2026-11-25")
+        form.text = "Call tomorrow"
+        assertThat(form.task(emptyList(), emptyList())?.scheduled).isEqualTo("2026-11-26")
+    }
+
+    @Test
     fun `the scheduled day can be taken off`() {
         show()
         compose.onNodeWithText(LocalDate.now().plusDays(3).toString()).assertExists()

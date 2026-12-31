@@ -2,6 +2,7 @@ package me.parham1995.notes.widget
 
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
@@ -86,14 +87,16 @@ internal object TaskActions {
         val writes = entry.vaultWriteRepository()
         val result = act(parameters, entry.vaultRepository()::tasksIn) { write(writes, it) }
         if (result == null || result is WriteResult.Refused) {
-            // Said as a toast: there is no screen open to say it on.
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, R.string.widget_task_failed, Toast.LENGTH_LONG).show()
-            }
+            context.sayFailed(R.string.widget_task_failed)
         }
         TasksAppWidget().updateAll(context)
     }
 }
+
+/** Says why a widget's tap did nothing: a toast, since there is no screen open to say it on. */
+internal suspend fun Context.sayFailed(
+    @StringRes text: Int,
+) = withContext(Dispatchers.Main) { Toast.makeText(this@sayFailed, text, Toast.LENGTH_LONG).show() }
 
 /**
  * The task on [line] when its text still reads [text], and otherwise the

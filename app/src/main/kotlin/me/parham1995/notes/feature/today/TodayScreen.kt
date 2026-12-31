@@ -75,8 +75,10 @@ import me.parham1995.notes.obsidian.Tracker
 import me.parham1995.notes.reminder.ReminderViewModel
 import me.parham1995.notes.reminder.forReading
 import me.parham1995.notes.reminder.rememberReminderSaid
+import me.parham1995.notes.ui.AddTaskDialog
 import me.parham1995.notes.ui.EmptyStateView
 import me.parham1995.notes.ui.FocusChip
+import me.parham1995.notes.ui.NewTask
 import me.parham1995.notes.ui.PageTopBar
 import me.parham1995.notes.ui.SaidEffect
 import me.parham1995.notes.ui.SectionHeader
@@ -158,6 +160,7 @@ fun TodayScreen(
                         )
                     }
                 },
+                actions = { NewTodayTask(state, viewModel::addTask) },
                 scrollBehavior = bar,
             )
         },
@@ -168,7 +171,6 @@ fun TodayScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             onComplete = viewModel::complete,
             onReschedule = viewModel::reschedule,
-            onMoveToToday = viewModel::moveToToday,
             onOpen = { onOpenHeading(it.noteId, it.section.takeIf(String::isNotBlank)) },
             onOpenUpcoming = onOpenUpcoming,
             onOpenJobSearch = onOpenJobSearch,
@@ -189,6 +191,34 @@ fun TodayScreen(
     }
 }
 
+/**
+ * New Task on Today's bar (`redesign.md`, section 7), its `⏳` at today. In
+ * the bar rather than over Do today, which is not drawn on the empty day this
+ * is wanted on. Nothing where a task cannot be added.
+ */
+@Composable
+internal fun NewTodayTask(
+    state: TodayUiState,
+    onAdd: (NewTask) -> Unit,
+) {
+    if (!state.canAdd) return
+    var adding by remember { mutableStateOf(false) }
+    if (adding) {
+        AddTaskDialog(
+            files = state.sources.map { it.name to it.path },
+            initialPath = state.sources.first().path,
+            sectionsOf = { state.sectionsByPath[it].orEmpty() },
+            onDismiss = { adding = false },
+            onAdd = onAdd,
+            scheduledToday = true,
+            areas = state.places.areas.areas,
+        )
+    }
+    IconButton(onClick = { adding = true }) {
+        LucideGlyph("plus", contentDescription = stringResource(R.string.tasks_add))
+    }
+}
+
 /** The page under the header, apart from the screen so a test can draw it from a state. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -197,7 +227,6 @@ internal fun TodayPage(
     calendar: TodayCalendar,
     onComplete: (TaskRow) -> Unit,
     onReschedule: (TaskRow, LocalDate) -> Unit,
-    onMoveToToday: (TaskRow) -> Unit,
     onOpen: (TaskRow) -> Unit,
     onOpenUpcoming: () -> Unit,
     onOpenPath: (String) -> Unit,
@@ -225,7 +254,6 @@ internal fun TodayPage(
     var held by remember { mutableStateOf<TaskRow?>(null) }
     val menu = TaskMenuWork(marks = state.marks, onClearTime = onClearTime.takeIf { state.canWrite })
     held?.let { row ->
-        val slipped = row in state.slipped
         HeldTask(
             row,
             today,
@@ -233,7 +261,6 @@ internal fun TodayPage(
             menu,
             onReschedule,
             onRemind = onRemind,
-            onMoveToToday = onMoveToToday.takeIf { slipped },
         ) { held = null }
     }
     val places = state.places

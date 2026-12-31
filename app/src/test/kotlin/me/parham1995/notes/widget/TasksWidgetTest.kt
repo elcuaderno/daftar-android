@@ -18,9 +18,16 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.R
 import me.parham1995.notes.data.ThemeChoice
+import me.parham1995.notes.data.VaultWork
 import me.parham1995.notes.data.WriteResult
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.database.WorkTaskRow
 import me.parham1995.notes.feature.capture.CaptureActivity
+import me.parham1995.notes.markdown.DoTodayKind
+import me.parham1995.notes.markdown.MarkdownParser
+import me.parham1995.notes.markdown.TaskExtractor
+import me.parham1995.notes.markdown.WorkItems
+import me.parham1995.notes.markdown.WorkTask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -74,8 +81,12 @@ class TasksWidgetTest {
     @Test
     fun `the headline counts what is late and what is due, and marks the late ones`() =
         runGlanceAppWidgetUnitTest {
-            val due = listOf(task(1, "Pay rent", today.minusDays(3)), task(2, "Call the plumber", today))
-            draw(TasksModel(openCount = 9, due = due, today = today))
+            val due =
+                listOf(
+                    task(1, "Pay rent", today.minusDays(3)) to DoTodayKind.OVERDUE,
+                    task(2, "Call the plumber", today) to DoTodayKind.DUE,
+                )
+            draw(TasksModel(openCount = 9, doToday = due, today = today))
 
             onNode(hasText(context.getString(R.string.widget_tasks_both, 1, 1))).assertExists()
             onNode(hasText("Pay rent")).assertExists()
@@ -86,7 +97,7 @@ class TasksWidgetTest {
     @Test
     fun `open tasks with nothing due are counted, not listed`() =
         runGlanceAppWidgetUnitTest {
-            draw(TasksModel(openCount = 4, due = emptyList(), today = today))
+            draw(TasksModel(openCount = 4, today = today))
 
             onNode(hasText(context.getString(R.string.widget_tasks_none_due, 4))).assertExists()
             onNode(hasText("!")).assertDoesNotExist()
@@ -95,16 +106,102 @@ class TasksWidgetTest {
     @Test
     fun `nothing open says so`() =
         runGlanceAppWidgetUnitTest {
-            draw(TasksModel(openCount = 0, due = emptyList(), today = today))
+            draw(TasksModel(openCount = 0, today = today))
 
             onNode(hasText(context.getString(R.string.widget_tasks_none))).assertExists()
         }
 
+    /** The widget's model of the notes [notes], by their paths. */
+    private fun model(
+        vararg notes: Pair<String, String>,
+        shopping: String? = null,
+    ): TasksModel {
+        val parsed =
+            notes.flatMap { (path, text) ->
+                TaskExtractor.extract(MarkdownParser.parseNote(text)).map { path to it }
+            }
+        val rows =
+            parsed.mapIndexed { i, (path, task) ->
+                WorkTaskRow(
+                    id = i + 1L,
+                    noteId = 1,
+                    text = task.text,
+                    state = task.state.name,
+                    section = task.section,
+                    blockIndex = 0,
+                    line = task.line,
+                    actionableOn = task.due ?: task.scheduled,
+                    recurring = null,
+                    notePath = path,
+                    noteTitle = path,
+                    vaultId = 1,
+                    status = task.status.toString(),
+                    reason = null,
+                    start = null,
+                    scheduled = task.scheduled,
+                    due = task.due,
+                    priority = null,
+                    taskId = null,
+                    dependsOn = "",
+                    waiting = null,
+                    epic = null,
+                    parentLine = null,
+                    headingLinks = "",
+                )
+            }
+        val tasks = parsed.mapIndexed { i, (path, task) -> WorkTask.of(path, task, key = i + 1L) }
+        val work = VaultWork(1, WorkItems(tasks, emptyList(), shopping = shopping), rows.associateBy { it.id })
+        return TasksModel.of(work, today, writable = false)
+    }
+
+    @Test
+    fun `today's tasks come before those that slipped, however old they are`() =
+        runGlanceAppWidgetUnitTest {
+            val old = (1..9).joinToString("") { "- [ ] Old chore $it ⏳ 2026-03-0$it\n" }
+            val model =
+                model(
+                    "Home.md" to old + "- [ ] Water the beds ⏳ 2026-10-02\n- [/] Paint\n- [ ] Pay rent 📅 2026-09-30\n",
+                )
+            assertEquals(listOf("Pay rent", "Water the beds", "Paint"), model.doToday.map { it.first.text })
+            assertEquals(9, model.slipped.size)
+            draw(model)
+
+            onNode(hasText(context.getString(R.string.widget_tasks_both, 1, 2))).assertExists()
+            onNode(hasText("Pay rent")).assertExists()
+            onNode(hasText("Water the beds")).assertExists()
+            onNode(hasText("Paint")).assertExists()
+            onAllNodes(hasText("Old chore")).assertCountEquals(rowsForHeight(110) - 3)
+        }
+
+    @Test
+    fun `a scheduled day that passed is not late, and with nothing else the headline says what slipped`() =
+        runGlanceAppWidgetUnitTest {
+            draw(model("Home.md" to "- [ ] Order bulbs ⏳ 2026-09-20\n- [ ] Read ⏳ 2026-12-01\n"))
+
+            onNode(hasText(context.getString(R.string.widget_tasks_slipped, 1))).assertExists()
+            onNode(hasText("Order bulbs")).assertExists()
+            onNode(hasText("!")).assertDoesNotExist()
+        }
+
+    @Test
+    fun `the shopping list is neither listed nor counted`() {
+        val notes =
+            arrayOf(
+                "Home.md" to "- [ ] Water the beds ⏳ 2026-10-02\n",
+                "Shopping.md" to "- [ ] Lamp ⏳ 2026-10-02\n- [ ] Rope ⏳ 2026-09-01\n",
+            )
+        val left = model(*notes, shopping = "Shopping.md")
+        assertEquals(listOf("Water the beds"), left.doToday.map { it.first.text })
+        assertEquals(emptyList<TaskRow>(), left.slipped)
+        assertEquals(1, left.openCount)
+        assertEquals(3, model(*notes).openCount)
+    }
+
     @Test
     fun `the rows follow the height`() =
         runGlanceAppWidgetUnitTest {
-            val due = (1..10).map { task(it.toLong(), "Chore $it", today) }
-            draw(TasksModel(openCount = 10, due = due, today = today), height = 110.dp)
+            val due = (1..10).map { task(it.toLong(), "Chore $it", today) to DoTodayKind.DUE }
+            draw(TasksModel(openCount = 10, doToday = due, today = today), height = 110.dp)
 
             onAllNodes(hasText("Chore ")).assertCountEquals(rowsForHeight(110))
         }
@@ -112,8 +209,8 @@ class TasksWidgetTest {
     @Test
     fun `a tall widget lists every pressing task`() =
         runGlanceAppWidgetUnitTest {
-            val due = (1..10).map { task(it.toLong(), "Chore $it", today) }
-            draw(TasksModel(openCount = 10, due = due, today = today), height = 344.dp)
+            val due = (1..10).map { task(it.toLong(), "Chore $it", today) to DoTodayKind.DUE }
+            draw(TasksModel(openCount = 10, doToday = due, today = today), height = 344.dp)
 
             onAllNodes(hasText("Chore ")).assertCountEquals(10)
         }
@@ -121,7 +218,13 @@ class TasksWidgetTest {
     @Test
     fun `the widget opens the task list, and its glyph the capture sheet`() =
         runGlanceAppWidgetUnitTest {
-            draw(TasksModel(openCount = 1, due = listOf(task(1, "Pay rent", today)), today = today))
+            draw(
+                TasksModel(
+                    openCount = 1,
+                    doToday = listOf(task(1, "Pay rent", today) to DoTodayKind.DUE),
+                    today = today,
+                ),
+            )
 
             onNode(hasStartActivityClickAction(WidgetIntents.openTasks(context)!!)).assertExists()
             onNode(hasText(context.getString(R.string.widget_capture_glyph)))
@@ -133,7 +236,8 @@ class TasksWidgetTest {
         runGlanceAppWidgetUnitTest {
             val rent = task(1, "Pay rent", today.minusDays(3))
             val plumber = task(2, "Call the plumber", today).copy(line = 7)
-            draw(TasksModel(openCount = 2, due = listOf(rent, plumber), today = today, writable = true))
+            val doToday = listOf(rent to DoTodayKind.OVERDUE, plumber to DoTodayKind.DUE)
+            draw(TasksModel(openCount = 2, doToday = doToday, today = today, writable = true))
 
             onNode(hasContentDescription(context.getString(R.string.widget_task_tick, "Pay rent")))
                 .assertHasRunCallbackClickAction<TickTask>(TaskActions.parametersOf(rent))
@@ -151,7 +255,14 @@ class TasksWidgetTest {
     @Test
     fun `a vault that cannot be written offers no actions`() =
         runGlanceAppWidgetUnitTest {
-            draw(TasksModel(openCount = 1, due = listOf(task(1, "Pay rent", today)), today = today, writable = false))
+            draw(
+                TasksModel(
+                    openCount = 1,
+                    doToday = listOf(task(1, "Pay rent", today) to DoTodayKind.DUE),
+                    today = today,
+                    writable = false,
+                ),
+            )
 
             onAllNodes(hasText(context.getString(R.string.widget_task_box_glyph))).assertCountEquals(0)
             onAllNodes(hasText(context.getString(R.string.widget_task_push_glyph))).assertCountEquals(0)

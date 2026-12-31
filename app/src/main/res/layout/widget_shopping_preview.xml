@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What the picker shows for the shopping widget on Android 12 and up: the
+    list's name and a few boxes, with bars for the items, so it reads the same
+    in every language and shows nobody's list. The trackers widget's preview
+    says why a picker needs one.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/place_shopping"
+        android:textColor="@color/naz_white"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:alpha="0.8"
+            android:text="@string/widget_task_box_glyph"
+            android:textColor="@color/naz_white"
+            android:textSize="16sp" />
+
+        <FrameLayout
+            android:layout_width="110dp"
+            android:layout_height="6dp"
+            android:alpha="0.6"
+            android:background="@drawable/widget_preview_line" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:alpha="0.8"
+            android:text="@string/widget_task_box_glyph"
+            android:textColor="@color/naz_white"
+            android:textSize="16sp" />
+
+        <FrameLayout
+            android:layout_width="80dp"
+            android:layout_height="6dp"
+            android:alpha="0.6"
+            android:background="@drawable/widget_preview_line" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:alpha="0.8"
+            android:text="@string/widget_task_box_glyph"
+            android:textColor="@color/naz_white"
+            android:textSize="16sp" />
+
+        <FrameLayout
+            android:layout_width="130dp"
+            android:layout_height="6dp"
+            android:alpha="0.6"
+            android:background="@drawable/widget_preview_line" />
+    </LinearLayout>
+</LinearLayout>

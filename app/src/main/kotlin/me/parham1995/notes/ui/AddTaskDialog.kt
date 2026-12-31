@@ -117,10 +117,20 @@ fun AddTaskDialog(
     initialSection: String = "",
     /** How many days after today ⏳ starts at; 0 starts with none (`tasks.default_scheduled`). */
     scheduledDays: Int = WriteSettings.DEFAULT_SCHEDULED_DAYS,
+    /** Starts ⏳ at today whatever [scheduledDays] says: a task added on Today is for today. */
+    scheduledToday: Boolean = false,
     /** The vault's areas, which an `@word` in the line names. */
     areas: List<Area> = emptyList(),
 ) {
-    val form = remember { AddTaskState(initialPath, initialSection, scheduledDays = scheduledDays) }
+    val form =
+        remember {
+            AddTaskState(
+                initialPath,
+                initialSection,
+                scheduledDays = scheduledDays,
+                scheduledToday = scheduledToday,
+            )
+        }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf(false) }
     val add = { close: Boolean ->
@@ -273,13 +283,15 @@ const val ADD_TASK_TAG = "add-task"
 /**
  * What the New task form holds while it is open: ➕ [today], and ⏳
  * [scheduledDays] after it when that is more than 0 (`new-task.md`,
- * `tasks.default_scheduled` in `more-vault-settings.md`).
+ * `tasks.default_scheduled` in `more-vault-settings.md`), or at [today]
+ * itself with [scheduledToday].
  */
 class AddTaskState(
     path: String,
     section: String = "",
     today: LocalDate = LocalDate.now(),
     scheduledDays: Int = WriteSettings.DEFAULT_SCHEDULED_DAYS,
+    scheduledToday: Boolean = false,
 ) {
     var path by mutableStateOf(path)
     var section by mutableStateOf(section)
@@ -289,7 +301,9 @@ class AddTaskState(
     var created by mutableStateOf<LocalDate?>(today)
 
     /** The scheduled day; null leaves ⏳ off the line. */
-    var scheduled by mutableStateOf(today.takeIf { scheduledDays > 0 }?.plusDays(scheduledDays.toLong()))
+    var scheduled by mutableStateOf(
+        if (scheduledToday) today else today.takeIf { scheduledDays > 0 }?.plusDays(scheduledDays.toLong()),
+    )
 
     private val day = today
 

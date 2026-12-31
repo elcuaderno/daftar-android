@@ -409,10 +409,9 @@ internal fun HeldTask(
     menu: TaskMenuWork,
     onReschedule: (TaskRow, LocalDate) -> Unit,
     onRemind: ((TaskRow, LocalDateTime) -> Unit)? = null,
-    /** Today's Move to Today for a slipped task (`redesign.md`, section 7.3); null elsewhere. */
-    onMoveToToday: ((TaskRow) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
+    val filed = row.actionableOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     RescheduleSheet(
         today = today,
         onChoose = { date ->
@@ -421,6 +420,7 @@ internal fun HeldTask(
         },
         onDismiss = onDismiss,
         canMove = canWrite,
+        offerToday = filed != today,
         onRemind =
             onRemind?.let { remind ->
                 { at: LocalDateTime ->
@@ -429,17 +429,9 @@ internal fun HeldTask(
                 }
             },
         about = { TaskDayLine(row, Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) },
-        filed = row.actionableOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        filed = filed,
         extra = {
             Column {
-                if (canWrite && onMoveToToday != null) {
-                    TextButton(
-                        onClick = {
-                            onDismiss()
-                            onMoveToToday(row)
-                        },
-                    ) { Text(stringResource(R.string.today_move_to_today)) }
-                }
                 val clear = menu.onClearTime
                 if (clear != null && TaskTime.parse(row.text) != null) {
                     TextButton(

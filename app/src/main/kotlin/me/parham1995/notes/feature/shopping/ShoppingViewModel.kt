@@ -217,7 +217,8 @@ internal fun rows(
 
 private fun ParsedTask.isSame(other: ParsedTask) = text == other.text && section == other.section
 
-private fun ParsedTask.row(list: Shopping) =
+/** The row the write path takes, to change this item of [list]. */
+internal fun ParsedTask.row(list: Shopping) =
     TaskRow(
         id = 0,
         noteId = 0,

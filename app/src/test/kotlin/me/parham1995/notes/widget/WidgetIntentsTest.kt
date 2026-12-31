@@ -1,8 +1,12 @@
 package me.parham1995.notes.widget
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import me.parham1995.notes.feature.shopping.ShoppingShare
+import me.parham1995.notes.feature.shopping.ShoppingShareActivity
 import me.parham1995.notes.navigation.LaunchRequest
 import me.parham1995.notes.navigation.launchRequest
 import org.junit.Test
@@ -43,6 +47,29 @@ class WidgetIntentsTest {
     @Test
     fun `the app as it was left asks for nothing in particular`() {
         assertThat(launchRequest(WidgetIntents.openApp(context), restoring = false)).isNull()
+    }
+
+    @Test
+    fun `the shopping widget opens its page, and its plus the sheet with nothing in it`() {
+        assertThat(launchRequest(WidgetIntents.openShopping(context), restoring = false))
+            .isEqualTo(LaunchRequest(screen = "place:shopping"))
+        val add = WidgetIntents.addToBuy(context)
+        assertThat(add.component?.className).isEqualTo(ShoppingShareActivity::class.java.name)
+        assertThat(ShoppingShare.items(add)).isEmpty()
+    }
+
+    @Test
+    fun `the shopping widget's page and plus are pending intents of their own`() {
+        fun pending(intent: Intent?) =
+            PendingIntent.getActivity(context, 0, checkNotNull(intent), PendingIntent.FLAG_IMMUTABLE)
+        val all =
+            listOf(
+                WidgetIntents.openShopping(context),
+                WidgetIntents.addToBuy(context),
+                WidgetIntents.openTrackers(context),
+                WidgetIntents.openTasks(context),
+            )
+        assertThat(all.map(::pending).distinct()).hasSize(all.size)
     }
 
     @Test
