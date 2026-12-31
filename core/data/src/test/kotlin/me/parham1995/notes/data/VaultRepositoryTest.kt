@@ -4,6 +4,7 @@ import androidx.room.useReaderConnection
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.data.database.NotesDatabase
@@ -62,6 +63,7 @@ class VaultRepositoryTest {
                 tags = database.tagDao(),
                 aliases = database.aliasDao(),
                 hidden = testHiddenFiles(database, files),
+                shopping = { vault -> vault.map(shopping::get) },
             )
     }
 
@@ -69,6 +71,9 @@ class VaultRepositoryTest {
     fun tearDown() {
         database.close()
     }
+
+    /** The shopping list's note of each vault that has one. */
+    private val shopping = mutableMapOf<Long, String>()
 
     private suspend fun index(vararg notes: Pair<String, String>) = indexInto(first, *notes)
 
@@ -502,6 +507,34 @@ class VaultRepositoryTest {
             assertThat(due.map { it.text }).containsExactly("today", "also today").inOrder()
             assertThat(due.map { it.noteTitle }).containsExactly("Apollo", "Chores").inOrder()
             assertThat(due.map { it.vaultId }).containsExactly(first, second).inOrder()
+        }
+
+    @Test
+    fun `the lists and the counts leave out each vault's own shopping list and no other's`() =
+        runTest {
+            val day = "2026-09-23"
+            shopping[first] = "Shopping.md"
+            index(
+                "Shopping.md" to "- [ ] Eggs ⏳ 2026-01-01\n- [ ] Bread 📅 $day\n- [ ] Rice\n",
+                "Home.md" to "- [ ] Call Sara ⏳ $day\n- [ ] Water the fern 📅 2026-01-02\n",
+            )
+            // The same path in a vault whose setting does not name it, and a vault with nothing but its list.
+            indexInto(second, "Shopping.md" to "- [ ] Paint the fence 📅 $day\n- [ ] Oil the gate 📅 2026-01-01\n")
+            shopping[3L] = "List.md"
+            indexInto(3L, "List.md" to "- [ ] Tea 📅 $day\n")
+
+            assertThat(repository.openTasks().first().map { it.text })
+                .containsExactly("Water the fern", "Call Sara")
+                .inOrder()
+            assertThat(repository.openTaskDays().first()).hasSize(2)
+            assertThat(repository.openTaskCounts().first()).containsExactly(first, 2, second, 2)
+            assertThat(repository.overdueCount(day)).isEqualTo(2)
+            assertThat(repository.dueToday(day).map { it.text }).containsExactly("Call Sara", "Paint the fence")
+            assertThat(repository.dueTodayCount(day)).isEqualTo(2)
+            assertThat(repository.dueOrLate(day).map { it.text })
+                .containsExactly("Call Sara", "Water the fern", "Paint the fence", "Oil the gate")
+            // What asks for tasks by name still has them.
+            assertThat(repository.queryableTasks(first).first()).hasSize(5)
         }
 
     @Test

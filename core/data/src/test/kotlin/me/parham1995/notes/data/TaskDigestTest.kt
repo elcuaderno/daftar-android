@@ -1,13 +1,22 @@
 package me.parham1995.notes.data
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
+import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import me.parham1995.notes.data.database.NotesDatabase
 import me.parham1995.notes.data.database.TaskRow
+import me.parham1995.notes.data.database.VaultEntity
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
 
 /**
  * What the digest's notifications say, read back off the notifications
@@ -79,6 +88,104 @@ class TaskDigestTest {
         assertThat(overdue.channelId).isEqualTo(TaskDigestWorker.OVERDUE_CHANNEL_ID)
         assertThat(due.channelId).isNotEqualTo(overdue.channelId)
         assertThat(TaskDigestWorker.DUE_NOTIFICATION_ID).isNotEqualTo(TaskDigestWorker.OVERDUE_NOTIFICATION_ID)
+    }
+
+    /** The worker's run on two vaults whose notes have the same paths, where the first alone names its shopping list. */
+    @Test
+    fun `the digest leaves out the shopping list of the vault that names it, with a filter and without`() =
+        runTest {
+            context.settingsDataStore.edit { it.clear() }
+            val database = testDatabase()
+            val files = VaultFileStore(context)
+            val today = LocalDate.now()
+            val list = "- [ ] Eggs 📅 $today\n- [ ] Bread 📅 ${today.minusDays(1)}\n"
+            val home = "- [ ] Call Sara 📅 $today\n- [ ] Water the fern 📅 ${today.minusDays(1)}\n"
+            listOf(1L, 2L).forEach { id ->
+                database.vaultDao().insert(VaultEntity(id = id, owner = "someone", repo = "garden$id", name = "G$id"))
+                val notes = listOf("Shopping.md" to list, "Home.md" to home)
+                notes.forEach { (path, text) -> files.write(id, path, text.toByteArray()) }
+                VaultIndexer(
+                    files = files,
+                    notes = database.noteDao(),
+                    links = database.linkDao(),
+                    headings = database.headingDao(),
+                    tasks = database.taskDao(),
+                    index = database.indexDao(),
+                    search = SearchIndex(database),
+                    aliases = database.aliasDao(),
+                ).indexAll(id, notes.map { (path, _) -> PathAndSha(path, "sha-$path") })
+            }
+            val alerts = context.getSystemService(NotificationManager::class.java)
+
+            fun said(id: Int) =
+                alerts.activeNotifications
+                    .single { it.id == id }
+                    .notification.extras
+                    .getCharSequence(Notification.EXTRA_TEXT)
+                    .toString()
+
+            for (filter in listOf("", "\n[notifications]\ndigest_filter = [\"not done\"]\n")) {
+                files.write(1, ".daftar.toml", "[shopping]\nnote = \"Shopping.md\"\n$filter".toByteArray())
+                val settings = SettingsStore(context, VaultConfigStore(files, database.vaultDao()))
+                settings.setTaskDigest(true)
+                assertThat(settings.current().taskDigestFilter.isEmpty()).isEqualTo(filter.isEmpty())
+
+                worker(database, files, settings).doWork()
+
+                assertThat(said(TaskDigestWorker.DUE_NOTIFICATION_ID)).isEqualTo("3 due today")
+                assertThat(said(TaskDigestWorker.OVERDUE_NOTIFICATION_ID)).isEqualTo("3 overdue")
+                alerts.cancelAll()
+            }
+            context.settingsDataStore.edit { it.clear() }
+            database.close()
+            files.clear()
+        }
+
+    private fun worker(
+        database: NotesDatabase,
+        files: VaultFileStore,
+        settings: SettingsStore,
+    ): TaskDigestWorker {
+        val config = VaultConfigStore(files, database.vaultDao())
+        val statuses =
+            ObsidianConfigStore(files, database.noteDao(), database.syncStateDao(), SyncLog(database.syncLogDao()))
+        val shopping =
+            LifeRepository(files, database.blobDao(), database.dateDao(), config, settings, TaskStatusRules.DEFAULT)
+        val vaults =
+            VaultRepository(
+                notes = database.noteDao(),
+                links = database.linkDao(),
+                headings = database.headingDao(),
+                files = files,
+                search = SearchIndex(database),
+                tasks = database.taskDao(),
+                blobs = database.blobDao(),
+                vaults = database.vaultDao(),
+                settings = settings,
+                tags = database.tagDao(),
+                aliases = database.aliasDao(),
+                hidden = testHiddenFiles(database, files, settings),
+                shopping = shopping,
+            )
+        val work =
+            WorkRepository(
+                database.taskDao(),
+                database.noteDao(),
+                database.aliasDao(),
+                statuses,
+                files,
+                database.blobDao(),
+                shopping,
+            )
+        val factory =
+            object : WorkerFactory() {
+                override fun createWorker(
+                    appContext: Context,
+                    workerClassName: String,
+                    workerParameters: WorkerParameters,
+                ) = TaskDigestWorker(appContext, workerParameters, vaults, settings, statuses, work)
+            }
+        return TestListenableWorkerBuilder<TaskDigestWorker>(context).setWorkerFactory(factory).build()
     }
 
     private fun lines(notification: Notification): List<String> =

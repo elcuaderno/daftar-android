@@ -12,7 +12,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import me.parham1995.notes.data.database.TaskDao
 import me.parham1995.notes.data.database.TaskRow
 import me.parham1995.notes.data.database.toQueryTask
 import me.parham1995.notes.markdown.TaskStatuses
@@ -47,7 +46,6 @@ class TaskDigestWorker
         @Assisted params: WorkerParameters,
         private val repository: VaultRepository,
         private val settings: SettingsStore,
-        private val tasks: TaskDao,
         private val statuses: TaskStatusRules,
         private val work: WorkRepository,
     ) : CoroutineWorker(context, params) {
@@ -64,7 +62,7 @@ class TaskDigestWorker
             // The vault's `notifications.digest_filter`: only the tasks every line keeps count.
             val filter = current.taskDigestFilter
             if (filter.isNotEmpty()) {
-                val rows = tasks.dueOrLate(today)
+                val rows = repository.dueOrLate(today)
                 val vaults = rows.map { it.vaultId }.distinct()
                 val byVault = vaults.associateWith { statuses.forVault(it) }
                 // With what the work items know of each task, so a filter may say `is not blocked`.

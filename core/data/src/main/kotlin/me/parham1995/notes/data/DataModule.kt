@@ -66,6 +66,10 @@ object DataModule {
     @Provides
     fun taskStatusRules(store: ObsidianConfigStore): TaskStatusRules = store
 
+    /** The note each vault keeps its shopping list in, which the task lists leave out; see [LifeRepository]. */
+    @Provides
+    fun shoppingNotes(store: LifeRepository): ShoppingNotes = store
+
     /** Where the settings read the `.daftar.toml` of the vault being read; see [VaultConfigStore]. */
     @Provides
     fun vaultConfigSource(store: VaultConfigStore): VaultConfigSource = store

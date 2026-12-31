@@ -1,10 +1,14 @@
 package me.parham1995.notes.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import me.parham1995.notes.data.database.BlobDao
 import me.parham1995.notes.data.database.BlobEntity
 import me.parham1995.notes.data.database.PendingEditDao
@@ -20,10 +24,12 @@ import me.parham1995.notes.markdown.NoteExists
 import me.parham1995.notes.markdown.Okf
 import me.parham1995.notes.markdown.OkfFailure
 import me.parham1995.notes.markdown.OpenCodeBlock
+import me.parham1995.notes.markdown.ParsedTask
 import me.parham1995.notes.markdown.PropertyEdit
 import me.parham1995.notes.markdown.PropertyFailure
 import me.parham1995.notes.markdown.RepeatNeedsDay
 import me.parham1995.notes.markdown.SelfBlock
+import me.parham1995.notes.markdown.ShoppingList
 import me.parham1995.notes.markdown.StatusType
 import me.parham1995.notes.markdown.TaskFields
 import me.parham1995.notes.markdown.TaskIds
@@ -217,8 +223,20 @@ enum class EditKind {
      */
     LOG_TRACKER,
 
-    /** Put an item on the shopping list (`shopping-list.md` §2). No anchor; the text is the day and the item. */
+    /**
+     * Put items on the shopping list (`shopping-list.md` §2). The anchor is
+     * the section, empty for none, and a [PART] and [MOVE] after it when what
+     * is under another heading is moved there; the text is the day and the
+     * first item, then each further item after a [PART].
+     */
     ADD_TO_BUY,
+
+    /**
+     * Move an item of the shopping list to another section. The anchor is the
+     * item as the note reads it, and the text its line and the section, a
+     * [PART] between them.
+     */
+    MOVE_TO_BUY,
     ;
 
     companion object {
@@ -232,6 +250,9 @@ enum class EditKind {
 
         /** A [RESCHEDULE] to no day at all. Not a date, so it cannot be read as one. */
         const val UNDATED = "-"
+
+        /** An [ADD_TO_BUY] that moves what is to buy under another heading. */
+        const val MOVE = "move"
     }
 }
 
@@ -307,7 +328,17 @@ class VaultWriteRepository
         private val vaultConfig: VaultConfigSource = VaultConfigSource.NONE,
         /** The receipts of the edits that can be taken back. */
         val undos: EditUndos = EditUndos(),
+        /** The queued edits that are not in their files yet. */
+        private val unwritten: UnwrittenEdits = UnwrittenEdits(),
     ) {
+        /**
+         * Keeps the queue's rows and [unwritten] in step, for moments at a
+         * time: an edit seen in one and not yet in the other would be written
+         * twice. Taken with the gate held or without it, and never the other
+         * way round.
+         */
+        private val queueing = Mutex()
+
         /** How many edits have not reached the repository yet. */
         val queued: Flow<Int> = pending.count()
 
@@ -370,7 +401,7 @@ class VaultWriteRepository
         suspend fun completeTask(task: TaskRow): WriteResult {
             val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
             val text =
-                files.readText(vault.id, task.notePath)
+                current(vault.id, task.notePath)
                     ?: return WriteResult.Refused("${task.notePath} is not on the device")
             val statuses = statusRules.forVault(vault.id)
             val lines = text.lines()
@@ -457,7 +488,7 @@ class VaultWriteRepository
         ): WriteResult {
             val vault = writableVault(task.vaultId) ?: return refusal(task.vaultId)
             val text =
-                files.readText(vault.id, task.notePath)
+                current(vault.id, task.notePath)
                     ?: return WriteResult.Refused("${task.notePath} is not on the device")
             val at =
                 TaskLine.locate(text.lines(), task.line, task.text)
@@ -648,29 +679,100 @@ class VaultWriteRepository
             )
         }
 
-        /**
-         * Puts [item] on the shopping list at [path] in [vaultId]
-         * ([VaultEdits.addToBuy]), making the note when it is not there.
-         * [WriteResult.Unchanged] when it is to buy already.
-         */
+        /** [addToBuy] for one item, where the note has it by itself: no section chosen. */
         suspend fun addToBuy(
             vaultId: Long,
             path: String,
             item: String,
+        ): WriteResult = addToBuy(vaultId, path, listOf(item))
+
+        /**
+         * Puts [items] on the shopping list at [path] in [vaultId] in one
+         * write ([VaultEdits.addToBuy]), in [section] when one is chosen,
+         * making the note when it is not there; with [move] those to buy under
+         * another heading are brought to it. [WriteResult.Unchanged] when that
+         * leaves nothing to write.
+         */
+        suspend fun addToBuy(
+            vaultId: Long,
+            path: String,
+            items: List<String>,
+            section: String? = null,
+            move: Boolean = false,
         ): WriteResult {
             val vault = writableVault(vaultId) ?: return refusal(vaultId)
-            val said = item.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
-            if (said.isEmpty()) return WriteResult.Unchanged
+            val wanted = items.map(::oneLine).filter { it.isNotEmpty() }
+            if (wanted.isEmpty()) return WriteResult.Unchanged
+            val shop = section?.let(::oneLine)?.ifEmpty { null }
+            // What is written, which the commit and the snackbar count: the rest is there already.
+            val look =
+                ShoppingList.look(current(vault.id, path).orEmpty(), wanted, shop, statusRules.forVault(vault.id))
+            val moved = if (move) look.elsewhere.map { it.first } else emptyList()
+            val written = (look.new + moved).ifEmpty { wanted }
             return apply(
                 vault = vault,
                 path = path,
                 kind = EditKind.ADD_TO_BUY,
-                anchor = "",
-                replacement = "${today()} $said",
-                summary = "docs(shopping): add \"${said.take(SUBJECT)}\"",
-                what = EditUndo.What.Added(path.substringAfterLast('/').removeSuffix(".md")),
+                anchor = shop.orEmpty() + if (move) "${EditKind.PART}${EditKind.MOVE}" else "",
+                replacement = "${today()} " + wanted.joinToString(EditKind.PART.toString()),
+                summary =
+                    if (written.size == 1) {
+                        "docs(shopping): add \"${written.first().take(SUBJECT)}\""
+                    } else {
+                        "docs(shopping): add ${written.size} items"
+                    },
+                what =
+                    EditUndo.What.ToBuy(
+                        note = path.substringAfterLast('/').removeSuffix(".md"),
+                        items = written.size,
+                        first = written.first(),
+                        section = shop,
+                    ),
             )
         }
+
+        /**
+         * Moves [item] of the shopping list at [path] in [vaultId] to
+         * [section] ([VaultEdits.moveToBuy]). Refused when it is not to buy
+         * there any more, also while a push has the vault, rather than queued
+         * to fail later; [WriteResult.Unchanged] when it is in that section.
+         */
+        suspend fun moveToBuy(
+            vaultId: Long,
+            path: String,
+            item: ParsedTask,
+            section: String,
+        ): WriteResult {
+            val vault = writableVault(vaultId) ?: return refusal(vaultId)
+            val shop = oneLine(section)
+            val move = VaultEdits.moveToBuy(item.line, item.text, shop, path, statusRules.forVault(vault.id))
+            val moved =
+                try {
+                    move(current(vault.id, path))
+                } catch (gone: TaskNotFound) {
+                    return WriteResult.Refused(gone.message.orEmpty())
+                } catch (refused: OpenCodeBlock) {
+                    return WriteResult.Refused(refused.message.orEmpty())
+                }
+            if (moved == null) return WriteResult.Unchanged
+            return apply(
+                vault = vault,
+                path = path,
+                kind = EditKind.MOVE_TO_BUY,
+                anchor = item.text,
+                replacement = "${item.line}${EditKind.PART}$shop",
+                summary = "docs(shopping): move \"${item.text.take(SUBJECT)}\" to ${shop.take(SUBJECT)}",
+                what = EditUndo.What.MovedToBuy(item.text, shop),
+            )
+        }
+
+        /** [text] on one line, single spaces, and with none of the queue's separators. */
+        private fun oneLine(text: String): String =
+            text
+                .filterNot { it == EditKind.PART || it == EditKind.PAIR }
+                .split(Regex("\\s+"))
+                .filter { it.isNotEmpty() }
+                .joinToString(" ")
 
         /** Gives [task] the ID [id] (`work-items.md`, section 3.2); one it has already stays. */
         suspend fun addTaskId(
@@ -788,6 +890,12 @@ class VaultWriteRepository
                 what = EditUndo.What.EpicMove(name, to),
             )
         }
+
+        /** The file at [path] as the person sees it: with the edits that are queued and not written yet. */
+        private suspend fun current(
+            vaultId: Long,
+            path: String,
+        ): String? = queueing.withLock { unwritten.over(vaultId, path, files.readText(vaultId, path)) }
 
         /** The line [task] is on in its note now, found as a tick finds it; null when it is not there. */
         private suspend fun located(
@@ -1233,6 +1341,8 @@ class VaultWriteRepository
          */
         internal suspend fun drain(automatic: Boolean = true): Int {
             val queue = pending.all()
+            // Every edit read above is in its file before it is sent, as any other is.
+            settle()
             if (queue.isEmpty()) return 0
             log.info("${queue.size} edit(s) waiting to go up")
             var sent = 0
@@ -1255,11 +1365,16 @@ class VaultWriteRepository
                 }
                 if (send(edit, vault)) sent++
             }
+            // And what was queued while those were on their way.
+            settle()
             return sent
         }
 
         /** Throws the queue away, for when an edit can never land. */
-        suspend fun discard(id: Long) = pending.delete(id)
+        suspend fun discard(id: Long) {
+            pending.delete(id)
+            unwritten.remove(id)
+        }
 
         fun queue(): Flow<List<PendingEditEntity>> = pending.observe()
 
@@ -1303,70 +1418,143 @@ class VaultWriteRepository
                 return WriteResult.Refused("$path is a link in the repository; open the note it points to")
             }
             val statuses = statusRules.forVault(vault.id)
-            return gate.tryWithVault {
-                val transform = transformFor(edit, statuses)
-                val before = files.readText(vault.id, path)
-                val after =
-                    try {
-                        transform(before)
-                    } catch (gone: TaskNotFound) {
-                        // Said now, while the person is looking, rather than
-                        // queued to fail five times out of sight.
-                        return@tryWithVault WriteResult.Refused(gone.message.orEmpty())
-                    } catch (taken: NoteExists) {
-                        return@tryWithVault WriteResult.Refused(taken.message.orEmpty())
-                    } catch (changed: NoteChanged) {
-                        return@tryWithVault WriteResult.Refused(changed.message.orEmpty(), changed = true)
-                    } catch (refused: PropertyFailure) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: OkfFailure) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: IdTaken) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: SelfBlock) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: RepeatNeedsDay) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: TrackerFailure) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (refused: OpenCodeBlock) {
-                        return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
-                    } catch (moved: TextMoved) {
-                        undos.dropNote(vault.id, path)
-                        return@tryWithVault WriteResult.Refused(moved.message.orEmpty())
-                    } ?: return@tryWithVault WriteResult.Unchanged
+            val result =
+                gate.tryWithVault {
+                    settle()
+                    val transform = transformFor(edit, statuses)
+                    val before = files.readText(vault.id, path)
+                    val after =
+                        try {
+                            transform(before)
+                        } catch (gone: TaskNotFound) {
+                            // Said now, while the person is looking, rather than
+                            // queued to fail five times out of sight.
+                            return@tryWithVault WriteResult.Refused(gone.message.orEmpty())
+                        } catch (taken: NoteExists) {
+                            return@tryWithVault WriteResult.Refused(taken.message.orEmpty())
+                        } catch (changed: NoteChanged) {
+                            return@tryWithVault WriteResult.Refused(changed.message.orEmpty(), changed = true)
+                        } catch (refused: PropertyFailure) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: OkfFailure) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: IdTaken) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: SelfBlock) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: RepeatNeedsDay) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: TrackerFailure) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (refused: OpenCodeBlock) {
+                            return@tryWithVault WriteResult.Refused(refused.message.orEmpty())
+                        } catch (moved: TextMoved) {
+                            undos.dropNote(vault.id, path)
+                            return@tryWithVault WriteResult.Refused(moved.message.orEmpty())
+                        } ?: return@tryWithVault WriteResult.Unchanged
 
-                val id = pending.insert(edit)
-                store(vault.id, path, after)
-                what
-                    ?.let { EditUndo.receipt(path, before.orEmpty(), after, it, statuses) }
-                    ?.let { undos.push(UndoEntry(vault.id, it, id)) }
+                    val id = pending.insert(edit)
+                    store(vault.id, path, after)
+                    what
+                        ?.let { EditUndo.receipt(path, before.orEmpty(), after, it, statuses) }
+                        ?.let { undos.push(UndoEntry(vault.id, it, id)) }
 
-                val stored = edit.copy(id = id)
-                val outcome =
-                    if (send(stored, vault)) {
-                        WriteResult.Pushed
-                    } else {
-                        WriteResult.Queued(stored.lastErrorOr("it will go up with the next sync"))
-                    }
-                // Anything that queued while this held the gate goes now, which
-                // is what makes two quick taps behave like two writes rather
-                // than one write and one thing waiting for a refresh.
-                if (outcome == WriteResult.Pushed) runCatchingUnlessCancelled { drain() }
-                outcome
-            } ?: queueWhileBusy(edit)
+                    val stored = edit.copy(id = id)
+                    val outcome =
+                        if (send(stored, vault)) {
+                            WriteResult.Pushed
+                        } else {
+                            WriteResult.Queued(stored.lastErrorOr("it will go up with the next sync"))
+                        }
+                    // Anything that queued while this held the gate goes now, which
+                    // is what makes two quick taps behave like two writes rather
+                    // than one write and one thing waiting for a refresh.
+                    if (outcome == WriteResult.Pushed) runCatchingUnlessCancelled { drain() } else settle()
+                    outcome
+                } ?: return queueWhileBusy(edit, statuses)
+            // One queued after the last look at them, just before the gate was let go.
+            settleIfFree()
+            return result
         }
 
         /**
-         * A refresh has the files. The edit is recorded and nothing is written
-         * to disk: the sync is checking a tree out underneath, and writing into
-         * that is the very race the gate exists to prevent. The next flush --
-         * which that same sync runs before it pulls -- applies it.
+         * A refresh or another push has the files. The edit is recorded and
+         * nothing is written to disk: a sync is checking a tree out
+         * underneath, and writing into that is the very race the gate exists
+         * to prevent. It is kept in [unwritten] meanwhile, which the pages
+         * read with the file, and whoever has the gate writes it ([settle])
+         * before letting go.
          */
-        private suspend fun queueWhileBusy(edit: PendingEditEntity): WriteResult {
-            pending.insert(edit)
+        private suspend fun queueWhileBusy(
+            edit: PendingEditEntity,
+            statuses: TaskStatuses,
+        ): WriteResult {
+            withContext(NonCancellable) {
+                queueing.withLock {
+                    val id = pending.insert(edit)
+                    unwritten.add(UnwrittenEdit(id, edit.vaultId, edit.path, transformFor(edit, statuses)))
+                }
+            }
             log.info("a refresh has the vault - \"${edit.summary}\" is queued")
+            afterWrite?.invoke()
+            // The gate may have been let go since it was asked for.
+            settleIfFree()
             return WriteResult.Queued("a refresh is running; it goes up when that finishes")
+        }
+
+        private suspend fun settleIfFree() {
+            if (unwritten.all().isNotEmpty()) gate.tryWithVault { settle() }
+        }
+
+        /**
+         * Writes the edits that were queued while something had the vault
+         * into their files, oldest first. Only with the gate held, which it
+         * does not take: that is not reentrant. One that no longer fits its
+         * file is left to the queue, which says why when it is sent.
+         */
+        private suspend fun settle() {
+            // Not to be stopped between a file and the list that says it lacks the edit.
+            withContext(NonCancellable) {
+                queueing.withLock {
+                    unwritten.all().forEach { edit ->
+                        try {
+                            if (pending.byId(edit.pendingId) != null && !readOnly.isReadOnly(edit.vaultId)) {
+                                edit
+                                    .transform(files.readText(edit.vaultId, edit.path))
+                                    ?.let { store(edit.vaultId, edit.path, it) }
+                            }
+                        } catch (failure: Exception) {
+                            log.warn("${edit.path} waits for its queued edit: " + failure.describeChain())
+                        }
+                        unwritten.remove(edit.pendingId)
+                    }
+                }
+            }
+        }
+
+        /**
+         * Puts what the repository now says on the phone, [text] from
+         * [edit]'s push, with the edits of the same file that are still
+         * queued: they are not in [text], and without them each would look
+         * undone until its own push.
+         */
+        private suspend fun landed(
+            edit: PendingEditEntity,
+            text: String,
+            statuses: TaskStatuses,
+        ) = withContext(NonCancellable) {
+            queueing.withLock {
+                val waiting =
+                    pending.all().filter {
+                        it.id != edit.id && it.vaultId == edit.vaultId && it.path == edit.path
+                    }
+                val whole =
+                    waiting.fold(text) { now, other ->
+                        runCatching { transformFor(other, statuses)(now) }.getOrNull() ?: now
+                    }
+                store(edit.vaultId, edit.path, whole)
+                waiting.forEach { unwritten.remove(it.id) }
+            }
         }
 
         /** True when [edit] reached the repository and left the queue. */
@@ -1380,8 +1568,9 @@ class VaultWriteRepository
                 note(edit, "waiting: ${vault.label} is read-only or no author is set")
                 return false
             }
-            val transform = transformFor(edit, statusRules.forVault(vault.id))
             return try {
+                val statuses = statusRules.forVault(vault.id)
+                val transform = transformFor(edit, statuses)
                 val outcome =
                     transports.writer(vault).write(
                         path = edit.path,
@@ -1391,10 +1580,8 @@ class VaultWriteRepository
                     )
                 when (outcome) {
                     is WriteOutcome.Written -> {
-                        store(vault.id, edit.path, outcome.text)
+                        landed(edit, outcome.text, statuses)
                         log.info("${edit.summary} -> ${outcome.commit.take(SHORT_SHA)}")
-                        // What is on the home screen is now a tick behind.
-                        afterWrite?.invoke()
                     }
 
                     WriteOutcome.NotApplicable ->
@@ -1509,8 +1696,19 @@ class VaultWriteRepository
                     ).logged(LocalDate.parse(day), value)
                 }
                 EditKind.ADD_TO_BUY -> {
-                    val (day, item) = edit.text.split(' ', limit = 2)
-                    VaultEdits.addToBuy(item, day, edit.path, statuses)
+                    val (day, items) = edit.text.split(' ', limit = 2)
+                    VaultEdits.addToBuy(
+                        items = items.split(EditKind.PART),
+                        today = day,
+                        note = edit.path,
+                        section = edit.anchor.substringBefore(EditKind.PART).ifEmpty { null },
+                        move = edit.anchor.substringAfter(EditKind.PART, "") == EditKind.MOVE,
+                        statuses = statuses,
+                    )
+                }
+                EditKind.MOVE_TO_BUY -> {
+                    val (line, section) = edit.text.split(EditKind.PART, limit = 2)
+                    VaultEdits.moveToBuy(line.toInt(), edit.anchor, section, edit.path, statuses)
                 }
                 EditKind.REPLACE_FILE -> VaultEdits.replaceFile(edit.text)
                 EditKind.CREATE_FILE -> VaultEdits.createFile(edit.text)
@@ -1555,7 +1753,8 @@ class VaultWriteRepository
         }
 
         /**
-         * Puts the new text on the device and back through the indexer.
+         * Puts the new text on the device and back through the indexer, and
+         * has what is on the home screen drawn again ([afterWrite]).
          *
          * The manifest row is written with the sha git would give the content,
          * not a placeholder: the next refresh compares shas, and a wrong one
@@ -1582,14 +1781,16 @@ class VaultWriteRepository
                     localState = LocalState.DOWNLOADED,
                 ),
             )
-            if (!note) return
-            indexer.indexChanged(
-                vaultId = vaultId,
-                changed = listOf(PathAndSha(path, sha)),
-                removed = emptyList(),
-                // The person wrote this here; it is not news to them.
-                ownWrite = true,
-            )
+            if (note) {
+                indexer.indexChanged(
+                    vaultId = vaultId,
+                    changed = listOf(PathAndSha(path, sha)),
+                    removed = emptyList(),
+                    // The person wrote this here; it is not news to them.
+                    ownWrite = true,
+                )
+            }
+            afterWrite?.invoke()
         }
 
         private suspend fun writableVault(vaultId: Long): VaultEntity? =
@@ -1619,10 +1820,12 @@ class VaultWriteRepository
 
         companion object {
             /**
-             * Run after an edit reaches the repository, for anything outside
-             * the app that shows the vault. Set by the application rather than
-             * injected, the same as the sync worker's, because this module
-             * deliberately knows nothing about widgets.
+             * Run after every edit, for anything outside the app that shows
+             * the vault: when it is written on the phone, sent or not, and
+             * when it is queued because something else has the vault. Set by
+             * the application rather than injected, the same as the sync
+             * worker's, because this module deliberately knows nothing about
+             * widgets.
              */
             @Volatile
             var afterWrite: (() -> Unit)? = null

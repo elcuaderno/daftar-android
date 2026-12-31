@@ -4,11 +4,15 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import me.parham1995.notes.data.database.NotesDatabase
 import me.parham1995.notes.data.database.VaultEntity
+import me.parham1995.notes.markdown.ParsedTask
+import me.parham1995.notes.markdown.VaultEdits
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +29,7 @@ class LifeRepositoryTest {
     private lateinit var files: VaultFileStore
     private lateinit var indexer: VaultIndexer
     private lateinit var life: LifeRepository
+    private val unwritten = UnwrittenEdits()
 
     @Before
     fun setUp() =
@@ -51,6 +56,7 @@ class LifeRepositoryTest {
                     VaultConfigStore(files, database.vaultDao()),
                     SettingsStore(context),
                     TaskStatusRules.DEFAULT,
+                    unwritten,
                 )
         }
 
@@ -125,5 +131,47 @@ class LifeRepositoryTest {
             assertThat(list.toBuy.map { it.text }).containsExactly("Bread")
             assertThat(list.before).containsExactly("Milk")
             assertThat(life.shopping(flowOf(2L)).first()).isNull()
+        }
+
+    private val shop = "## Food\n\n- [ ] Bread ➕ 2026-12-20\n- [x] Milk ✅ 2026-12-01\n\n## House\n\n- [ ] Lamp\n"
+
+    @Test
+    fun `the shopping list names its sections, and what adding would find`() =
+        runTest {
+            vault(1, "[shopping]\nnote = \"Shopping.md\"\n", "Shopping.md" to shop)
+            vault(2, "")
+
+            val list = checkNotNull(life.shopping(1L))
+            assertThat(list).isEqualTo(life.shopping(flowOf(1L)).first())
+            assertThat(list.sections).containsExactly("Food", "House").inOrder()
+            assertThat(list.offered).isEqualTo("Food")
+
+            val look = checkNotNull(life.look(1L, listOf("Eggs", "lamp", "Bread"), "House"))
+            assertThat(look.new).containsExactly("Eggs")
+            assertThat(look.here).containsExactly("lamp")
+            assertThat(look.elsewhere).containsExactly("Bread" to "Food")
+
+            assertThat(life.shopping(2L)).isNull()
+            assertThat(life.look(2L, listOf("Eggs"), null)).isNull()
+            assertThat(life.of(flowOf(1L)).first()).isEqualTo("Shopping.md")
+            assertThat(life.of(flowOf(2L)).first()).isNull()
+        }
+
+    @Test
+    fun `the shopping list shows an edit that is queued and not written yet`() =
+        runTest {
+            vault(1, "[shopping]\nnote = \"Shopping.md\"\n", "Shopping.md" to shop)
+            val seen = Channel<List<String>>(Channel.UNLIMITED)
+            val reading = launch { life.shopping(flowOf(1L)).collect { seen.send(it!!.toBuy.map(ParsedTask::text)) } }
+            assertThat(seen.receive()).containsExactly("Bread", "Lamp").inOrder()
+
+            val tick = VaultEdits.setStatus(2, "Bread", 'x', "2026-12-27")
+            unwritten.add(UnwrittenEdit(7, vaultId = 1, path = "Shopping.md", transform = tick))
+            assertThat(seen.receive()).containsExactly("Lamp")
+            assertThat(checkNotNull(life.look(1L, listOf("Bread"), null)).new).containsExactly("Bread")
+
+            unwritten.remove(7)
+            assertThat(seen.receive()).containsExactly("Bread", "Lamp").inOrder()
+            reading.cancel()
         }
 }

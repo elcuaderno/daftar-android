@@ -202,6 +202,8 @@ class WorkRepository
         private val config: ObsidianConfigStore,
         private val files: VaultFileStore,
         private val blobs: BlobDao,
+        /** The shopping list's note, whose tasks the lists leave out. */
+        private val shopping: ShoppingNotes = ShoppingNotes.NONE,
     ) {
         /**
          * The logos of the folders of whichever vault [vault] names, by
@@ -227,7 +229,8 @@ class WorkRepository
                         notes.epics(id),
                         config.taskStatuses(flowOf(id)),
                         config.work(flowOf(id)),
-                    ) { rows, epics, statuses, settings -> Inputs(id, rows, epics, statuses, settings) }
+                        shopping.of(flowOf(id)),
+                    ) { rows, epics, statuses, settings, note -> Inputs(id, rows, epics, statuses, settings, note) }
                 }.distinctUntilChanged()
                 .mapLatest { build(it) }
                 .flowOn(Dispatchers.Default)
@@ -263,6 +266,7 @@ class WorkRepository
             val epics: List<EpicNoteRow>,
             val statuses: TaskStatuses,
             val settings: WorkSettings,
+            val shopping: String?,
         )
 
         private suspend fun build(inputs: Inputs): VaultWork {
@@ -288,6 +292,7 @@ class WorkRepository
                     statuses = inputs.statuses,
                     settings = inputs.settings,
                     resolve = { target, from -> resolver.resolve(target, from) },
+                    shopping = inputs.shopping,
                 )
             return VaultWork(
                 vaultId = inputs.vaultId,

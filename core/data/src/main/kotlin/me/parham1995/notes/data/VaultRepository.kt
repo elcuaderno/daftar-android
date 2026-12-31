@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -18,6 +19,7 @@ import me.parham1995.notes.data.database.HeadingEntity
 import me.parham1995.notes.data.database.LinkDao
 import me.parham1995.notes.data.database.NoteDao
 import me.parham1995.notes.data.database.NoteEntity
+import me.parham1995.notes.data.database.NoteTaskCount
 import me.parham1995.notes.data.database.QueryTaskRow
 import me.parham1995.notes.data.database.TagDao
 import me.parham1995.notes.data.database.TaskDao
@@ -167,6 +169,8 @@ class VaultRepository
         private val hidden: HiddenFileStore,
         /** The edits Undo can take back, which switching the vault forgets. */
         private val undos: EditUndos = EditUndos(),
+        /** Each vault's shopping list, whose items are in none of the task lists and counts. */
+        private val shopping: ShoppingNotes = ShoppingNotes.NONE,
     ) {
         /**
          * The vault being read.
@@ -196,11 +200,30 @@ class VaultRepository
 
         suspend fun vault(id: Long): VaultEntity? = vaults.byId(id)
 
-        /** Every open task in the vault, soonest first, undated last. */
-        fun openTasks(): Flow<List<TaskRow>> = activeVaultId.flatMapLatest { tasks.open(it) }
+        /** Every open task in the vault but the shopping list's, soonest first, undated last. */
+        fun openTasks(): Flow<List<TaskRow>> =
+            activeVaultId.flatMapLatest { id ->
+                combine(tasks.open(id), shopping.of(flowOf(id))) { rows, note -> rows.filter { it.notePath != note } }
+            }
 
-        /** The `📅` and `⏳` of the vault's open tasks that have either, for the Today count. */
-        fun openTaskDays(): Flow<List<TaskDays>> = activeVaultId.flatMapLatest { tasks.openDays(it) }
+        /** The `📅` and `⏳` of the tasks of [openTasks] that have either, for the Today count. */
+        fun openTaskDays(): Flow<List<TaskDays>> =
+            activeVaultId.flatMapLatest { id ->
+                shopping.of(flowOf(id)).flatMapLatest { tasks.openDays(id, except = it) }
+            }
+
+        /** The shopping list's note of each vault that has one. */
+        private val shoppingNotes: Flow<Map<Long, String>> =
+            vaults
+                .observe()
+                .map { all -> all.map { it.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids ->
+                    if (ids.isEmpty()) return@flatMapLatest flowOf(emptyMap())
+                    combine(ids.map { id -> shopping.of(flowOf(id)).map { id to it } }) { notes ->
+                        notes.mapNotNull { (id, note) -> note?.let { id to it } }.toMap()
+                    }
+                }
 
         /** Every task in [vaultId], for a ` ```tasks ` query to filter. */
         fun queryableTasks(vaultId: Long): Flow<List<QueryTaskRow>> = tasks.inVault(vaultId)
@@ -208,16 +231,34 @@ class VaultRepository
         /** The tasks written in one note, so one can be ticked where it sits. */
         suspend fun tasksIn(noteId: Long): List<TaskRow> = tasks.byNote(noteId)
 
-        suspend fun overdueCount(today: String): Int = tasks.overdueCount(today)
+        suspend fun overdueCount(today: String): Int =
+            perVault(tasks.overdueByNote(today), shoppingNotes.first()).values.sum()
 
-        suspend fun dueTodayCount(today: String): Int = tasks.dueTodayCount(today)
+        suspend fun dueTodayCount(today: String): Int = dueToday(today).size
 
-        /** The tasks due today in every vault, for the digest to name. */
-        suspend fun dueToday(today: String): List<TaskRow> = tasks.dueToday(today)
+        /** The tasks due today in every vault but its shopping list's, for the digest to name. */
+        suspend fun dueToday(today: String): List<TaskRow> {
+            val notes = shoppingNotes.first()
+            return tasks.dueToday(today).filter { it.notePath != notes[it.vaultId] }
+        }
 
-        /** Open tasks in every vault, keyed by vault. */
-        fun openTaskCounts(): Flow<Map<Long, Int>> =
-            tasks.openCountsByVault().map { rows -> rows.associate { it.vaultId to it.count } }
+        /** The same with the late ones, as a query reads them, for the digest's filter. */
+        suspend fun dueOrLate(today: String): List<QueryTaskRow> {
+            val notes = shoppingNotes.first()
+            return tasks.dueOrLate(today).filter { it.notePath != notes[it.vaultId] }
+        }
+
+        /** Open tasks in every vault, keyed by vault, each without its shopping list's. */
+        fun openTaskCounts(): Flow<Map<Long, Int>> = combine(tasks.openCountsByNote(), shoppingNotes, ::perVault)
+
+        private fun perVault(
+            rows: List<NoteTaskCount>,
+            shopping: Map<Long, String>,
+        ): Map<Long, Int> =
+            rows
+                .filter { it.path != shopping[it.vaultId] }
+                .groupingBy { it.vaultId }
+                .fold(0) { sum, row -> sum + row.count }
 
         fun recentlyOpened(limit: Int = RECENT_LIMIT): Flow<List<NoteEntity>> =
             activeVaultId.flatMapLatest { notes.recentlyOpened(it, limit) }

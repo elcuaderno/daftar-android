@@ -76,6 +76,10 @@ data class Shopping(
     /** What the note says was bought, each time of it: a tick is found again here. */
     val bought: List<ParsedTask> = emptyList(),
     val before: List<String> = emptyList(),
+    /** The headings an item may go under. */
+    val sections: List<String> = emptyList(),
+    /** The section chosen at first: where the last item was added. */
+    val offered: String? = null,
 )
 
 /**
@@ -94,7 +98,9 @@ class LifeRepository
         private val config: VaultConfigStore,
         private val settings: SettingsStore,
         private val statuses: TaskStatusRules,
-    ) {
+        /** The queued edits that are not in their files yet, which the shopping list shows all the same. */
+        private val unwritten: UnwrittenEdits = UnwrittenEdits(),
+    ) : ShoppingNotes {
         /** What the settings of whichever vault [vault] names say, again when its `.daftar.toml` moves. */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun settings(vault: Flow<Long>): Flow<LifeSettings> =
@@ -172,15 +178,42 @@ class LifeRepository
                     if (path == null) {
                         flowOf(null)
                     } else {
-                        blobs.shaOf(id, path).distinctUntilChanged().map { shopping(id, path) }
+                        combine(blobs.shaOf(id, path).distinctUntilChanged(), unwritten.version) { _, _ -> }
+                            .map { shopping(id, path) }
                     }
-                }.flowOn(Dispatchers.IO)
+                }.distinctUntilChanged()
+                .flowOn(Dispatchers.IO)
+
+        /** The shopping list of [vaultId] as it is now; null for a vault with none. */
+        suspend fun shopping(vaultId: Long): Shopping? = settings(vaultId).shoppingNote?.let { shopping(vaultId, it) }
+
+        /**
+         * What adding [items] to [section] of the shopping list of [vaultId]
+         * would find ([ShoppingList.look]); null for a vault with none.
+         */
+        suspend fun look(
+            vaultId: Long,
+            items: List<String>,
+            section: String?,
+        ): ShoppingList.Look? =
+            settings(vaultId).shoppingNote?.let { path ->
+                ShoppingList.look(shoppingText(vaultId, path), items, section, statuses.forVault(vaultId))
+            }
+
+        override fun of(vault: Flow<Long>): Flow<String?> =
+            settings(vault).map { it.shoppingNote }.distinctUntilChanged()
+
+        /** The shopping note as the person left it, with the edits that are still to be written. */
+        private suspend fun shoppingText(
+            vaultId: Long,
+            path: String,
+        ): String = unwritten.over(vaultId, path, files.readText(vaultId, path)).orEmpty()
 
         private suspend fun shopping(
             vaultId: Long,
             path: String,
         ): Shopping {
-            val text = files.readText(vaultId, path).orEmpty()
+            val text = shoppingText(vaultId, path)
             val rules = statuses.forVault(vaultId)
             return Shopping(
                 vaultId = vaultId,
@@ -188,6 +221,8 @@ class LifeRepository
                 toBuy = ShoppingList.toBuy(text, rules),
                 bought = ShoppingList.bought(text, rules),
                 before = ShoppingList.boughtBefore(text, rules),
+                sections = ShoppingList.sections(text),
+                offered = ShoppingList.offered(text, rules),
             )
         }
 

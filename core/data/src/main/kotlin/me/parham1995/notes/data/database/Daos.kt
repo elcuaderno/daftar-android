@@ -153,9 +153,10 @@ data class ManifestRow(
     val sha: String,
 )
 
-/** How many open tasks one vault holds. */
-data class VaultTaskCount(
+/** How many open tasks one note holds. */
+data class NoteTaskCount(
     val vaultId: Long,
+    val path: String,
     val count: Int,
 )
 
@@ -202,9 +203,10 @@ interface TaskDao {
     fun open(vaultId: Long): Flow<List<TaskRow>>
 
     /**
-     * The `📅` and `⏳` of every open task in [vaultId] that has either, for
-     * the Today count (`TodayCount`): two columns, not the whole row, since
-     * the bar reads it while any screen is up.
+     * The `📅` and `⏳` of every open task in [vaultId] that has either, but
+     * those of the note at [except], for the Today count (`TodayCount`): two
+     * columns, not the whole row, since the bar reads it while any screen is
+     * up.
      */
     @Query(
         """
@@ -213,9 +215,13 @@ interface TaskDao {
         JOIN notes n ON n.id = t.noteId
         WHERE t.open = 1 AND n.vaultId = :vaultId AND n.hidden = 0
           AND (t.due IS NOT NULL OR t.scheduled IS NOT NULL)
+          AND (:except IS NULL OR n.path != :except)
         """,
     )
-    fun openDays(vaultId: Long): Flow<List<TaskDays>>
+    fun openDays(
+        vaultId: Long,
+        except: String?,
+    ): Flow<List<TaskDays>>
 
     /**
      * Every task in one vault, finished ones too, for a ` ```tasks ` query to
@@ -319,7 +325,8 @@ interface TaskDao {
     suspend fun byNote(noteId: Long): List<TaskRow>
 
     /**
-     * Counted across every vault, not just the active one.
+     * The late tasks counted across every vault, not just the active one, by
+     * note, so each vault's shopping list can be left out.
      *
      * The list is per vault because that is where you go to act on it; the
      * count is what a widget and a notification show, and being late on
@@ -333,19 +340,13 @@ interface TaskDao {
      */
     @Query(
         """
-        SELECT COUNT(*) FROM tasks t JOIN notes n ON n.id = t.noteId
+        SELECT n.vaultId AS vaultId, n.path AS path, COUNT(*) AS count FROM tasks t
+        JOIN notes n ON n.id = t.noteId
         WHERE t.open = 1 AND n.hidden = 0 AND t.actionableOn IS NOT NULL AND t.actionableOn < :today
+        GROUP BY n.vaultId, n.path
         """,
     )
-    suspend fun overdueCount(today: String): Int
-
-    @Query(
-        """
-        SELECT COUNT(*) FROM tasks t JOIN notes n ON n.id = t.noteId
-        WHERE t.open = 1 AND n.hidden = 0 AND t.actionableOn = :today
-        """,
-    )
-    suspend fun dueTodayCount(today: String): Int
+    suspend fun overdueByNote(today: String): List<NoteTaskCount>
 
     /**
      * The tasks due today, named, across every vault -- the evening digest
@@ -367,18 +368,18 @@ interface TaskDao {
     suspend fun dueToday(today: String): List<TaskRow>
 
     /**
-     * Open tasks per vault, for telling someone their list is empty because
-     * they are reading the wrong one.
+     * Open tasks per note, which add up to each vault's, for telling someone
+     * their list is empty because they are reading the wrong one.
      */
     @Query(
         """
-        SELECT n.vaultId AS vaultId, COUNT(*) AS count FROM tasks t
+        SELECT n.vaultId AS vaultId, n.path AS path, COUNT(*) AS count FROM tasks t
         JOIN notes n ON n.id = t.noteId
         WHERE t.open = 1 AND n.hidden = 0
-        GROUP BY n.vaultId
+        GROUP BY n.vaultId, n.path
         """,
     )
-    fun openCountsByVault(): Flow<List<VaultTaskCount>>
+    fun openCountsByNote(): Flow<List<NoteTaskCount>>
 
     /** The status characters one vault's tasks are written with. */
     @Query("SELECT DISTINCT t.status FROM tasks t JOIN notes n ON n.id = t.noteId WHERE n.vaultId = :vaultId")

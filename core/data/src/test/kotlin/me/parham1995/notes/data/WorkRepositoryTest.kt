@@ -32,6 +32,7 @@ class WorkRepositoryTest {
     private lateinit var work: WorkRepository
 
     private val vaultId = 1L
+    private var shoppingNote: String? = null
 
     @Before
     fun setUp() =
@@ -61,6 +62,7 @@ class WorkRepositoryTest {
                     config,
                     files,
                     database.blobDao(),
+                    shopping = { flowOf(shoppingNote) },
                 )
             database.vaultDao().insert(VaultEntity(id = vaultId, owner = "someone", repo = "vault", name = "vault"))
         }
@@ -77,6 +79,25 @@ class WorkRepositoryTest {
         val markdown = notes.map { it.first }.filter { it.endsWith(".md") }
         indexer.indexAll(vaultId, markdown.map { PathAndSha(it, "sha-$it") })
     }
+
+    @Test
+    fun `the shopping list's items are not ready, and still hold what waits on them`() =
+        runTest {
+            shoppingNote = "Shopping.md"
+            seed(
+                "Shopping.md" to "- [ ] Paint 🆔 p1\n",
+                "Home.md" to "- [ ] Paint the fence ⛔ p1\n- [ ] Call Sara\n",
+            )
+            val items = work.work(vaultId).items
+            assertThat(
+                items
+                    .ready(LocalDate.of(2026, 12, 27))
+                    .flatMap {
+                        it.tasks
+                    }.map { items.tasks[it].text },
+            ).containsExactly("Call Sara")
+            assertThat(items.isBlocked(items.tasks.indexOfFirst { it.text == "Paint the fence" })).isTrue()
+        }
 
     @Test
     fun theWorkOfAVaultComesFromItsIndexStatusesAndSettings() =
