@@ -253,5 +253,10 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.glance.appwidget.testing)
+    // A real vault under a view model: its database, and the writer that takes
+    // the place of the network.
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.sqlite.bundled.jvm)
+    testImplementation(libs.okhttp)
     debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -101,6 +101,26 @@ class RedesignWave2ViewTest {
     }
 
     @Test
+    fun aSaidWithAnActionOffersThatAndNotUndo() {
+        var acted = 0
+        var undone = 0
+        var said by mutableStateOf<Said?>(
+            Said(UiText.Raw("Bread is already under Food"), action = UiText.Raw("Move here")),
+        )
+        compose.setContent {
+            val snackbar = remember { SnackbarHostState() }
+            SaidEffect(said, snackbar, onUndo = { undone++ }, onShown = { said = null }, onAction = { acted++ })
+            SnackbarHost(snackbar)
+        }
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+        compose.onNodeWithText("Move here").performClick()
+        compose.waitForIdle()
+        assertThat(acted).isEqualTo(1)
+        assertThat(undone).isEqualTo(0)
+        assertThat(said).isNull()
+    }
+
+    @Test
     fun searchingZoomFindsTheTextSize() {
         var opened: Pair<SettingsPage, String?>? = null
         compose.setContent { SettingsResults("zoom") { page, key -> opened = page to key } }

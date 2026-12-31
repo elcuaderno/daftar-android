@@ -29,6 +29,7 @@ import me.parham1995.notes.data.SyncWorker
 import me.parham1995.notes.data.VaultRepository
 import me.parham1995.notes.data.VaultWriteRepository
 import me.parham1995.notes.data.calendar.CalendarBlocker
+import me.parham1995.notes.feature.shopping.ShoppingShare
 import me.parham1995.notes.feature.shopping.ShoppingShortcut
 import me.parham1995.notes.reminder.Reminders
 import me.parham1995.notes.ui.image.VaultAnimated
@@ -79,6 +80,9 @@ class NotesApplication :
     @Inject
     lateinit var life: Provider<LifeRepository>
 
+    @Inject
+    lateinit var writes: Provider<VaultWriteRepository>
+
     /**
      * Startup scheduling runs here, and a failure in it must not be fatal.
      *
@@ -115,6 +119,7 @@ class NotesApplication :
         watchCalendar()
         keepCalendarBlocks()
         offerShoppingShortcut()
+        offerShoppingShare()
         SyncWorker.afterSync = ::refreshWidgets
         // A task ticked in the app leaves the home screen a tick behind
         // otherwise, until whenever the next background refresh happens to run.
@@ -307,6 +312,15 @@ class NotesApplication :
                 .map { it.shoppingNote != null }
                 .distinctUntilChanged()
                 .collect { ShoppingShortcut.offer(this@NotesApplication, it) }
+        }
+    }
+
+    /** The share sheet's Shopping List, there while something shared to it can be written. */
+    private fun offerShoppingShare() {
+        scope.launch {
+            ShoppingShare
+                .offered(vaults.get().activeVaultId, life.get(), writes.get())
+                .collect { ShoppingShare.offer(this@NotesApplication, it) }
         }
     }
 

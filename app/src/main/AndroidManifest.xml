@@ -123,6 +123,30 @@
         </activity>
 
         <!--
+            The share sheet's Shopping List. Apart from the capture above,
+            which writes to the scratchpad and nothing else. It starts
+            disabled because most vaults name no shopping list: ShoppingShare
+            turns it on while the vault being read names one and can be
+            written, so it is offered only when it can work.
+        -->
+        <activity
+            android:name=".feature.shopping.ShoppingShareActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/place_shopping"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Notes.Capture"
+            android:windowSoftInputMode="adjustResize|stateVisible">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!--
             The dictionary. Its label is what the text-selection menu shows,
             in this app and every other one, so it is the verb.
         -->

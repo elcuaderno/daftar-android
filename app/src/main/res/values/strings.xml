@@ -1300,11 +1300,26 @@
     <string name="shopping_add">Add an item</string>
     <string name="shopping_add_again">Add to the list</string>
     <string name="shopping_already">%1$s is to buy already</string>
+    <string name="shopping_already_under">%1$s is already under %2$s</string>
     <string name="shopping_before">Bought before</string>
     <string name="shopping_empty">Nothing to buy</string>
     <string name="shopping_empty_line">What you add is a task in the list\'s note.</string>
+    <string name="shopping_hold">Move to another shop</string>
+    <string name="shopping_in">In %1$s</string>
+    <string name="shopping_move_here">Move here</string>
+    <string name="shopping_move_them">Move them here</string>
     <string name="shopping_none">No shopping list</string>
     <string name="shopping_none_line">Name its note with shopping.note in the vault\'s .daftar.toml.</string>
+    <string name="shopping_read_only">This vault is read-only here, so nothing can be added.</string>
+    <string name="shopping_section_name">Name of the shop</string>
+    <string name="shopping_section_new">New shop…</string>
+    <string name="shopping_section_none">No shop chosen</string>
+    <string name="shopping_share_hint">One item a line</string>
+    <string name="shopping_share_there">On the list already: %1$s</string>
+    <plurals name="shopping_added">
+        <item quantity="one">%1$d item added</item>
+        <item quantity="other">%1$d items added</item>
+    </plurals>
     <plurals name="shopping_to_buy">
         <item quantity="one">%1$d to buy</item>
         <item quantity="other">%1$d to buy</item>

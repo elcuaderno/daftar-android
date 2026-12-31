@@ -29,6 +29,7 @@ import me.parham1995.notes.feature.review.GuidedReviewPage
 import me.parham1995.notes.feature.review.ReviewAnswers
 import me.parham1995.notes.feature.review.ReviewUiState
 import me.parham1995.notes.feature.shopping.ShoppingPage
+import me.parham1995.notes.feature.shopping.ShoppingShareForm
 import me.parham1995.notes.feature.trackers.TrackersCard
 import me.parham1995.notes.feature.trackers.TrackersPage
 import me.parham1995.notes.markdown.MarkdownParser
@@ -47,7 +48,7 @@ import java.io.File
 
 /**
  * The guided review, the trackers, Dates Ahead and the shopping list as
- * drawn, in both themes, and the two with the most in a line in Persian too.
+ * drawn, in both themes, and those with the most in a line in Persian too.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -104,6 +105,20 @@ class LifeScreenshotTest {
 
     @Test
     fun `the shopping list, light`() = shopping(ThemeChoice.LIGHT, "shopping_light")
+
+    @Test
+    @Config(qualifiers = "fa-ldrtl-w411dp-h891dp")
+    fun `the shopping list, in Persian`() = shopping(ThemeChoice.DARK, "shopping_fa")
+
+    @Test
+    fun `a list shared to the shopping list, dark`() = share(ThemeChoice.DARK, "shopping_share_dark")
+
+    @Test
+    fun `a list shared to the shopping list, light`() = share(ThemeChoice.LIGHT, "shopping_share_light")
+
+    @Test
+    @Config(qualifiers = "fa-ldrtl-w411dp-h891dp")
+    fun `a list shared to the shopping list, in Persian`() = share(ThemeChoice.DARK, "shopping_share_fa")
 
     @Test
     fun `a marked day in a note, light`() {
@@ -177,6 +192,17 @@ class LifeScreenshotTest {
         name: String,
     ) {
         page(theme) { ShoppingPage(LifeFixture.shopping(), {}, {}) }
+        capture(name)
+    }
+
+    /** The sheet's form, as wide as its dialog leaves it. */
+    private fun share(
+        theme: ThemeChoice,
+        name: String,
+    ) {
+        page(theme, height = 480.dp) {
+            ShoppingShareForm(LifeFixture.share(), LifeFixture.SHARED, {}, {}, {}, Modifier.padding(24.dp))
+        }
         capture(name)
     }
 

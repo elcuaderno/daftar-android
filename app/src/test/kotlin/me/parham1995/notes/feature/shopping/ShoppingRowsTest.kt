@@ -32,4 +32,20 @@ class ShoppingRowsTest {
             .containsExactly("Bread" to false, "Milk" to false, "Rice" to false)
             .inOrder()
     }
+
+    @Test
+    fun `a row ticked and then moved is one row`() {
+        val before = "## Food\n\n- [ ] Bread\n- [ ] Milk\n\n## House\n\n- [ ] Lamp\n"
+        val milk = list(before).toBuy[1]
+        // Taken back and moved, and then ticked again where it is now.
+        val moved = "## Food\n\n- [ ] Bread\n\n## House\n\n- [ ] Lamp\n- [ ] Milk\n"
+        assertThat(rows(list(moved), listOf(milk), opened).map { it.task.section to it.task.text })
+            .containsExactly("Food" to "Bread", "House" to "Lamp", "House" to "Milk")
+            .inOrder()
+        val again = list(moved).toBuy.last()
+        val ticked = list(moved.replace("- [ ] Milk", "- [x] Milk ✅ 2026-12-27"))
+        assertThat(rows(ticked, listOf(milk, again), opened).map { it.task.text to it.bought })
+            .containsExactly("Bread" to false, "Lamp" to false, "Milk" to true)
+            .inOrder()
+    }
 }

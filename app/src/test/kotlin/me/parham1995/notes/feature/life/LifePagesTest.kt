@@ -1,17 +1,29 @@
 package me.parham1995.notes.feature.life
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import me.parham1995.notes.feature.dates.DatesAheadPage
@@ -21,13 +33,19 @@ import me.parham1995.notes.feature.review.ReviewAnswers
 import me.parham1995.notes.feature.review.ReviewUiState
 import me.parham1995.notes.feature.review.said
 import me.parham1995.notes.feature.shopping.SHOPPING_ADD_TAG
+import me.parham1995.notes.feature.shopping.SHOPPING_SECTION_TAG
+import me.parham1995.notes.feature.shopping.SHOPPING_SHARE_ITEMS_TAG
 import me.parham1995.notes.feature.shopping.ShoppingPage
+import me.parham1995.notes.feature.shopping.ShoppingShareForm
+import me.parham1995.notes.feature.shopping.ShoppingShareUiState
+import me.parham1995.notes.feature.shopping.ShoppingUiState
 import me.parham1995.notes.feature.trackers.TRACKERS_CARD_TAG
 import me.parham1995.notes.feature.trackers.TrackersCard
 import me.parham1995.notes.feature.trackers.TrackersPage
 import me.parham1995.notes.feature.trackers.TrackersUiState
 import me.parham1995.notes.feature.trackers.gridWeeks
 import me.parham1995.notes.markdown.ReviewTally
+import me.parham1995.notes.markdown.ShoppingList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -229,11 +247,118 @@ class LifePagesTest {
         assertThat(added).containsExactly("Eggs", "Rice").inOrder()
     }
 
+    private fun shoppingPage(
+        state: ShoppingUiState,
+        done: MutableList<String>,
+    ) = compose.setContent {
+        ShoppingPage(
+            state,
+            onToggle = { done += "tick ${it.task.text}" },
+            onAdd = {},
+            onSection = { done += "in $it" },
+            onMove = { task, section -> done += "${task.text} to $section" },
+        )
+    }
+
+    @Test
+    fun `the section is named and changed under the field`() {
+        val done = mutableListOf<String>()
+        shoppingPage(LifeFixture.shopping(), done)
+        compose.onNodeWithText("In Food").performClick()
+        compose.onAllNodesWithText("House").onLast().performClick()
+        compose.onNodeWithTag(SHOPPING_SECTION_TAG).performClick()
+        // Naming one is a dialog with a field, which never settles here.
+        compose.onNodeWithText("New shop…").assertExists()
+        assertThat(done).containsExactly("in House")
+    }
+
+    @Test
+    fun `holding a row offers the other sections and moves it, and does not tick it`() {
+        val done = mutableListOf<String>()
+        shoppingPage(LifeFixture.shopping(), done)
+        compose.onNodeWithText("Bread").performTouchInput { longClick() }
+        compose.onNodeWithText("Move to").assertExists()
+        // Its own is only the heading of its group.
+        compose.onAllNodesWithText("Food").assertCountEquals(1)
+        compose.onAllNodesWithText("House").onLast().performClick()
+        compose.onNodeWithText("Move to").assertDoesNotExist()
+
+        val actions = compose.onNodeWithText("Bread").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { actions.single { it.label == "Move to another shop" }.action() }
+        compose.onNodeWithText("New shop…").assertExists()
+        assertThat(done).containsExactly("Bread to House")
+    }
+
+    @Test
+    fun `a struck row is not held`() {
+        shoppingPage(LifeFixture.shopping(), mutableListOf())
+        compose.onNodeWithText("Milk").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CustomActions))
+        compose.onNodeWithText("Milk").performTouchInput { longClick() }
+        compose.onNodeWithText("Move to").assertDoesNotExist()
+    }
+
+    private fun shared(
+        state: ShoppingShareUiState,
+        done: MutableList<String> = mutableListOf(),
+    ) = compose.setContent {
+        ShoppingShareForm(state, "Eggs", { done += it }, { done += "in $it" }, { done += "move $it" })
+    }
+
+    /** What is on the list already, each item apart from the direction of the others. */
+    private fun there(vararg items: Pair<String, String>) =
+        "On the list already: " +
+            items.joinToString(", ") { (item, section) ->
+                "\u2068$item\u2069" + if (section.isEmpty()) "" else " (\u2068$section\u2069)"
+            }
+
+    @Test
+    fun `a shared list says what is there already, and offers to move what is under another heading`() {
+        val done = mutableListOf<String>()
+        shared(LifeFixture.share(), done)
+        compose
+            .onNodeWithText(there("Bread" to "Food", "نان سنگک" to "Food", "Lamp for the greenhouse" to "House"))
+            .assertExists()
+        compose.onNodeWithText("Move them here").assertIsOn().performClick()
+        compose.onNodeWithText("In House").performClick()
+        compose.onNodeWithText("Food").performClick()
+        compose.onNodeWithTag(SHOPPING_SHARE_ITEMS_TAG).performTextReplacement("Eggs\nTea")
+        assertThat(done).containsExactly("move false", "in Food", "Eggs\nTea").inOrder()
+    }
+
+    @Test
+    fun `at most five of what is there are named, and with no shop chosen nothing is moved`() {
+        val there = listOf("Bread", "Eggs", "Milk", "Rice", "Soap", "Tea")
+        shared(LifeFixture.share(section = null).copy(look = ShoppingList.Look(here = there)))
+        compose
+            .onNodeWithText(
+                there("Bread" to "", "Eggs" to "", "Milk" to "", "Rice" to "", "Soap" to "") + "…",
+            ).assertExists()
+        compose.onNodeWithText("No shop chosen").assertExists()
+        compose.onNodeWithText("Move them here").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a shared list that cannot be added says why and keeps its text`() {
+        var state by mutableStateOf(LifeFixture.share().copy(canWrite = false))
+        compose.setContent { ShoppingShareForm(state, "Eggs", {}, {}, {}) }
+        compose.onNodeWithText("This vault is read-only here, so nothing can be added.").assertExists()
+        compose.onNodeWithText("Eggs").assertExists()
+        compose.onNodeWithTag(SHOPPING_SECTION_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Move them here").assertDoesNotExist()
+
+        state = ShoppingShareUiState(loading = false)
+        compose.onNodeWithText("No shopping list").assertExists()
+        compose.onNodeWithText("Eggs").assertExists()
+    }
+
     @Test
     fun `a list that cannot be written is only read`() {
         compose.setContent { ShoppingPage(LifeFixture.shopping(canWrite = false), {}, {}) }
         compose.onNodeWithTag(SHOPPING_ADD_TAG).assertDoesNotExist()
         compose.onNodeWithText("Bread").assertExists()
         compose.onNodeWithText("Bought before").assertDoesNotExist()
+        compose.onNodeWithTag(SHOPPING_SECTION_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Bread").performTouchInput { longClick() }
+        compose.onNodeWithText("Move to").assertDoesNotExist()
     }
 }

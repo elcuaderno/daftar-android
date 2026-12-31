@@ -1,6 +1,7 @@
 package me.parham1995.notes.feature.shopping
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -40,7 +40,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -48,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.parham1995.notes.R
+import me.parham1995.notes.markdown.ParsedTask
+import me.parham1995.notes.markdown.Sections
 import me.parham1995.notes.ui.AutoDirection
 import me.parham1995.notes.ui.EmptyPage
 import me.parham1995.notes.ui.KeepScreenOn
@@ -73,7 +80,13 @@ fun ShoppingScreen(
     KeepScreenOn()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    SaidEffect(state.said, snackbar, onUndo = viewModel::undo, onShown = viewModel::dismiss)
+    SaidEffect(
+        state.said,
+        snackbar,
+        onUndo = viewModel::undo,
+        onShown = viewModel::dismiss,
+        onAction = viewModel::moveFound,
+    )
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
@@ -99,6 +112,8 @@ fun ShoppingScreen(
             state = state,
             onToggle = viewModel::toggle,
             onAdd = viewModel::add,
+            onSection = viewModel::choose,
+            onMove = viewModel::move,
             modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
         )
     }
@@ -111,11 +126,28 @@ internal fun ShoppingPage(
     onToggle: (ShoppingItem) -> Unit,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSection: (String) -> Unit = {},
+    onMove: (ParsedTask, String) -> Unit = { _, _ -> },
 ) {
+    var held by remember { mutableStateOf<ParsedTask?>(null) }
+    held?.let { task ->
+        MoveSheet(
+            item = task.text,
+            sections = state.sections - Sections.plain(task.section),
+            onMove = {
+                held = null
+                onMove(task, it)
+            },
+            onDismiss = { held = null },
+        )
+    }
     val beforeTitle = stringResource(R.string.shopping_before)
     Column(modifier) {
         // Over the list rather than in it: an item is added from anywhere in it.
-        if (state.canWrite) AddField(onAdd)
+        if (state.canWrite) {
+            AddField(onAdd)
+            SectionChip(state.section, state.sections, onSection, Modifier.padding(horizontal = 16.dp))
+        }
         LazyColumn(Modifier.testTag(SHOPPING_PAGE_TAG)) {
             when {
                 state.loading -> Unit
@@ -134,7 +166,11 @@ internal fun ShoppingPage(
                     item(key = "heading-$heading") { SectionHeader(heading, count = items.count { !it.bought }) }
                 }
                 itemsIndexed(items, key = { i, _ -> "item-$heading-$i" }) { _, item ->
-                    ItemRow(item, onToggle = { onToggle(item) }.takeIf { state.canWrite })
+                    ItemRow(
+                        item,
+                        onToggle = { onToggle(item) }.takeIf { state.canWrite },
+                        onHold = { held = item.task }.takeIf { state.canWrite && !item.bought },
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
@@ -181,19 +217,41 @@ private fun AddField(onAdd: (String) -> Unit) {
     )
 }
 
-/** Something to buy: the whole row ticks it, and takes the tick back while the page is open. */
+/**
+ * Something to buy: the whole row ticks it, and takes the tick back while the
+ * page is open. Holding it offers the other sections.
+ */
 @Composable
 private fun ItemRow(
     item: ShoppingItem,
     onToggle: (() -> Unit)?,
+    onHold: (() -> Unit)?,
 ) {
+    val holdLabel = stringResource(R.string.shopping_hold)
     AutoDirection(item.task.text) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(
                     onToggle?.let {
-                        Modifier.toggleable(value = item.bought, role = Role.Checkbox, onValueChange = { _ -> it() })
+                        Modifier
+                            .combinedClickable(
+                                role = Role.Checkbox,
+                                onLongClickLabel = holdLabel,
+                                onLongClick = onHold,
+                                onClick = it,
+                            ).semantics {
+                                toggleableState = ToggleableState(item.bought)
+                                onHold?.let { hold ->
+                                    customActions =
+                                        listOf(
+                                            CustomAccessibilityAction(holdLabel) {
+                                                hold()
+                                                true
+                                            },
+                                        )
+                                }
+                            }
                     } ?: Modifier,
                 ).heightIn(min = ROW)
                 .padding(horizontal = 16.dp, vertical = 8.dp),

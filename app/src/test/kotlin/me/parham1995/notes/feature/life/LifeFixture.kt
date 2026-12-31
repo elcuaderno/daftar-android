@@ -10,6 +10,7 @@ import me.parham1995.notes.feature.review.ReviewCard
 import me.parham1995.notes.feature.review.ReviewUiState
 import me.parham1995.notes.feature.review.week
 import me.parham1995.notes.feature.shopping.ShoppingItem
+import me.parham1995.notes.feature.shopping.ShoppingShareUiState
 import me.parham1995.notes.feature.shopping.ShoppingUiState
 import me.parham1995.notes.feature.trackers.TrackersUiState
 import me.parham1995.notes.markdown.DateFields
@@ -118,8 +119,27 @@ internal object LifeFixture {
             list = list,
             items = items.sortedBy { it.task.line },
             canWrite = canWrite,
+            sections = listOf("Food", "House"),
+            section = "Food",
         )
     }
+
+    /** A list shared from a chat, with an item that is on the list under another heading. */
+    fun share(section: String? = "House") =
+        ShoppingShareUiState(
+            loading = false,
+            list = shopping().list?.copy(sections = listOf("Food", "House")),
+            canWrite = true,
+            section = section,
+            look =
+                ShoppingList.Look(
+                    new = listOf("Eggs", "Soap (jabón)"),
+                    here = listOf("Lamp for the greenhouse"),
+                    elsewhere = listOf("Bread" to "Food", "نان سنگک" to "Food"),
+                ),
+        )
+
+    const val SHARED = "Eggs\nSoap (jabón)\nLamp for the greenhouse\nBread\nنان سنگک"
 
     /** A review at the task on [line] of the garden's late ones. */
     fun review(

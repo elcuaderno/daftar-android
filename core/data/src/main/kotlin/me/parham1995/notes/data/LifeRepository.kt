@@ -200,6 +200,15 @@ class LifeRepository
                 ShoppingList.look(shoppingText(vaultId, path), items, section, statuses.forVault(vaultId))
             }
 
+        /** The item to buy on the shopping list of [vaultId] that is [item] ([ShoppingList.find]). */
+        suspend fun toBuy(
+            vaultId: Long,
+            item: String,
+        ): ParsedTask? =
+            settings(vaultId).shoppingNote?.let { path ->
+                ShoppingList.find(shoppingText(vaultId, path), item, statuses.forVault(vaultId))
+            }
+
         override fun of(vault: Flow<Long>): Flow<String?> =
             settings(vault).map { it.shoppingNote }.distinctUntilChanged()
 

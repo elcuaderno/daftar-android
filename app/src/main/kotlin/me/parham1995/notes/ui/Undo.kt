@@ -21,12 +21,14 @@ import me.parham1995.notes.markdown.NoticeTime
 /**
  * What a screen's snackbar says after a write (`redesign.md` in daftar-linux's
  * `docs/specs/`, section 13.4): the words, whether it offers Undo, and
- * whether it says something was not done.
+ * whether it says something was not done. [action] is another way on that it
+ * offers in place of Undo.
  */
 data class Said(
     val text: UiText,
     val undo: Boolean = false,
     val failure: Boolean = false,
+    val action: UiText? = null,
 )
 
 /**
@@ -60,7 +62,8 @@ suspend fun VaultWriteRepository.undoSaid(vaultId: Long): Said? =
  * Shows [said] once in [snackbar], with Undo when it offers one, for as long
  * as its words take to read ([NoticeTime]), longer when TalkBack or Switch
  * Access asks for it; a new snackbar replaces the one shown. [onUndo] runs
- * when Undo is tapped, then [onShown] when it goes.
+ * when Undo is tapped and [onAction] when [Said.action] is, then [onShown]
+ * when it goes.
  */
 @Composable
 fun SaidEffect(
@@ -68,22 +71,25 @@ fun SaidEffect(
     snackbar: SnackbarHostState,
     onUndo: () -> Unit,
     onShown: () -> Unit,
+    onAction: () -> Unit = {},
 ) {
     val text = said?.text?.text()
     val undoLabel = stringResource(R.string.action_undo)
+    val label = said?.action?.text() ?: undoLabel.takeIf { said?.undo == true }
     val accessibility = LocalAccessibilityManager.current
     val undo by rememberUpdatedState(onUndo)
     val shown by rememberUpdatedState(onShown)
+    val act by rememberUpdatedState(onAction)
     LaunchedEffect(said) {
         if (said == null || text == null) return@LaunchedEffect
         snackbar.currentSnackbarData?.dismiss()
-        val millis = (NoticeTime.seconds(text, failure = said.failure, undo = said.undo) * MILLIS).toLong()
+        val millis = (NoticeTime.seconds(text, failure = said.failure, undo = label != null) * MILLIS).toLong()
         val timeout =
             accessibility?.calculateRecommendedTimeoutMillis(
                 millis,
                 containsIcons = false,
                 containsText = true,
-                containsControls = said.undo,
+                containsControls = label != null,
             ) ?: millis
         coroutineScope {
             val closing =
@@ -94,12 +100,18 @@ fun SaidEffect(
             val answer =
                 snackbar.showSnackbar(
                     message = text,
-                    actionLabel = undoLabel.takeIf { said.undo },
+                    actionLabel = label,
                     duration = SnackbarDuration.Indefinite,
                 )
             closing.cancel()
             // Before the dismissal: clearing the message recomposes, and that cancels this effect.
-            if (answer == SnackbarResult.ActionPerformed) undo()
+            if (answer == SnackbarResult.ActionPerformed) {
+                if (said.action != null) {
+                    act()
+                } else {
+                    undo()
+                }
+            }
             shown()
         }
     }

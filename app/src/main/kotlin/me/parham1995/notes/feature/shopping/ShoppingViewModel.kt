@@ -39,6 +39,10 @@ data class ShoppingUiState(
     val items: List<ShoppingItem> = emptyList(),
     val canWrite: Boolean = false,
     val said: Said? = null,
+    /** The headings an item may go under. */
+    val sections: List<String> = emptyList(),
+    /** The one what is added goes under; null when none is chosen. */
+    val section: String? = null,
 ) {
     /** The rows under their headings: with one heading that has any, it says nothing and is not drawn. */
     val groups: List<Pair<String, List<ShoppingItem>>> get() = items.groupBy { it.task.section }.toList()
@@ -51,11 +55,17 @@ class ShoppingViewModel
     constructor(
         repository: VaultRepository,
         private val writes: VaultWriteRepository,
-        life: LifeRepository,
+        private val life: LifeRepository,
     ) : ViewModel() {
         /** What was ticked here, struck through where it stands until the page is closed. */
         private val ticked = MutableStateFlow<List<ParsedTask>>(emptyList())
         private val said = MutableStateFlow<Said?>(null)
+
+        /** The section, kept from the first choice or add until the page is closed; before that it is the list's own. */
+        private val chosen = MutableStateFlow<Chosen?>(null)
+
+        /** The item the snackbar offers to move, and where to. */
+        private var found: Pair<ParsedTask, String>? = null
         private val opened = LocalDate.now().toString()
 
         val state: StateFlow<ShoppingUiState> =
@@ -64,13 +74,17 @@ class ShoppingViewModel
                 ticked,
                 writes.writable,
                 said,
-            ) { list, ticked, writable, said ->
+                chosen,
+            ) { list, ticked, writable, said, chosen ->
+                val section = if (chosen == null) list?.offered else chosen.section
                 ShoppingUiState(
                     loading = false,
                     list = list,
                     items = list?.let { rows(it, ticked, opened) }.orEmpty(),
                     canWrite = list != null && list.vaultId in writable,
                     said = said,
+                    sections = withChosen(list?.sections.orEmpty(), section),
+                    section = section,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), ShoppingUiState())
 
@@ -93,22 +107,64 @@ class ShoppingViewModel
                 }
             }
 
+        /** Adds [item] to the chosen section, or says where it is when it is to buy under another heading. */
         fun add(item: String) =
             viewModelScope.launch {
-                val list = state.value.list ?: return@launch
+                val now = state.value
+                val list = now.list ?: return@launch
                 if (item.isBlank()) return@launch
+                chosen.compareAndSet(null, Chosen(now.section))
+                val under =
+                    life
+                        .look(list.vaultId, listOf(item), now.section)
+                        ?.elsewhere
+                        ?.firstOrNull()
+                        ?.second
+                val there = if (under == null) null else life.toBuy(list.vaultId, item)
                 said.value =
-                    writes.undoable({
-                        if (it is WriteResult.Unchanged) {
-                            UiText.Resource(
-                                R.string.shopping_already,
-                                listOf(item.trim()),
-                            )
-                        } else {
-                            it.describe()
+                    if (there != null && now.section != null) {
+                        found = there to now.section
+                        Said(
+                            alreadyUnder(there.text, under.orEmpty()),
+                            action = UiText.Resource(R.string.shopping_move_here),
+                        )
+                    } else {
+                        writes.undoable({ if (it is WriteResult.Unchanged) already(item.trim()) else it.describe() }) {
+                            writes.addToBuy(list.vaultId, list.path, listOf(item), now.section)
                         }
-                    }) { writes.addToBuy(list.vaultId, list.path, item) }
+                    }
             }
+
+        private fun already(item: String) = UiText.Resource(R.string.shopping_already, listOf(item))
+
+        /** [section] is empty for an item above every heading. */
+        private fun alreadyUnder(
+            item: String,
+            section: String,
+        ) = if (section.isEmpty()) {
+            already(item)
+        } else {
+            UiText.Resource(R.string.shopping_already_under, listOf(item, section))
+        }
+
+        /** Puts what is added from now on under [section]. A new one gets its heading with its first item. */
+        fun choose(section: String) {
+            chosen.value = Chosen(section)
+        }
+
+        /** Moves [task] under [section]. */
+        fun move(
+            task: ParsedTask,
+            section: String,
+        ) = viewModelScope.launch {
+            val list = state.value.list ?: return@launch
+            said.value = writes.undoable({ it.describe() }) { writes.moveToBuy(list.vaultId, list.path, task, section) }
+        }
+
+        /** The snackbar's Move here. */
+        fun moveFound() {
+            found?.let { (task, section) -> move(task, section) }
+        }
 
         fun undo() =
             viewModelScope.launch {
@@ -124,6 +180,11 @@ class ShoppingViewModel
             const val STOP_MS = 5_000L
             const val TO_DO = ' '
         }
+
+        /** A choice of the page's: [section] may be none. */
+        private class Chosen(
+            val section: String?,
+        )
     }
 
 /**

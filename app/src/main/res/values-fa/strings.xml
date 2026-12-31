@@ -1290,11 +1290,26 @@
     <string name="shopping_add">افزودن قلم</string>
     <string name="shopping_add_again">افزودن به فهرست</string>
     <string name="shopping_already">%1$s از پیش در فهرست است</string>
+    <string name="shopping_already_under">%1$s از پیش زیر %2$s است</string>
     <string name="shopping_before">پیش‌تر خریده‌شده</string>
     <string name="shopping_empty">چیزی برای خرید نیست</string>
     <string name="shopping_empty_line">آنچه می‌افزایید یک کار در یادداشت فهرست است.</string>
+    <string name="shopping_hold">انتقال به فروشگاهی دیگر</string>
+    <string name="shopping_in">در %1$s</string>
+    <string name="shopping_move_here">انتقال به اینجا</string>
+    <string name="shopping_move_them">آن‌ها را به اینجا ببر</string>
     <string name="shopping_none">فهرست خریدی نیست</string>
     <string name="shopping_none_line">یادداشت آن را با shopping.note در .daftar.toml دفتر نام ببرید.</string>
+    <string name="shopping_read_only">این دفتر اینجا فقط خواندنی است و چیزی به آن افزوده نمی‌شود.</string>
+    <string name="shopping_section_name">نام فروشگاه</string>
+    <string name="shopping_section_new">فروشگاه تازه…</string>
+    <string name="shopping_section_none">فروشگاهی انتخاب نشده</string>
+    <string name="shopping_share_hint">هر قلم در یک خط</string>
+    <string name="shopping_share_there">از پیش در فهرست: %1$s</string>
+    <plurals name="shopping_added">
+        <item quantity="one">%1$d قلم افزوده شد</item>
+        <item quantity="other">%1$d قلم افزوده شد</item>
+    </plurals>
     <plurals name="shopping_to_buy">
         <item quantity="one">%1$d قلم برای خرید</item>
         <item quantity="other">%1$d قلم برای خرید</item>
